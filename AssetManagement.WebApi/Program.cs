@@ -41,16 +41,8 @@ builder.Services
         builder.Configuration.Bind("AzureAd", options);
     }
     );
-builder.Services.AddOptions<StartOfDayAssetReportOptions>()
-                .Bind(builder.Configuration.GetSection(StartOfDayAssetReportOptions.SectionName))
-                .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CronExpression),
-                    "StartOfDayAssetReport:CronExpression is required when the report is enabled.")
-                .ValidateOnStart();
-builder.Services.AddOptions<EndOfDayAssetReportOptions>()
-                .Bind(builder.Configuration.GetSection(EndOfDayAssetReportOptions.SectionName))
-                .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CronExpression),
-                    "EndOfDayAssetReport:CronExpression is required when the report is enabled.")
-                .ValidateOnStart();
+AddDailyAssetReportOptions<StartOfDayAssetReportOptions>(builder.Services, builder.Configuration, StartOfDayAssetReportOptions.SectionName);
+AddDailyAssetReportOptions<EndOfDayAssetReportOptions>(builder.Services, builder.Configuration, EndOfDayAssetReportOptions.SectionName);
 builder.Services.AddOptions<OverdueAssetReportOptions>().Bind(builder.Configuration.GetSection(OverdueAssetReportOptions.SectionName))
     .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CronExpression),
         "OverdueAssetReport:CronExpression is required when the report is enabled.")
@@ -105,43 +97,17 @@ if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReport
         {
             if (isStartOfDayReportEnabled)
             {
-                var startOfDayJobKey = new JobKey("start-of-day-asset-report-job");
-
-                quartz.AddJob<StartOfDayAssetReportJob>(options => options.WithIdentity(startOfDayJobKey));
-                quartz.AddTrigger(trigger => trigger
-                    .ForJob(startOfDayJobKey)
-                    .WithIdentity("start-of-day-asset-report-trigger")
-                    .WithCronSchedule(startOfDayReportOptions!.CronExpression,
-                        schedule => schedule
-                            .InTimeZone(TimeZoneInfo.FindSystemTimeZoneById(startOfDayReportOptions.TimeZoneId))
-                            .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
+                AddReportJob<StartOfDayAssetReportJob>(quartz, "start-of-day-asset-report", startOfDayReportOptions!.CronExpression, startOfDayReportOptions.TimeZoneId);
             }
+
             if (isEndOfDayReportEnabled)
             {
-                var endOfDayJobKey = new JobKey("end-of-day-asset-report-job");
-
-                quartz.AddJob<EndOfDayAssetReportJob>(options => options.WithIdentity(endOfDayJobKey));
-                quartz.AddTrigger(trigger => trigger
-                    .ForJob(endOfDayJobKey)
-                    .WithIdentity("end-of-day-asset-report-trigger")
-                    .WithCronSchedule(endOfDayReportOptions!.CronExpression,
-                        schedule => schedule
-                            .InTimeZone(TimeZoneInfo.FindSystemTimeZoneById(endOfDayReportOptions.TimeZoneId))
-                            .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
+                AddReportJob<EndOfDayAssetReportJob>(quartz, "end-of-day-asset-report", endOfDayReportOptions!.CronExpression, endOfDayReportOptions.TimeZoneId);
             }
 
             if (isOverdueAssetReportEnabled)
             {
-                var overdueAssetJobKey = new JobKey("overdue-asset-report-job");
-
-                quartz.AddJob<OverdueAssetReportJob>(options =>options.WithIdentity(overdueAssetJobKey));
-                quartz.AddTrigger(trigger => trigger
-                    .ForJob(overdueAssetJobKey)
-                    .WithIdentity("overdue-asset-report-trigger")
-                    .WithCronSchedule(overdueAssetReportOptions!.CronExpression,
-                        schedule => schedule
-                            .InTimeZone(TimeZoneInfo.FindSystemTimeZoneById(overdueAssetReportOptions.TimeZoneId))
-                            .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
+                AddReportJob<OverdueAssetReportJob>(quartz, "overdue-asset-report", overdueAssetReportOptions!.CronExpression, overdueAssetReportOptions.TimeZoneId);
             }
         });
 
@@ -175,5 +141,34 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.Run();
+
+static void AddDailyAssetReportOptions<TOptions>(IServiceCollection services, IConfiguration configuration, string sectionName)
+    where TOptions : DailyAssetReportOptions
+{
+    services.AddOptions<TOptions>()
+        .Bind(configuration.GetSection(sectionName))
+        .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CronExpression),
+            $"{sectionName}:CronExpression is required when the report is enabled.")
+        .Validate(options => !options.Enabled || options.TestMode || options.RecipientAddressesTemplate is { Length: > 0 },
+            $"{sectionName}:RecipientAddressesTemplate must contain at least one address when the report is enabled outside test mode.")
+        .Validate(options => !options.Enabled || !options.TestMode || options.TestRecipientAddressesTemplate is { Length: > 0 },
+            $"{sectionName}:TestRecipientAddressesTemplate must contain at least one address when test mode is enabled.")
+        .ValidateOnStart();
+}
+
+static void AddReportJob<TJob>(IQuartzBuilder quartz, string name, string cronExpression, string timeZoneId)
+    where TJob : IJob
+{
+    var jobKey = new JobKey($"{name}-job");
+
+    quartz.AddJob<TJob>(options => options.WithIdentity(jobKey));
+    quartz.AddTrigger(trigger => trigger
+        .ForJob(jobKey)
+        .WithIdentity($"{name}-trigger")
+        .WithCronSchedule(cronExpression,
+            schedule => schedule
+                .InTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId))
+                .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
+}
 
 public partial class Program;

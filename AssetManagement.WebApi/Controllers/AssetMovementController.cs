@@ -41,7 +41,8 @@ namespace AssetManagement.WebApi.Controllers
         public async Task<ActionResult<CreateAssetMovementResponse>> CreateAssetMovement([FromBody] CreateAssetMovementRequest request, CancellationToken cancellationToken)
         {
             var response = await _handler.HandleAsync(request, cancellationToken);
-            return Created($"/api/asset-movement/{response.Id}", response);
+            // There is no endpoint to read a single movement, so no Location header is returned.
+            return StatusCode(StatusCodes.Status201Created, response);
         }
     }
 }
