@@ -554,7 +554,7 @@ public sealed class StartOfDayAssetReportService : IStartOfDayAssetReportService
     {
         if (!_options.Enabled)
         {
-            throw new InvalidOperationException("The end-of-day asset report is disabled.");
+            throw new InvalidOperationException("The start-of-day asset report is disabled.");
         }
 
         if (string.IsNullOrWhiteSpace(_options.TimeZoneId))
