@@ -488,3 +488,4 @@ assetmanagement-release.tar
 *.sh text eol=lf
 
 migration.sql
+AssetManagement.Migrations.sql
