@@ -18,7 +18,10 @@ namespace AssetManagement.Application.Vendors.UpdateVendor
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var existingVendor =await  _repository.GetForUpdateByIdAsync(id, cancellationToken) ?? throw new VendorNotFoundException(id);
+            var existingVendor = await _repository.GetForUpdateByIdAsync(id, cancellationToken) ?? throw new VendorNotFoundException(id);
+
+            await EnsureNameIsUniqueAsync(id, request.Name, cancellationToken);
+
             existingVendor.UpdateDetails(
                 name: request.Name,
                 countryCode: request.Address.CountryCode,
@@ -33,6 +36,23 @@ namespace AssetManagement.Application.Vendors.UpdateVendor
 
             return Map(existingVendor);
         }
+        private async Task EnsureNameIsUniqueAsync(Guid vendorId, string? name, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                // The domain rejects an empty name.
+                return;
+            }
+
+            var normalizedName = name.Trim();
+            var vendorWithSameName = await _repository.GetByNameAsync(normalizedName, cancellationToken);
+
+            if (vendorWithSameName is not null && vendorWithSameName.VendorId != vendorId)
+            {
+                throw new VendorAlreadyExistsException(normalizedName);
+            }
+        }
+
         private static UpdateVendorResponse Map(Vendor vendor)
         {
             return new UpdateVendorResponse(

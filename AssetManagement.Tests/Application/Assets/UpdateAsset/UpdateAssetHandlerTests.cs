@@ -3,6 +3,7 @@ using AssetManagement.Application.Assets.UpdateAsset;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
+using AssetManagement.Application.Vendors;
 using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Domain.Entities.AssetHistories;
 using AssetManagement.Tests.Builders;
@@ -19,6 +20,7 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
         private FakeApplicationUserRepository _userRepository = null!;
         private FakeUserAccessScopeResolver _userAccessScopeResolver = null!;
         private FakeCurrentApplicationUserResolver _currentApplicationUserResolver = null!;
+        private FakeVendorRepository _vendorRepository = null!;
         private UpdateAssetHandler _handler = null!;
 
         [TestInitialize]
@@ -30,6 +32,7 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             _userRepository = new FakeApplicationUserRepository();
             _userAccessScopeResolver = new FakeUserAccessScopeResolver();
             _currentApplicationUserResolver = new FakeCurrentApplicationUserResolver();
+            _vendorRepository = new FakeVendorRepository();
 
             var currentUser = new ApplicationUserBuilder().Build();
 
@@ -41,7 +44,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                 _storeRepository,
                 _userRepository,
                 _userAccessScopeResolver,
-                _currentApplicationUserResolver);
+                _currentApplicationUserResolver,
+                _vendorRepository);
         }
 
         [TestMethod]
@@ -55,7 +59,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _storeRepository,
                         _userRepository,
                         _userAccessScopeResolver,
-                        _currentApplicationUserResolver));
+                        _currentApplicationUserResolver,
+                        _vendorRepository));
 
             Assert.AreEqual("assetRepository", exception.ParamName);
         }
@@ -70,7 +75,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _storeRepository,
                         _userRepository,
                         _userAccessScopeResolver,
-                        _currentApplicationUserResolver));
+                        _currentApplicationUserResolver,
+                        _vendorRepository));
 
             Assert.AreEqual("assetHistoryRepository", exception.ParamName);
         }
@@ -85,7 +91,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         null!,
                         _userRepository,
                         _userAccessScopeResolver,
-                        _currentApplicationUserResolver));
+                        _currentApplicationUserResolver,
+                        _vendorRepository));
 
             Assert.AreEqual("storeRepository", exception.ParamName);
         }
@@ -100,7 +107,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _storeRepository,
                         null!,
                         _userAccessScopeResolver,
-                        _currentApplicationUserResolver));
+                        _currentApplicationUserResolver,
+                        _vendorRepository));
 
             Assert.AreEqual("userRepository", exception.ParamName);
         }
@@ -115,7 +123,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _storeRepository,
                         _userRepository,
                         null!,
-                        _currentApplicationUserResolver));
+                        _currentApplicationUserResolver,
+                        _vendorRepository));
 
             Assert.AreEqual("userAccessScopeResolver", exception.ParamName);
         }
@@ -130,7 +139,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _storeRepository,
                         _userRepository,
                         _userAccessScopeResolver,
-                        null!));
+                        null!,
+                        _vendorRepository));
 
             Assert.AreEqual("currentApplicationUserResolver", exception.ParamName);
         }
@@ -202,7 +212,11 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
 
             _userAccessScopeResolver.SetGlobalScope();
 
-            var vendorId = Guid.NewGuid();
+            var vendor = new VendorBuilder().Build();
+
+            _vendorRepository.Seed(vendor);
+
+            var vendorId = vendor.VendorId;
 
             var request = CreateValidRequest(
                 assignedStoreId: targetStore.Id,
@@ -420,7 +434,11 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             _storeRepository.Seed(store);
             _userAccessScopeResolver.SetGlobalScope();
 
-            var vendorId = Guid.NewGuid();
+            var vendor = new VendorBuilder().Build();
+
+            _vendorRepository.Seed(vendor);
+
+            var vendorId = vendor.VendorId;
 
             var request = CreateValidRequest(
                 assignedStoreId: store.Id,
@@ -679,6 +697,38 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             Assert.IsNull(asset.AssignedUserId);
             Assert.AreEqual(1, _storeRepository.GetByIdCallCount);
             Assert.AreEqual(1, _userRepository.GetByIdCallCount);
+            Assert.AreEqual(0, _assetHistoryRepository.AddRangeCallCount);
+            Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Throw_When_Assigned_Vendor_Does_Not_Exist()
+        {
+            var store = new StoreBuilder().Build();
+
+            var asset = new AssetBuilder()
+                .WithAssetName("Original asset")
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedVendorId(null)
+                .Build();
+
+            _assetRepository.Seed(asset);
+            _storeRepository.Seed(store);
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var vendorId = Guid.NewGuid();
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedVendorId: vendorId);
+
+            var exception = await Assert.ThrowsExactlyAsync<VendorNotFoundException>(
+                () => _handler.HandleAsync(
+                    asset.Id,
+                    request,
+                    CancellationToken.None));
+
+            Assert.AreEqual(vendorId, exception.Id);
+            Assert.AreEqual("Original asset", asset.AssetName);
+            Assert.IsNull(asset.AssignedVendorId);
+            Assert.AreEqual(1, _vendorRepository.GetByIdCallCount);
             Assert.AreEqual(0, _assetHistoryRepository.AddRangeCallCount);
             Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
         }
