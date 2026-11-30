@@ -2,6 +2,7 @@
 using AssetManagement.Application.Assets.CreateAsset;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
+using AssetManagement.Application.Vendors;
 using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Tests.Builders;
 using AssetManagement.Tests.Fakes;
@@ -14,6 +15,7 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
         private FakeAssetRepository _assetRepository = null!;
         private FakeStoreRepository _storeRepository = null!;
         private FakeApplicationUserRepository _userRepository = null!;
+        private FakeVendorRepository _vendorRepository = null!;
         private CreateAssetHandler _handler = null!;
 
         [TestInitialize]
@@ -22,28 +24,29 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
             _assetRepository = new FakeAssetRepository();
             _storeRepository = new FakeStoreRepository();
             _userRepository = new FakeApplicationUserRepository();
-            _handler = new CreateAssetHandler(_assetRepository, _storeRepository, _userRepository);
+            _vendorRepository = new FakeVendorRepository();
+            _handler = new CreateAssetHandler(_assetRepository, _storeRepository, _userRepository, _vendorRepository);
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_AssetRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(null!, _storeRepository, _userRepository));
+                () => new CreateAssetHandler(null!, _storeRepository, _userRepository, _vendorRepository));
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_StoreRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(_assetRepository, null!, _userRepository));
+                () => new CreateAssetHandler(_assetRepository, null!, _userRepository, _vendorRepository));
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_UserRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(_assetRepository, _storeRepository, null!));
+                () => new CreateAssetHandler(_assetRepository, _storeRepository, null!, _vendorRepository));
         }
 
         [TestMethod]
@@ -61,7 +64,9 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
         {
             var store = new StoreBuilder().Build();
             var user = new ApplicationUserBuilder().Build();
-            var vendorId = Guid.NewGuid();
+            var vendor = new VendorBuilder().Build();
+            _vendorRepository.Seed(vendor);
+            var vendorId = vendor.VendorId;
 
             _storeRepository.Seed(store);
             _userRepository.Seed(user);
@@ -208,6 +213,25 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
 
             Assert.AreEqual(1, _storeRepository.GetByIdCallCount);
             Assert.AreEqual(1, _userRepository.GetByIdCallCount);
+            Assert.AreEqual(0, _assetRepository.AddCallCount);
+            Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
+            Assert.IsEmpty(_assetRepository.Assets);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Throw_When_Assigned_Vendor_Does_Not_Exist()
+        {
+            var store = new StoreBuilder().Build();
+            var vendorId = Guid.NewGuid();
+
+            _storeRepository.Seed(store);
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: null, assignedVendorId: vendorId);
+
+            var exception = await Assert.ThrowsExactlyAsync<VendorNotFoundException>(() => _handler.HandleAsync(request, CancellationToken.None));
+
+            Assert.AreEqual(vendorId, exception.Id);
+            Assert.AreEqual(1, _vendorRepository.GetByIdCallCount);
             Assert.AreEqual(0, _assetRepository.AddCallCount);
             Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
             Assert.IsEmpty(_assetRepository.Assets);

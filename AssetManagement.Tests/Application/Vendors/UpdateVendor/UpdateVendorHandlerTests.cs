@@ -184,6 +184,38 @@ namespace AssetManagement.Tests.Application.Vendors.UpdateVendor
         }
 
         [TestMethod]
+        public async Task HandleAsync_Should_Throw_When_Name_Belongs_To_Another_Vendor()
+        {
+            var vendor = new VendorBuilder().WithName("Tech Supplier Kft.").Build();
+            var otherVendor = new VendorBuilder().WithName("Service Partner Zrt.").Build();
+
+            _repository.Seed(vendor);
+            _repository.Seed(otherVendor);
+
+            var request = CreateValidRequest() with { Name = "  service partner zrt. " };
+
+            var exception = await Assert.ThrowsExactlyAsync<VendorAlreadyExistsException>(
+                () => _handler.HandleAsync(vendor.VendorId, request, CancellationToken.None));
+
+            Assert.AreEqual("service partner zrt.", exception.Name);
+            Assert.AreEqual("Tech Supplier Kft.", vendor.Name);
+            Assert.AreEqual(0, _repository.SaveChangesCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Allow_Keeping_The_Same_Name()
+        {
+            var vendor = new VendorBuilder().WithName("Service Partner Zrt.").Build();
+
+            _repository.Seed(vendor);
+
+            var response = await _handler.HandleAsync(vendor.VendorId, CreateValidRequest(), CancellationToken.None);
+
+            Assert.AreEqual("Service Partner Zrt.", response.Name);
+            Assert.AreEqual(1, _repository.SaveChangesCallCount);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Pass_CancellationToken_To_Repository()
         {
             var vendor = new VendorBuilder().Build();

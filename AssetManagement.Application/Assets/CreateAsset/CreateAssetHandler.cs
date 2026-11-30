@@ -1,8 +1,10 @@
 ﻿using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
+using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
+using AssetManagement.Application.Vendors;
 using AssetManagement.Domain.Entities.Assets;
 
 namespace AssetManagement.Application.Assets.CreateAsset
@@ -12,19 +14,23 @@ namespace AssetManagement.Application.Assets.CreateAsset
         private readonly IAssetRepository _assetRepository;
         private readonly IStoreRepository _storeRepository;
         private readonly IApplicationUserRepository _userRepository;
+        private readonly IVendorRepository _vendorRepository;
 
         public CreateAssetHandler(
             IAssetRepository assetRepository,
             IStoreRepository storeRepository,
-            IApplicationUserRepository userRepository)
+            IApplicationUserRepository userRepository,
+            IVendorRepository vendorRepository)
         {
             ArgumentNullException.ThrowIfNull(assetRepository);
             ArgumentNullException.ThrowIfNull(storeRepository);
             ArgumentNullException.ThrowIfNull(userRepository);
+            ArgumentNullException.ThrowIfNull(vendorRepository);
 
             _assetRepository = assetRepository;
             _storeRepository = storeRepository;
             _userRepository = userRepository;
+            _vendorRepository = vendorRepository;
         }
 
         public async Task<CreateAssetResponse> HandleAsync(CreateAssetRequest request, CancellationToken cancellationToken)
@@ -36,6 +42,11 @@ namespace AssetManagement.Application.Assets.CreateAsset
             if (request.AssignedUserId.HasValue)
             {
                 await EnsureUserExistsAsync(userId: request.AssignedUserId.Value, cancellationToken: cancellationToken);
+            }
+
+            if (request.AssignedVendorId.HasValue)
+            {
+                await EnsureVendorExistsAsync(vendorId: request.AssignedVendorId.Value, cancellationToken: cancellationToken);
             }
 
             await EnsureSerialNumberIsUniqueAsync(serialNumber: request.SerialNumber, cancellationToken: cancellationToken);
@@ -73,6 +84,11 @@ namespace AssetManagement.Application.Assets.CreateAsset
         private async Task EnsureUserExistsAsync(Guid userId, CancellationToken cancellationToken)
         {
             _ = await _userRepository.GetByIdAsync(userId, cancellationToken) ?? throw new ApplicationUserNotFoundException(userId);
+        }
+
+        private async Task EnsureVendorExistsAsync(Guid vendorId, CancellationToken cancellationToken)
+        {
+            _ = await _vendorRepository.GetByIdAsync(vendorId, cancellationToken) ?? throw new VendorNotFoundException(vendorId);
         }
 
         private async Task EnsureSerialNumberIsUniqueAsync(string serialNumber, CancellationToken cancellationToken)

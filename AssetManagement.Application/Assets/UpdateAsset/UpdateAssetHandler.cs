@@ -4,8 +4,10 @@ using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.AssetHistories;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
+using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
+using AssetManagement.Application.Vendors;
 using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Domain.Entities.AssetHistories;
 using AssetManagement.Domain.Entities.Users;
@@ -20,6 +22,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         private readonly IAssetHistoryRepository _assetHistoryRepository;
         private readonly IStoreRepository _storeRepository;
         private readonly IApplicationUserRepository _userRepository;
+        private readonly IVendorRepository _vendorRepository;
         private readonly IUserAccessScopeResolver _userAccessScopeResolver;
         private readonly ICurrentApplicationUserResolver  _currentApplicationUserResolver;
 
@@ -29,12 +32,14 @@ namespace AssetManagement.Application.Assets.UpdateAsset
             IStoreRepository storeRepository,
             IApplicationUserRepository userRepository,
             IUserAccessScopeResolver userAccessScopeResolver,
-            ICurrentApplicationUserResolver currentApplicationUserResolver)
+            ICurrentApplicationUserResolver currentApplicationUserResolver,
+            IVendorRepository vendorRepository)
         {
             ArgumentNullException.ThrowIfNull(assetRepository);
             ArgumentNullException.ThrowIfNull(assetHistoryRepository);
             ArgumentNullException.ThrowIfNull(storeRepository);
             ArgumentNullException.ThrowIfNull(userRepository);
+            ArgumentNullException.ThrowIfNull(vendorRepository);
             ArgumentNullException.ThrowIfNull(userAccessScopeResolver);
             ArgumentNullException.ThrowIfNull(currentApplicationUserResolver);
 
@@ -44,6 +49,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
             _userRepository = userRepository;
             _userAccessScopeResolver = userAccessScopeResolver;
             _currentApplicationUserResolver = currentApplicationUserResolver;
+            _vendorRepository = vendorRepository;
         }
 
         public async Task<UpdateAssetResponse> HandleAsync(
@@ -67,6 +73,11 @@ namespace AssetManagement.Application.Assets.UpdateAsset
             if (request.AssignedUserId.HasValue)
             {
                 await EnsureUserExistsAsync(request.AssignedUserId.Value, cancellationToken);
+            }
+
+            if (request.AssignedVendorId.HasValue)
+            {
+                await EnsureVendorExistsAsync(request.AssignedVendorId.Value, cancellationToken);
             }
 
             var originalState = AssetAuditState.From(existingAsset);
@@ -357,6 +368,12 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         {
             _ = await _userRepository.GetByIdAsync(userId, cancellationToken)
                 ?? throw new ApplicationUserNotFoundException(userId);
+        }
+
+        private async Task EnsureVendorExistsAsync(Guid vendorId, CancellationToken cancellationToken)
+        {
+            _ = await _vendorRepository.GetByIdAsync(vendorId, cancellationToken)
+                ?? throw new VendorNotFoundException(vendorId);
         }
 
         private static void UpdateVendorAssignment(Asset asset, Guid? vendorId)
