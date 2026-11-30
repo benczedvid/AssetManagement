@@ -53,21 +53,13 @@ namespace AssetManagement.Application.AssetMovements.CreateAssetMovement
                 _ => throw new AssetMovementStateConflictException($"The asset cannot be moved while its status is {assignedAsset.AssetStatus}.")
             };
 
-            switch (movementType)
+            if (movementType == AssetMovementType.Checkout)
             {
-                case AssetMovementType.Checkout:
-                    assignedAsset.Checkout(assignedEmployee.EmployeeNumber);
-                    break;
-
-                case AssetMovementType.Return:
-                    assignedAsset.Return(assignedEmployee.EmployeeNumber);
-                    break;
-
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(movementType),
-                        movementType,
-                        "The asset movement type is not supported.");
+                assignedAsset.Checkout(assignedEmployee.EmployeeNumber);
+            }
+            else
+            {
+                assignedAsset.Return(assignedEmployee.EmployeeNumber);
             }
 
             var newAssetMovement = AssetMovement.Create(
