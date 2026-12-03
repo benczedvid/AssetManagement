@@ -27,4 +27,7 @@ export interface AssetDetailsModel {
   readonly assignedVendorName: string | null;
   readonly rfidTagId: string | null;
   readonly warrantyEndDate: string | null;
+  /** The application user the asset is assigned to (independent of the employee checkout). */
+  readonly assignedUserId: string | null;
+  readonly assignedUserName: string | null;
 }

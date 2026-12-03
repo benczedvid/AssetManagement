@@ -9,6 +9,7 @@ import { UpdateAssetRequest } from '../models/update-asset-request';
 import { AssetHistoryModel } from '../models/asset-history-model';
 import { DisposeAssetRequest } from '../models/dispose-asset-request';
 import { DisposeAssetResponse } from '../models/dispose-asset-response';
+import { AssignAssetUserResponse } from '../models/assign-asset-user-response';
 
 /**
  * Provides HTTP operations for assets and their history.
@@ -62,6 +63,16 @@ export class AssetApi {
    */
   update(assetId: string, request: UpdateAssetRequest): Observable<unknown> {
     return this.http.put<unknown>(`${this.baseUrl}/${assetId}`, request);
+  }
+
+  /**
+   * Assigns the asset to an application user, or removes the assignment.
+   *
+   * @param assetId The unique identifier of the asset.
+   * @param userId The application user, or null to remove the assignment.
+   */
+  assignUser(assetId: string, userId: string | null): Observable<AssignAssetUserResponse> {
+    return this.http.put<AssignAssetUserResponse>(`${this.baseUrl}/${assetId}/assigned-user`, { userId });
   }
 
   /**

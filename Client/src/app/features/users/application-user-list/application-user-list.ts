@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -44,6 +45,7 @@ interface ApplicationUserFilter {
 })
 export class ApplicationUserList implements OnInit {
   private readonly applicationUsersApi = inject(ApplicationUsersApi);
+  private readonly router = inject(Router);
 
   readonly displayedColumns: readonly string[] = [
     'displayName',
@@ -56,6 +58,11 @@ export class ApplicationUserList implements OnInit {
     'isActive',
     'lastLoginAtUtc',
   ];
+
+  /** Opens the details page of the user (data and assigned assets). */
+  openUser(user: ApplicationUserListItem): void {
+    void this.router.navigate(['/users/application-users', user.id]);
+  }
 
   readonly roleOptions = APPLICATION_ROLES
     .map(role => ({ value: role, label: roleLabel(role) }));

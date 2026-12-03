@@ -37,6 +37,8 @@ export class AssetUpdate implements OnInit {
   readonly assetTypes = ASSET_TYPE;
   readonly assetTypeLabels = ASSET_TYPE_LABELS;
   readonly storesLoading = signal(false);
+  /** The user assignment is edited on the details page; the form only preserves it. */
+  private readonly assignedUserId = signal<string | null>(null);
   readonly storesError = signal<string | null>(null);
   readonly stores = signal<readonly GetStoresResponse[]>([]);
   readonly vendorsLoading = signal(false);
@@ -203,6 +205,7 @@ export class AssetUpdate implements OnInit {
       )
       .subscribe({
         next: asset => {
+          this.assignedUserId.set(asset.assignedUserId ?? null);
           this.assetForm.reset({
             assetName: asset.assetName ?? '',
             assetStatus: asset.assetStatus ?? 'Unknown',
@@ -282,6 +285,7 @@ export class AssetUpdate implements OnInit {
       wifiMacAddress: this.getOptionalValue(formValue.wifiMacAddress),
       imei: this.getOptionalValue(formValue.imei),
       assignedStoreId: this.getOptionalValue(formValue.storeId),
+      assignedUserId: this.assignedUserId(),
       operatingSystem: this.getOptionalValue(formValue.operatingSystem),
       operatingSystemVersion: this.getOptionalValue(formValue.operatingSystemVersion),
       assignedVendorId: this.getOptionalValue(formValue.assignedVendorId),

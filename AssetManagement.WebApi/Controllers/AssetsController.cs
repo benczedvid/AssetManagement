@@ -1,5 +1,6 @@
 ﻿using AssetManagement.Application.AssetHistories;
 using AssetManagement.Application.AssetHistories.GetAssetHistory;
+using AssetManagement.Application.Assets.AssignAssetUser;
 using AssetManagement.Application.Assets.CreateAsset;
 using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Assets.GetAsset;
@@ -27,6 +28,7 @@ public sealed class AssetsController : ControllerBase
     private readonly UpdateAssetHandler _updateAssetHandler;
     private readonly GetAssetDetailsHandler _getAssetDetailsHandler;
     private readonly GetAssetHistoryHandler _getAssetHistoryHandler;
+    private readonly AssignAssetUserHandler _assignAssetUserHandler;
 
     public AssetsController(
         CreateAssetHandler createAssetHandler,
@@ -34,8 +36,10 @@ public sealed class AssetsController : ControllerBase
         GetAssetByIdHandler getAssetByIdHandler,
         UpdateAssetHandler updateAssetHandler,
         GetAssetDetailsHandler getAssetDetailsHandler,
-        GetAssetHistoryHandler getAssetHistoryHandler)
+        GetAssetHistoryHandler getAssetHistoryHandler,
+        AssignAssetUserHandler assignAssetUserHandler)
     {
+        ArgumentNullException.ThrowIfNull(assignAssetUserHandler);
         ArgumentNullException.ThrowIfNull(createAssetHandler);
         ArgumentNullException.ThrowIfNull(getAssetsHandler);
         ArgumentNullException.ThrowIfNull(getAssetByIdHandler);
@@ -49,6 +53,47 @@ public sealed class AssetsController : ControllerBase
         _updateAssetHandler = updateAssetHandler;
         _getAssetDetailsHandler = getAssetDetailsHandler;
         _getAssetHistoryHandler = getAssetHistoryHandler;
+        _assignAssetUserHandler = assignAssetUserHandler;
+    }
+
+    /// <summary>
+    /// Assigns the asset to an application user, or removes its user assignment.
+    /// </summary>
+    /// <remarks>
+    /// An asset belongs to at most one user; assigning it to another user replaces
+    /// the previous assignment. A null <c>userId</c> removes the assignment.
+    /// Any application user can be selected, including inactive ones.
+    /// Disposed assets cannot be assigned. The change is recorded in the asset history.
+    ///
+    /// The employee checkout (AssignedEmployeeNumber) is not affected.
+    ///
+    /// The authenticated user must have the ManageAssets permission.
+    /// </remarks>
+    /// <response code="200">The assignment was updated.</response>
+    /// <response code="400">The request is invalid.</response>
+    /// <response code="401">Authentication is required to perform this operation.</response>
+    /// <response code="403">The user does not have permission to manage assets.</response>
+    /// <response code="404">The asset or the user was not found.</response>
+    /// <response code="409">The asset has been disposed.</response>
+    [HttpPut("{id:guid}/assigned-user")]
+    [Authorize(Policy = AuthorizationPolicies.ManageAssets)]
+    [Produces("application/json")]
+    [Consumes("application/json")]
+    [ProducesResponseType<AssignAssetUserResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<AssignAssetUserResponse>> AssignUser(
+        [FromRoute] Guid id,
+        [FromBody] AssignAssetUserRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _assignAssetUserHandler.HandleAsync(id, request, cancellationToken);
+
+        return Ok(response);
     }
 
     /// <summary>

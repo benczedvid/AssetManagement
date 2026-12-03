@@ -379,6 +379,15 @@
             }
           </div>
 
+          <app-asset-user-assignment
+            [assetId]="currentAsset.assetId"
+            [assetStatus]="currentAsset.assetStatus"
+            [assignedUserId]="currentAsset.assignedUserId ?? null"
+            [assignedUserName]="currentAsset.assignedUserName ?? null"
+            [canEdit]="canManageAssets()"
+            [canOpenUser]="canOpenUsers()"
+            (assignmentChanged)="onUserAssignmentChanged(currentAsset.assetId)" />
+
           <div>
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Állapot</p>
             <div class="mt-2">

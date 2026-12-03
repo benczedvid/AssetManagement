@@ -406,6 +406,18 @@ namespace AssetManagement.Tests.Domain.Assets
         }
 
         [TestMethod]
+        public void AssignToUser_Should_Throw_When_Asset_Is_Disposed()
+        {
+            var asset = new AssetBuilder()
+                .WithoutAssignedUser()
+                .WithAssetStatus(AssetStatus.Disposed)
+                .Build();
+
+            Assert.ThrowsExactly<AssetStateConflictException>(() => asset.AssignToUser(Guid.NewGuid()));
+            Assert.IsNull(asset.AssignedUserId);
+        }
+
+        [TestMethod]
         public void UnassignFromUser_Should_Clear_AssignedUserId()
         {
             var asset = new AssetBuilder()

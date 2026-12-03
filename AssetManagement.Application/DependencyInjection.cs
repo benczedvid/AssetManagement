@@ -1,6 +1,7 @@
 ﻿using AssetManagement.Application.AssetHistories.GetAssetHistory;
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
 using AssetManagement.Application.AssetMovements.CreateAssetMovement;
+using AssetManagement.Application.Assets.AssignAssetUser;
 using AssetManagement.Application.Assets.CreateAsset;
 using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Assets.GetAsset;
@@ -41,6 +42,7 @@ using AssetManagement.Application.Stores.CreateStore;
 using AssetManagement.Application.Stores.GetStoreById;
 using AssetManagement.Application.Stores.GetStores;
 using AssetManagement.Application.Stores.UpdateStore;
+using AssetManagement.Application.Users.GetApplicationUserDetails;
 using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
 using AssetManagement.Application.Users.SynchronizeEntraUsers;
@@ -65,6 +67,7 @@ namespace AssetManagement.Application
         {
             services.AddScoped<GetOrCreateCurrentUserHandler>();
             services.AddScoped<GetApplicationUsersHandler>();
+            services.AddScoped<GetApplicationUserDetailsHandler>();
             services.AddScoped<SynchronizeEntraUsersHandler>();
 
             services.AddScoped<CreateStoreHandler>();
@@ -78,6 +81,7 @@ namespace AssetManagement.Application
             services.AddScoped<UpdateAssetHandler>();
             services.AddScoped<GetAssetDetailsHandler>();
             services.AddScoped<DisposeAssetHandler>();
+            services.AddScoped<AssignAssetUserHandler>();
 
             services.AddScoped<GetStoreDashboardHandler>();
 

@@ -57,6 +57,17 @@ export const usersRoutes: Routes = [
         loadComponent: () =>
           import('./application-user-list/application-user-list').then(component => component.ApplicationUserList),
       },
+      {
+        path: 'application-users/:id',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [
+            APPLICATION_PERMISSIONS.usersManage,
+          ],
+        },
+        loadComponent: () =>
+          import('./application-user-details/application-user-details').then(component => component.ApplicationUserDetailsPage),
+      },
     ],
   },
 ];

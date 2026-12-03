@@ -28,6 +28,8 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
     /// <param name="AssignedVendorName">The name of the vendor associated with the asset, when available.</param>
     /// <param name="RfidTagId">The RFID tag identifier assigned to the asset, when available.</param>
     /// <param name="WarrantyEndDate">The date on which the asset warranty expires, when available.</param>
+    /// <param name="AssignedUserId">The unique identifier of the application user assigned to the asset, when applicable.</param>
+    /// <param name="AssignedUserName">The display name of the application user assigned to the asset, when applicable.</param>
     public sealed record GetAssetDetailsResponse(
         Guid AssetId,
         int InventoryNumber,
@@ -51,5 +53,7 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
         Guid? AssignedVendorId,
         string? AssignedVendorName,
         string? RfidTagId,
-        DateOnly? WarrantyEndDate);
+        DateOnly? WarrantyEndDate,
+        Guid? AssignedUserId = null,
+        string? AssignedUserName = null);
 }

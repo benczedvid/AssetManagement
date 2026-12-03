@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.user-assets-table {
+  width: 100%;
+  min-width: 960px;
+  background-color: rgb(255 255 255);
+}
+
+.user-assets-table .mat-mdc-header-row {
+  background-color: rgb(0 43 81);
+}
+
+.user-assets-table .mat-mdc-header-cell {
+  padding: 0.75rem 1rem;
+  color: rgb(255 255 255);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.user-assets-table .mat-mdc-cell {
+  padding: 0.75rem 1rem;
+  color: rgb(51 65 85);
+  font-size: 0.875rem;
+}
+
+.user-assets-table .mat-column-select {
+  width: 3.5rem;
+  padding-right: 0;
+}
+
+.user-assets-table .mat-column-actions {
+  width: 7rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The header checkbox sits on the dark header row. */
+:host ::ng-deep .user-assets-table .mat-mdc-header-cell .mdc-checkbox__background {
+  border-color: rgb(255 255 255) !important;
+}

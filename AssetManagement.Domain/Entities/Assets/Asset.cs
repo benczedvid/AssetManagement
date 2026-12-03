@@ -156,12 +156,29 @@ public sealed class Asset
             assignedVendorId: assignedVendorId,
             warrantyEndDate: warrantyEndDate);
     }
+    /// <summary>
+    /// Assigns the asset to an application user.
+    /// </summary>
+    /// <remarks>
+    /// An asset can belong to at most one user at a time; assigning it to
+    /// another user replaces the previous assignment. A user can have any
+    /// number of assets. This assignment is independent of the employee
+    /// checkout (<see cref="AssignedEmployeeNumber"/>).
+    /// </remarks>
+    /// <exception cref="ArgumentException">The user identifier is empty.</exception>
+    /// <exception cref="AssetStateConflictException">The asset has been disposed.</exception>
     public void AssignToUser(Guid userId)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("User identifier cannot be empty.", nameof(userId));
         }
+
+        if (AssetStatus == AssetStatus.Disposed)
+        {
+            throw new AssetStateConflictException("A disposed asset cannot be assigned to a user.");
+        }
+
         AssignedUserId = userId;
     }
     public void UnassignFromUser()

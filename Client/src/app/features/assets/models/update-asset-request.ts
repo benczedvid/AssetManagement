@@ -12,6 +12,8 @@ export interface UpdateAssetRequest {
   readonly wifiMacAddress: string | null;
   readonly imei: string | null;
   readonly assignedStoreId: string | null;
+  /** Sent back unchanged so that saving the form keeps the user assignment. */
+  readonly assignedUserId: string | null;
   readonly operatingSystem: string | null;
   readonly operatingSystemVersion: string | null;
   readonly assignedVendorId: string | null;

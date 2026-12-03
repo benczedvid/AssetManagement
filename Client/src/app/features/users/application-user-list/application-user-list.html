@@ -156,7 +156,12 @@
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let user; columns: displayedColumns"></tr>
+        <tr mat-row *matRowDef="let user; columns: displayedColumns"
+            class="people-row-link"
+            tabindex="0"
+            [attr.aria-label]="user.displayName + ' adatainak megnyitása'"
+            (click)="openUser(user)"
+            (keydown.enter)="openUser(user)"></tr>
 
         <tr class="mat-row" *matNoDataRow>
           <td class="px-5 py-10 text-center text-sm text-slate-500" [attr.colspan]="displayedColumns.length">
