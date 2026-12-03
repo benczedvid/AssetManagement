@@ -43,6 +43,7 @@ using AssetManagement.Application.Stores.GetStores;
 using AssetManagement.Application.Stores.UpdateStore;
 using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
+using AssetManagement.Application.Users.SynchronizeEntraUsers;
 using AssetManagement.Application.Contacts.CreateContact;
 using AssetManagement.Application.Contacts.DeleteContact;
 using AssetManagement.Application.Contacts.GetContactById;
@@ -64,6 +65,7 @@ namespace AssetManagement.Application
         {
             services.AddScoped<GetOrCreateCurrentUserHandler>();
             services.AddScoped<GetApplicationUsersHandler>();
+            services.AddScoped<SynchronizeEntraUsersHandler>();
 
             services.AddScoped<CreateStoreHandler>();
             services.AddScoped<GetStoreByIdHandler>();

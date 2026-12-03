@@ -93,6 +93,16 @@ The application is designed to support inventory workflows for tracking physical
 
 Inventory functionality can be used to compare assets registered in the system with assets physically present at a location and identify discrepancies.
 
+### Entra ID User Synchronization
+
+A background job (`EntraUserSynchronization` settings, every 15 minutes by default) keeps the `ApplicationUsers` table in sync with Microsoft Entra ID:
+
+- users that do not exist yet are created; profiles are updated through Microsoft Graph delta queries (`users/delta`), and the delta link is stored in `EntraUserSyncStates`,
+- the role comes from the app role assignments of the API application (direct or through a group); store-scoped roles get their store from the employee number,
+- disabled or deleted Entra accounts are deactivated.
+
+Administrators can run it on demand with `POST api/users/synchronize`. The Graph app registration (`MicrosoftGraphEmail`) needs the `User.Read.All`, `Application.Read.All` and, for group assignments, `GroupMember.Read.All` application permissions.
+
 ## Application Structure
 
 The solution consists of a backend API and an Angular frontend.

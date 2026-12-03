@@ -1,5 +1,7 @@
 ﻿using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
+using AssetManagement.Application.Users.SynchronizeEntraUsers;
+using AssetManagement.Application.Common.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Identity.Web.Resource;
@@ -14,16 +16,20 @@ namespace AssetManagement.WebApi.Controllers
     {
         private readonly GetOrCreateCurrentUserHandler _handler;
         private readonly GetApplicationUsersHandler _getApplicationUsersHandler;
+        private readonly SynchronizeEntraUsersHandler _synchronizeEntraUsersHandler;
 
         public UsersController(
             GetOrCreateCurrentUserHandler handler,
-            GetApplicationUsersHandler getApplicationUsersHandler)
+            GetApplicationUsersHandler getApplicationUsersHandler,
+            SynchronizeEntraUsersHandler synchronizeEntraUsersHandler)
         {
             ArgumentNullException.ThrowIfNull(handler);
             ArgumentNullException.ThrowIfNull(getApplicationUsersHandler);
+            ArgumentNullException.ThrowIfNull(synchronizeEntraUsersHandler);
 
             _handler = handler;
             _getApplicationUsersHandler = getApplicationUsersHandler;
+            _synchronizeEntraUsersHandler = synchronizeEntraUsersHandler;
         }
         
         /// <summary>
@@ -116,6 +122,37 @@ namespace AssetManagement.WebApi.Controllers
             var users = await _getApplicationUsersHandler.HandleAsync(token);
 
             return Ok(users);
+        }
+    
+        /// <summary>
+        /// Synchronizes the application users with Microsoft Entra ID now.
+        /// </summary>
+        /// <remarks>
+        /// Runs the same synchronization as the periodic background job: creates the users
+        /// that do not exist yet, updates profiles, roles and store assignments, and
+        /// deactivates users that are disabled or deleted in Microsoft Entra ID.
+        ///
+        /// Requires the ApplicationAdministrator role.
+        /// </remarks>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The counts of the synchronization run.</returns>
+        /// <response code="200">The synchronization finished.</response>
+        /// <response code="401">Authentication is required to perform this operation.</response>
+        /// <response code="403">The authenticated user is not an application administrator.</response>
+        /// <response code="500">The synchronization failed.</response>
+        [HttpPost("synchronize")]
+        [Authorize(Policy = AuthorizationPolicies.ManageUsers)]
+        [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
+        [Produces("application/json")]
+        [ProducesResponseType<SynchronizeEntraUsersResult>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<SynchronizeEntraUsersResult>> Synchronize(CancellationToken cancellationToken)
+        {
+            var result = await _synchronizeEntraUsersHandler.HandleAsync(cancellationToken);
+
+            return Ok(result);
         }
     }
 }

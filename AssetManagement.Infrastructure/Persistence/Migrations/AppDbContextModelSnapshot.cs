@@ -1047,6 +1047,27 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.ToTable("ApplicationUsers", (string)null);
                 });
 
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Users.EntraUserSyncState", b =>
+                {
+                    b.Property<string>("Scope")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DeltaLink")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("LastFullSynchronizationAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastSynchronizationAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Scope");
+
+                    b.ToTable("EntraUserSyncStates", (string)null);
+                });
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.Vendors.Vendor", b =>
                 {
                     b.Property<Guid>("VendorId")
