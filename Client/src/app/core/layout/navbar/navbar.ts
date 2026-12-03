@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { CurrentUserApi } from '../../../features/auth/current-user-api';
@@ -18,6 +18,7 @@ export class NavbarComponent {
   private readonly authService = inject(MsalService);
   readonly currentUserApi = inject(CurrentUserApi);
   readonly isLogoutInProgress = signal(false);
+  readonly isMenuOpen = signal(false);
   readonly canViewDashboard = computed(() => this.currentUserApi.canViewDashboard());
   readonly canViewAssets = computed(() => this.currentUserApi.canViewAssets());
   readonly canViewEmployees = computed(() => this.currentUserApi.canViewEmployees());
@@ -60,6 +61,15 @@ export class NavbarComponent {
         APPLICATION_PERMISSIONS.serviceCasesManageAll,
       ]);
   });
+
+  toggleMenu(): void {
+    this.isMenuOpen.update(open => !open);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenu(): void {
+    this.isMenuOpen.set(false);
+  }
 
   logout(): void {
     if (this.isLogoutInProgress()) {
