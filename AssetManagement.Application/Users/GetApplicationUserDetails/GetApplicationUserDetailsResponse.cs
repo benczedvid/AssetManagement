@@ -35,4 +35,6 @@ public sealed record ApplicationUserAssetResponse(
     string Model,
     string SerialNumber,
     string? StoreNumber,
-    string? StoreName);
+    string? StoreName,
+    string? MacAddress,
+    string? WiFiMacAddress);

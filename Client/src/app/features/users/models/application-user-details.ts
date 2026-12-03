@@ -13,6 +13,8 @@ export interface ApplicationUserAsset {
   readonly serialNumber: string;
   readonly storeNumber: string | null;
   readonly storeName: string | null;
+  readonly macAddress: string | null;
+  readonly wiFiMacAddress: string | null;
 }
 
 export interface ApplicationUserDetails {

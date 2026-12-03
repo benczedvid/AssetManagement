@@ -45,3 +45,13 @@
 :host ::ng-deep .user-assets-table .mat-mdc-header-cell .mdc-checkbox__background {
   border-color: rgb(255 255 255) !important;
 }
+
+.document-type-field {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .document-type-field {
+    width: 17rem;
+  }
+}

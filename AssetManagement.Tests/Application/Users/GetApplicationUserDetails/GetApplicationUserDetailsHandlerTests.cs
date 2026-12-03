@@ -32,7 +32,8 @@ namespace AssetManagement.Tests.Application.Users.GetApplicationUserDetails
             var otherUser = new ApplicationUserBuilder().Build();
             _userRepository.Seed(user, otherUser);
 
-            var laptop = new AssetBuilder().WithAssetName("Laptop").WithAssignedStoreId(store.Id).WithAssignedUserId(user.Id).Build();
+            var laptop = new AssetBuilder().WithAssetName("Laptop").WithAssignedStoreId(store.Id).WithAssignedUserId(user.Id)
+                .WithMacAddress("8C:16:45:2A:9B:E1").WithWiFiMacAddress("8C:16:45:2A:9B:E2").Build();
             var phone = new AssetBuilder().WithAssetName("Akku").WithAssignedStoreId(store.Id).WithAssignedUserId(user.Id).Build();
             var foreign = new AssetBuilder().WithAssignedUserId(otherUser.Id).Build();
             _assetRepository.Seed(laptop);
@@ -49,6 +50,8 @@ namespace AssetManagement.Tests.Application.Users.GetApplicationUserDetails
             Assert.AreEqual("Laptop", response.Assets[1].AssetName);
             Assert.AreEqual("021", response.Assets[0].StoreNumber);
             Assert.AreEqual("Budaörs", response.Assets[0].StoreName);
+            Assert.AreEqual("8C:16:45:2A:9B:E1", response.Assets[1].MacAddress);
+            Assert.AreEqual("8C:16:45:2A:9B:E2", response.Assets[1].WiFiMacAddress);
         }
 
         [TestMethod]

@@ -107,10 +107,31 @@
           </p>
         </div>
         @if (canManageAssets()) {
-          <button mat-flat-button type="button" data-testid="add-asset" (click)="openAddAssetDialog()">
-            <mat-icon>add</mat-icon>
-            Eszköz hozzáadása
-          </button>
+          <div class="document-toolbar flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+            @if (assets().length > 0) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="document-type-field">
+                <mat-label>Dokumentum típusa</mat-label>
+                <mat-select data-testid="document-type"
+                            [value]="documentType()"
+                            (selectionChange)="documentType.set($event.value)">
+                  @for (type of documentTypes; track type) {
+                    <mat-option [value]="type">{{ documentTypeLabels[type] }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button mat-flat-button type="button" data-testid="print-document"
+                      [disabled]="selectedCount() === 0 || isPrinting()"
+                      [attr.title]="selectedCount() === 0 ? 'Jelölj ki legalább egy eszközt a nyomtatáshoz.' : null"
+                      (click)="printDocument()">
+                <mat-icon>print</mat-icon>
+                {{ isPrinting() ? 'Készül...' : 'Nyomtatás (PDF)' }}
+              </button>
+            }
+            <button mat-stroked-button type="button" data-testid="add-asset" (click)="openAddAssetDialog()">
+              <mat-icon>add</mat-icon>
+              Eszköz hozzáadása
+            </button>
+          </div>
         }
       </div>
 
@@ -210,5 +231,24 @@
   <mat-dialog-actions align="end">
     <button mat-button type="button" [mat-dialog-close]="false">Mégse</button>
     <button mat-flat-button type="button" [mat-dialog-close]="true">Eltávolítás</button>
+  </mat-dialog-actions>
+</ng-template>
+
+<ng-template #recaptureConfirmation let-assets>
+  <h2 mat-dialog-title>Visszavétel</h2>
+  <mat-dialog-content>
+    <p class="text-sm text-slate-700">
+      Elkészül a visszavételi dokumentum, és
+      @if (assets.length === 1) {
+        a(z) <strong>{{ assets[0].assetName }}</strong> (#{{ assets[0].inventoryNumber }}) eszköz
+      } @else {
+        a kijelölt <strong>{{ assets.length }} eszköz</strong>
+      }
+      hozzárendelése megszűnik a felhasználónál. Folytatod?
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false">Mégse</button>
+    <button mat-flat-button type="button" data-testid="confirm-recapture" [mat-dialog-close]="true">Nyomtatás és visszavétel</button>
   </mat-dialog-actions>
 </ng-template>
