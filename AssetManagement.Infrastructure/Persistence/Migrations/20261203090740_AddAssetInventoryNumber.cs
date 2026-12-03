@@ -34,13 +34,15 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     WITH NumberedAssets AS
                     (
                         SELECT InventoryNumber,
-                               ROW_NUMBER() OVER (ORDER BY CreatedAtUtc, Id) AS RowNumber
+                            ROW_NUMBER() OVER (ORDER BY CreatedAtUtc, Id) AS RowNumber
                         FROM dbo.Assets
                     )
                     UPDATE NumberedAssets SET InventoryNumber = RowNumber;
 
                     DECLARE @NextInventoryNumber int = (SELECT ISNULL(MAX(InventoryNumber), 0) + 1 FROM dbo.Assets);
-                    EXEC(''ALTER SEQUENCE dbo.AssetInventoryNumbers RESTART WITH '' + CAST(@NextInventoryNumber AS nvarchar(20)));
+                    DECLARE @RestartSql nvarchar(200) =
+                        N''ALTER SEQUENCE dbo.AssetInventoryNumbers RESTART WITH '' + CAST(@NextInventoryNumber AS nvarchar(20)) + N'';'';
+                    EXEC(@RestartSql);
 
                     ALTER TABLE dbo.Assets ALTER COLUMN InventoryNumber int NOT NULL;
                     ALTER TABLE dbo.Assets ADD CONSTRAINT DF_Assets_InventoryNumber DEFAULT (NEXT VALUE FOR dbo.AssetInventoryNumbers) FOR InventoryNumber;
