@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 
 import { CurrentUserApi } from '../../auth/current-user-api';
+import { ApplicationUsersApi } from '../../users/data-access/application-users-api';
 import { AssetApi } from '../data-access/asset-api';
 import { AssetDetailsModel } from '../models/asset-details-model';
 import { AssetDetails } from './asset-details';
@@ -35,6 +36,8 @@ describe('AssetDetails', () => {
     assignedVendorName: null,
     rfidTagId: null,
     warrantyEndDate: null,
+    assignedUserId: null,
+    assignedUserName: null,
   };
 
   beforeEach(async () => {
@@ -50,12 +53,14 @@ describe('AssetDetails', () => {
           provide: AssetApi,
           useValue: { getDetails: () => of(asset), getAssetHistory: () => of([]) },
         },
+        { provide: ApplicationUsersApi, useValue: { getAssignable: () => of([]) } },
         {
           provide: CurrentUserApi,
           useValue: {
             canManageAssets: () => false,
             currentUser: () => null,
             hasAnyPermission: () => false,
+            hasPermission: () => false,
             isApplicationAdministrator: () => false,
           },
         },
@@ -69,6 +74,13 @@ describe('AssetDetails', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should show that the asset has no user, read-only without the manage permission', () => {
+    const text: string = fixture.nativeElement.textContent;
+
+    expect(text).toContain('Nincs felhasználóhoz rendelve.');
+    expect(fixture.nativeElement.querySelector('[data-testid="assigned-user-input"]')).toBeNull();
   });
 
   it('should show the inventory number next to the basic asset data in the header', () => {

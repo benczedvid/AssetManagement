@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
 
 import { ApplicationUserList } from './application-user-list';
 import { ApplicationUsersApi } from '../data-access/application-users-api';
@@ -36,6 +37,7 @@ describe('ApplicationUserList', () => {
     await TestBed.configureTestingModule({
       imports: [ApplicationUserList],
       providers: [
+        provideRouter([]),
         { provide: ApplicationUsersApi, useValue: { getAllIncludingInactive: () => of(users) } },
       ],
     }).compileComponents();
@@ -49,6 +51,16 @@ describe('ApplicationUserList', () => {
     fixture.detectChanges();
     return fixture.nativeElement.querySelectorAll('tr.mat-mdc-row').length;
   }
+
+  it('opens the details page when a row is clicked', () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('tr.mat-mdc-row') as HTMLElement).click();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/users/application-users', jasmine.any(String)]);
+  });
 
   it('lists every user, inactive ones too, with the Hungarian role label', () => {
     expect(renderedRows()).toBe(4);

@@ -1,0 +1,123 @@
+<h2 mat-dialog-title>Eszköz hozzáadása</h2>
+
+<mat-dialog-content>
+  <p class="mb-4 text-sm text-slate-600">
+    Felhasználó: <strong class="text-slate-900">{{ data.userName }}</strong>
+  </p>
+
+  @if (isLoading()) {
+    <div class="flex items-center justify-center py-12" role="status">
+      <div aria-hidden="true" class="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[#006AB2]"></div>
+      <span class="ml-3 text-sm text-slate-600">Eszközök betöltése...</span>
+    </div>
+  } @else if (loadError()) {
+    <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+      <p class="text-sm font-medium text-red-800">{{ loadError() }}</p>
+      <button mat-button type="button" class="mt-2" (click)="load()">Újrapróbálás</button>
+    </div>
+  } @else if (selectedAsset(); as asset) {
+    <!-- Selected asset details -->
+    <button mat-button type="button" class="mb-3" (click)="backToResults()">
+      <mat-icon>arrow_back</mat-icon>
+      Vissza a találatokhoz
+    </button>
+
+    <section class="rounded-xl border border-slate-200 bg-white" data-testid="selected-asset">
+      <div class="border-b border-slate-200 px-4 py-3">
+        <p class="text-base font-semibold text-slate-900">{{ asset.assetName }}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ typeLabels[asset.assetType] }} · {{ statusLabels[asset.assetStatus] }}</p>
+      </div>
+      <dl class="grid gap-x-6 gap-y-3 px-4 py-4 text-sm sm:grid-cols-2">
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Leltári szám</dt><dd class="mt-0.5 font-mono text-slate-800">{{ asset.inventoryNumber }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Gyári szám</dt><dd class="mt-0.5 font-mono text-slate-800">{{ asset.serialNumber }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Gyártó</dt><dd class="mt-0.5 text-slate-800">{{ asset.manufacturer }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Modell</dt><dd class="mt-0.5 text-slate-800">{{ asset.model }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Áruház</dt><dd class="mt-0.5 text-slate-800">{{ asset.assignedStoreNumber }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">RFID</dt><dd class="mt-0.5 font-mono text-slate-800">{{ asset.rfidTagId ?? '-' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">IMEI</dt><dd class="mt-0.5 font-mono text-slate-800">{{ asset.imei ?? '-' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">MAC-cím</dt><dd class="mt-0.5 font-mono text-slate-800">{{ asset.macAddress ?? '-' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Operációs rendszer</dt><dd class="mt-0.5 text-slate-800">{{ asset.operatingSystem ?? '-' }} {{ asset.operatingSystemVersion ?? '' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Beszállító</dt><dd class="mt-0.5 text-slate-800">{{ asset.assignedVendorName ?? '-' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Garancia vége</dt><dd class="mt-0.5 text-slate-800">{{ asset.warrantyEndDate ?? '-' }}</dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jelenlegi felhasználó</dt><dd class="mt-0.5 text-slate-800">{{ selectedAssetOwnerName() ?? 'Nincs' }}</dd></div>
+      </dl>
+    </section>
+
+    @if (selectedAssetOwnerName(); as ownerName) {
+      <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="alert">
+        <p class="text-sm text-amber-900">
+          Ez az eszköz jelenleg <strong>{{ ownerName }}</strong> felhasználóhoz tartozik.
+          Mentéskor átkerül hozzá: <strong>{{ data.userName }}</strong>.
+        </p>
+        <mat-checkbox class="mt-2"
+                      data-testid="reassign-confirmation"
+                      [checked]="reassignConfirmed()"
+                      (change)="reassignConfirmed.set($event.checked)">
+          Megerősítem az átrendelést
+        </mat-checkbox>
+      </div>
+    }
+
+    @if (saveError()) {
+      <p role="alert" class="mt-3 text-sm font-medium text-red-700">{{ saveError() }}</p>
+    }
+  } @else {
+    <!-- Search -->
+    <mat-form-field appearance="outline" class="asset-search" subscriptSizing="dynamic">
+      <mat-label>Keresés az eszközök között</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input #searchInput
+             matInput
+             type="search"
+             autocomplete="off"
+             cdkFocusInitial
+             placeholder="Név, leltári szám, gyári szám, gyártó, modell, RFID, IMEI..."
+             data-testid="asset-search"
+             [value]="searchText()"
+             (input)="updateSearch(searchInput.value)">
+    </mat-form-field>
+
+    <p class="mt-2 text-xs text-slate-500">
+      {{ matchCount() }} találat
+      @if (matchCount() > results().length) {
+        (az első {{ results().length }} látszik, pontosítsd a keresést)
+      }
+    </p>
+
+    <ul class="asset-results mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200" aria-label="Találatok">
+      @for (asset of results(); track asset.assetId) {
+        <li>
+          <button type="button"
+                  class="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
+                  (click)="selectAsset(asset)">
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium text-slate-900">{{ asset.assetName }}</span>
+              <span class="mt-0.5 block truncate text-xs text-slate-500">
+                #{{ asset.inventoryNumber }} · {{ asset.serialNumber }} · {{ asset.manufacturer }} {{ asset.model }} · {{ asset.assignedStoreNumber }}
+              </span>
+            </span>
+            @if (ownerName(asset); as owner) {
+              <span class="shrink-0 rounded-lg bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">{{ owner }}</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="px-4 py-8 text-center text-sm text-slate-500">Nincs a keresésnek megfelelő eszköz.</li>
+      }
+    </ul>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [mat-dialog-close]="false" [disabled]="isSaving()">Mégse</button>
+  <button mat-flat-button type="button"
+          data-testid="assign-asset-save"
+          [disabled]="!canSave()"
+          (click)="save()">
+    @if (isSaving()) {
+      Mentés...
+    } @else {
+      Hozzáadás
+    }
+  </button>
+</mat-dialog-actions>

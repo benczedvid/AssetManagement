@@ -10,13 +10,15 @@ import { AssetDetailsModel } from '../models/asset-details-model';
 import { ASSET_HISTORY_PROPERTY_LABELS, AssetHistoryModel } from '../models/asset-history-model';
 import { ASSET_STATUS_LABELS, AssetStatus } from '../models/asset-status';
 import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
+import { AssetUserAssignment } from '../asset-user-assignment/asset-user-assignment';
 
 @Component({
   selector: 'app-asset-details',
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe
+    DatePipe,
+    AssetUserAssignment
   ],
   templateUrl: './asset-details.html',
   styleUrl: './asset-details.css'
@@ -32,6 +34,7 @@ export class AssetDetails {
   readonly loadError = signal<string | null>(null);
   readonly historyLoadError = signal<string | null>(null);
   readonly canManageAssets = computed(() => this.currentUserApi.canManageAssets());
+  readonly canOpenUsers = computed(() => this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.usersManage));
   readonly hasAssignedEmployee = computed(() => {
     const currentAsset = this.asset();
 
@@ -175,6 +178,12 @@ export class AssetDetails {
       default:
         return 'Eszközmozgás történt.';
     }
+  }
+
+  /** Reloads the details and the history after the user assignment changed. */
+  onUserAssignmentChanged(assetId: string): void {
+    this.loadAssetDetails(assetId);
+    this.loadAssetHistory(assetId);
   }
 
   reloadHistory(): void {

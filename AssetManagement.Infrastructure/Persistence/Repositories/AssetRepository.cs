@@ -29,12 +29,22 @@ public sealed class AssetRepository : IAssetRepository
 
     public Task<Asset?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return _dbContext.Assets.AsNoTracking().Include(asset => asset.AssignedVendor).SingleOrDefaultAsync(asset => asset.Id == id, cancellationToken);
+        return _dbContext.Assets
+            .AsNoTracking()
+            .Include(asset => asset.AssignedVendor)
+            .Include(asset => asset.AssignedUser)
+            .SingleOrDefaultAsync(asset => asset.Id == id, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Asset>> GetByAssignedUserIdAsync(Guid assignedUserId, CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Assets.AsNoTracking().Where(asset => asset.AssignedUserId == assignedUserId).ToListAsync(cancellationToken);
+        return await _dbContext.Assets
+            .AsNoTracking()
+            .Include(asset => asset.AssignedStore)
+            .Where(asset => asset.AssignedUserId == assignedUserId)
+            .OrderBy(asset => asset.AssetName)
+            .ThenBy(asset => asset.InventoryNumber)
+            .ToListAsync(cancellationToken);
     }
 
     public Task<Asset?> GetBySerialNumberAsync(string serialNumber, CancellationToken cancellationToken = default)
@@ -88,6 +98,7 @@ public sealed class AssetRepository : IAssetRepository
         }
         return _dbContext.Assets
             .Include(asset => asset.AssignedVendor)
+            .Include(asset => asset.AssignedUser)
             .SingleOrDefaultAsync(
                 asset => asset.Id == id && asset.AssignedStoreId == storeId,
                 cancellationToken);

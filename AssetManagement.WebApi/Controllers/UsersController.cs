@@ -1,3 +1,4 @@
+﻿using AssetManagement.Application.Users.GetApplicationUserDetails;
 using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
 using AssetManagement.Application.Users.SynchronizeEntraUsers;
@@ -17,12 +18,15 @@ namespace AssetManagement.WebApi.Controllers
         private readonly GetOrCreateCurrentUserHandler _handler;
         private readonly GetApplicationUsersHandler _getApplicationUsersHandler;
         private readonly SynchronizeEntraUsersHandler _synchronizeEntraUsersHandler;
+        private readonly GetApplicationUserDetailsHandler _getApplicationUserDetailsHandler;
 
         public UsersController(
             GetOrCreateCurrentUserHandler handler,
             GetApplicationUsersHandler getApplicationUsersHandler,
-            SynchronizeEntraUsersHandler synchronizeEntraUsersHandler)
+            SynchronizeEntraUsersHandler synchronizeEntraUsersHandler,
+            GetApplicationUserDetailsHandler getApplicationUserDetailsHandler)
         {
+            ArgumentNullException.ThrowIfNull(getApplicationUserDetailsHandler);
             ArgumentNullException.ThrowIfNull(handler);
             ArgumentNullException.ThrowIfNull(getApplicationUsersHandler);
             ArgumentNullException.ThrowIfNull(synchronizeEntraUsersHandler);
@@ -30,6 +34,7 @@ namespace AssetManagement.WebApi.Controllers
             _handler = handler;
             _getApplicationUsersHandler = getApplicationUsersHandler;
             _synchronizeEntraUsersHandler = synchronizeEntraUsersHandler;
+            _getApplicationUserDetailsHandler = getApplicationUserDetailsHandler;
         }
         
         /// <summary>
@@ -154,6 +159,59 @@ namespace AssetManagement.WebApi.Controllers
             var users = await _getApplicationUsersHandler.HandleIncludingInactiveAsync(token);
 
             return Ok(users);
+        }
+
+        /// <summary>
+        /// Retrieves every application user (including inactive ones) for asset assignment.
+        /// </summary>
+        /// <remarks>
+        /// Used by the user selector of the asset details page.
+        /// The authenticated user must have the ManageAssets permission.
+        /// </remarks>
+        /// <response code="200">The users were retrieved successfully.</response>
+        /// <response code="401">Authentication is required to perform this operation.</response>
+        /// <response code="403">The user does not have permission to manage assets.</response>
+        [HttpGet("assignable")]
+        [Authorize(Policy = AuthorizationPolicies.ManageAssets)]
+        [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
+        [Produces("application/json")]
+        [ProducesResponseType<IReadOnlyList<GetApplicationUsersResponse>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        public async Task<ActionResult<IReadOnlyList<GetApplicationUsersResponse>>>
+            GetAssignableApplicationUsers(CancellationToken cancellationToken)
+        {
+            var users = await _getApplicationUsersHandler.HandleIncludingInactiveAsync(cancellationToken);
+
+            return Ok(users);
+        }
+
+        /// <summary>
+        /// Retrieves an application user with the assets assigned to the user.
+        /// </summary>
+        /// <remarks>
+        /// Inactive users can be retrieved as well.
+        /// Requires the ManageUsers permission.
+        /// </remarks>
+        /// <response code="200">The user was retrieved successfully.</response>
+        /// <response code="401">Authentication is required to perform this operation.</response>
+        /// <response code="403">The authenticated user is not an application administrator.</response>
+        /// <response code="404">The user was not found.</response>
+        [HttpGet("{id:guid}")]
+        [Authorize(Policy = AuthorizationPolicies.ManageUsers)]
+        [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
+        [Produces("application/json")]
+        [ProducesResponseType<GetApplicationUserDetailsResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<GetApplicationUserDetailsResponse>> GetApplicationUserDetails(
+            [FromRoute] Guid id,
+            CancellationToken cancellationToken)
+        {
+            var response = await _getApplicationUserDetailsHandler.HandleAsync(id, cancellationToken);
+
+            return Ok(response);
         }
 
         /// <summary>
