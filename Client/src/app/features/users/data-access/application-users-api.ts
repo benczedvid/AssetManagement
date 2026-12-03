@@ -19,4 +19,11 @@ export class ApplicationUsersApi {
       this.baseUrl,
     );
   }
+
+  /** Every user, including the inactive ones (requires Users.Manage). */
+  getAllIncludingInactive(): Observable<ApplicationUserListItem[]> {
+    return this.http.get<ApplicationUserListItem[]>(
+      `${this.baseUrl}/all`,
+    );
+  }
 }

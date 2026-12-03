@@ -1,4 +1,4 @@
-﻿using AssetManagement.Application.Common.Interfaces.Users;
+using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +24,15 @@ namespace AssetManagement.Infrastructure.Persistence.Repositories
                         .Where(user => user.IsActive)
                         .OrderBy(user => user.DisplayName)
                         .ToListAsync(cancellationToken);
-}
+        }
+
+        public async Task<IReadOnlyList<ApplicationUser>> GetAllIncludingInactiveAsync(CancellationToken cancellationToken = default)
+        {
+            return await _dbContext.ApplicationUsers
+                .AsNoTracking()
+                .OrderBy(user => user.DisplayName)
+                .ToListAsync(cancellationToken);
+        }
 
         public Task<ApplicationUser?> GetByEntraIdentityAsync(Guid entraObjectId, Guid entraTenantId, CancellationToken cancellationToken = default)
         {

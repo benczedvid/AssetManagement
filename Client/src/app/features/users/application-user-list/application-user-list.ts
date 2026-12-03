@@ -16,9 +16,13 @@ import {
 import { ApplicationUsersApi } from '../data-access/application-users-api';
 import { ApplicationUserListItem } from '../models/application-user-list-item';
 
+/** Account state filter of the user list. */
+export type UserStateFilter = 'all' | 'active' | 'inactive';
+
 interface ApplicationUserFilter {
   readonly term: string;
   readonly role: ApplicationRole | null;
+  readonly state: UserStateFilter;
   readonly storeNumber: string | null;
 }
 
@@ -49,12 +53,12 @@ export class ApplicationUserList implements OnInit {
     'department',
     'jobTitle',
     'mobilePhone',
+    'isActive',
     'lastLoginAtUtc',
   ];
 
   readonly roleOptions = APPLICATION_ROLES
-    .filter(role => role !== 'Unknown')
-    .map(role => ({ value: role, label: APPLICATION_ROLE_LABELS[role] }));
+    .map(role => ({ value: role, label: roleLabel(role) }));
 
   readonly dataSource = new MatTableDataSource<ApplicationUserListItem>([]);
 
@@ -64,6 +68,8 @@ export class ApplicationUserList implements OnInit {
   readonly searchTerm = signal('');
   readonly selectedRole = signal<ApplicationRole | null>(null);
   readonly selectedStore = signal<string | null>(null);
+  readonly selectedState = signal<UserStateFilter>('all');
+  readonly activeCount = computed(() => this.users().filter(user => user.isActive).length);
   readonly filteredCount = signal(0);
 
   readonly storeNumbers = computed(() =>
@@ -74,7 +80,8 @@ export class ApplicationUserList implements OnInit {
   readonly hasActiveFilter = computed(() =>
     this.searchTerm().trim() !== '' ||
     this.selectedRole() !== null ||
-    this.selectedStore() !== null
+    this.selectedStore() !== null ||
+    this.selectedState() !== 'all'
   );
 
   @ViewChild(MatSort)
@@ -100,6 +107,10 @@ export class ApplicationUserList implements OnInit {
         return roleLabel(user.role).toLocaleLowerCase('hu-HU');
       }
 
+      if (column === 'isActive') {
+        return user.isActive ? 0 : 1;
+      }
+
       const value = user[column as keyof ApplicationUserListItem];
 
       return typeof value === 'string' ? value.toLocaleLowerCase('hu-HU') : '';
@@ -118,7 +129,7 @@ export class ApplicationUserList implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.applicationUsersApi.getList().subscribe({
+    this.applicationUsersApi.getAllIncludingInactive().subscribe({
       next: users => {
         this.users.set(users);
         this.dataSource.data = users;
@@ -153,6 +164,11 @@ export class ApplicationUserList implements OnInit {
     this.applyFilter();
   }
 
+  updateState(state: UserStateFilter): void {
+    this.selectedState.set(state);
+    this.applyFilter();
+  }
+
   clearSearch(): void {
     this.searchTerm.set('');
     this.applyFilter();
@@ -162,6 +178,7 @@ export class ApplicationUserList implements OnInit {
     this.searchTerm.set('');
     this.selectedRole.set(null);
     this.selectedStore.set(null);
+    this.selectedState.set('all');
     this.applyFilter();
   }
 
@@ -170,6 +187,7 @@ export class ApplicationUserList implements OnInit {
       term: this.searchTerm().trim().toLocaleLowerCase('hu-HU'),
       role: this.selectedRole(),
       storeNumber: this.selectedStore(),
+      state: this.selectedState(),
     };
 
     this.dataSource.filter = JSON.stringify(filter);
@@ -179,7 +197,8 @@ export class ApplicationUserList implements OnInit {
 }
 
 function roleLabel(role: ApplicationRole): string {
-  return APPLICATION_ROLE_LABELS[role] ?? role;
+  // Users synchronized from Entra ID without an application role have the Unknown role.
+  return role === 'Unknown' ? 'Nincs szerepkör' : APPLICATION_ROLE_LABELS[role] ?? role;
 }
 
 function matchesUser(user: ApplicationUserListItem, filter: ApplicationUserFilter): boolean {
@@ -188,6 +207,10 @@ function matchesUser(user: ApplicationUserListItem, filter: ApplicationUserFilte
   }
 
   if (filter.storeNumber !== null && user.storeNumber !== filter.storeNumber) {
+    return false;
+  }
+
+  if (filter.state !== 'all' && user.isActive !== (filter.state === 'active')) {
     return false;
   }
 

@@ -69,6 +69,25 @@ namespace AssetManagement.Tests.Application.Users.GetApplicationUsers
         }
 
         [TestMethod]
+        public async Task HandleIncludingInactiveAsync_Should_Use_Repository_Method_That_Includes_Inactive_Users()
+        {
+            var inactiveUser = new ApplicationUserBuilder()
+                .WithDisplayName("Inactive User")
+                .WithRole(ApplicationRole.Unknown)
+                .AsInactive()
+                .Build();
+
+            _repository.Seed(inactiveUser);
+
+            var response = await _handler.HandleIncludingInactiveAsync(CancellationToken.None);
+
+            Assert.AreEqual(1, _repository.GetAllIncludingInactiveCallCount);
+            Assert.AreEqual(0, _repository.GetAllCallCount);
+            Assert.IsFalse(response.Single().IsActive);
+            Assert.AreEqual(ApplicationRole.Unknown, response.Single().Role);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Not_Query_Stores_When_No_User_Has_Store()
         {
             var user = new ApplicationUserBuilder()

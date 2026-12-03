@@ -9,5 +9,6 @@ export interface ApplicationUserListItem {
   readonly department: string | null;
   readonly jobTitle: string | null;
   readonly mobilePhone: string | null;
+  readonly isActive: boolean;
   readonly lastLoginAtUtc: string | null;
 }

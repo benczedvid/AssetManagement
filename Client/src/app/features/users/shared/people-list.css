@@ -77,6 +77,9 @@
 
 /* Names should stay on one line. */
 .people-table .mat-column-fullName,
-.people-table .mat-column-displayName {
+.people-table .mat-column-displayName,
+.people-table .mat-column-phoneNumber,
+.people-table .mat-column-mobilePhone,
+.people-table .mat-column-lastLoginAtUtc {
   white-space: nowrap;
 }

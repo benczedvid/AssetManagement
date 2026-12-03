@@ -49,6 +49,30 @@ public sealed class GetApplicationUsersHandler
     {
         var users = await _applicationUserRepository.GetAllAsync(cancellationToken);
 
+        return await MapAsync(users, cancellationToken);
+    }
+
+    /// <summary>
+    /// Retrieves every application user, including the inactive ones
+    /// (for example users synchronized from Entra ID without an application role).
+    /// </summary>
+    /// <param name="cancellationToken">
+    /// A token used to cancel the asynchronous operation.
+    /// </param>
+    /// <returns>
+    /// A read-only list of all application users.
+    /// </returns>
+    public async Task<IReadOnlyList<GetApplicationUsersResponse>> HandleIncludingInactiveAsync(CancellationToken cancellationToken = default)
+    {
+        var users = await _applicationUserRepository.GetAllIncludingInactiveAsync(cancellationToken);
+
+        return await MapAsync(users, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<GetApplicationUsersResponse>> MapAsync(
+        IReadOnlyList<ApplicationUser> users,
+        CancellationToken cancellationToken)
+    {
         var storeIds = users
             .Where(user => user.StoreId.HasValue)
             .Select(user => user.StoreId!.Value)
@@ -83,6 +107,7 @@ public sealed class GetApplicationUsersHandler
             Department: applicationUser.Department,
             JobTitle: applicationUser.JobTitle,
             MobilePhone: applicationUser.MobilePhone,
+            IsActive: applicationUser.IsActive,
             LastLoginAtUtc: applicationUser.LastLoginAtUtc);
     }
 }
