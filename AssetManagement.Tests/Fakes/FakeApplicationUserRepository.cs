@@ -52,6 +52,17 @@ internal sealed class FakeApplicationUserRepository: IApplicationUserRepository
         return Task.FromResult(users);
     }
 
+    public Task<IReadOnlyDictionary<Guid, ApplicationUser>> GetAllByEntraTenantAsync(
+        Guid entraTenantId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, ApplicationUser> users = _users
+            .Where(user => user.EntraTenantId == entraTenantId)
+            .ToDictionary(user => user.EntraObjectId);
+
+        return Task.FromResult(users);
+    }
+
     public Task AddAsync(ApplicationUser user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(user);

@@ -14,6 +14,8 @@ using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Infrastructure.CaseNumbers;
 using AssetManagement.Infrastructure.Email;
 using AssetManagement.Infrastructure.Identity;
+using AssetManagement.Infrastructure.Identity.UserSynchronization;
+using AssetManagement.Application.Users.SynchronizeEntraUsers;
 using AssetManagement.Infrastructure.Persistence;
 using AssetManagement.Infrastructure.Persistence.Repositories;
 using AssetManagement.Infrastructure.ServiceDesk;
@@ -56,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IAssetOperationExecutor, AssetOperationExecutor>();
 
         RegisterServiceDesk(services, configuration);
+        RegisterEntraUserSynchronization(services, configuration);
 
         return services;
     }
@@ -109,6 +112,52 @@ public static class DependencyInjection
                     credential,
                     ["https://graph.microsoft.com/.default"]);
             });
+    }
+
+    private static void RegisterEntraUserSynchronization(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(SynchronizeEntraUsersOptions.SectionName);
+
+        services.AddOptions<SynchronizeEntraUsersOptions>()
+            .Bind(section)
+            .Validate(
+                options => options.Interval >= TimeSpan.FromMinutes(1),
+                "EntraUserSynchronization:Interval must be at least one minute.")
+            .ValidateOnStart();
+
+        services.AddOptions<EntraUserSynchronizationGraphOptions>()
+            .Bind(section)
+            .PostConfigure(options =>
+            {
+                if (string.IsNullOrWhiteSpace(options.ApplicationClientId))
+                {
+                    options.ApplicationClientId = configuration["AzureAd:ClientId"] ?? string.Empty;
+                }
+            });
+
+        services.AddScoped<IEntraUserSyncStateRepository, EntraUserSyncStateRepository>();
+
+        services.AddScoped<IEntraUserDirectory>(serviceProvider =>
+        {
+            var graphOptions = serviceProvider.GetRequiredService<IOptions<MicrosoftGraphEmailOptions>>().Value;
+
+            // An invalid tenant ID is reported by the synchronization handler when it runs,
+            // so that resolving the handler (for example in UsersController) never fails.
+            var tenantId = Guid.TryParse(graphOptions.TenantId, out var parsedTenantId)
+                ? parsedTenantId
+                : Guid.Empty;
+
+            return new MicrosoftGraphEntraUserDirectory(
+                serviceProvider.GetRequiredService<GraphServiceClient>(),
+                tenantId);
+        });
+
+        services.AddScoped<IEntraAppRoleAssignmentReader>(serviceProvider =>
+            new MicrosoftGraphAppRoleAssignmentReader(
+                serviceProvider.GetRequiredService<GraphServiceClient>(),
+                serviceProvider.GetRequiredService<IOptions<EntraUserSynchronizationGraphOptions>>().Value.ApplicationClientId));
+
+        services.AddHostedService<EntraUserSynchronizationBackgroundService>();
     }
 
     private static void RegisterServiceDesk(IServiceCollection services, IConfiguration configuration)

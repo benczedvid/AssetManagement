@@ -32,6 +32,15 @@ namespace AssetManagement.Infrastructure.Persistence.Repositories
                 user.EntraObjectId == entraObjectId &&
                 user.EntraTenantId == entraTenantId, cancellationToken);
         }
+        public async Task<IReadOnlyDictionary<Guid, ApplicationUser>> GetAllByEntraTenantAsync(
+            Guid entraTenantId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _dbContext.ApplicationUsers
+                .Where(user => user.EntraTenantId == entraTenantId)
+                .ToDictionaryAsync(user => user.EntraObjectId, cancellationToken);
+        }
+
         public async Task<ApplicationUser?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _dbContext.ApplicationUsers

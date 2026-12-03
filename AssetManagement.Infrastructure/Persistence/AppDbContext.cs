@@ -38,6 +38,7 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<ServiceDeskRequestOutbox> ServiceDeskRequestOutbox  => Set<ServiceDeskRequestOutbox>();
         public DbSet<ServiceDeskReconciliationAudit> ServiceDeskReconciliationAudits => Set<ServiceDeskReconciliationAudit>();
         public DbSet<ServiceDeskNoteOutbox> ServiceDeskNoteOutbox => Set<ServiceDeskNoteOutbox>();
+        public DbSet<EntraUserSyncState> EntraUserSyncStates => Set<EntraUserSyncState>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
