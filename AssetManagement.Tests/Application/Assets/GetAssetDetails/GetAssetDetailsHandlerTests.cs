@@ -139,6 +139,7 @@ namespace AssetManagement.Tests.Application.Assets.GetAssetDetails
                 .WithAssignedEmployeeNumber(null)
                 .WithAssignedVendorId(Guid.NewGuid())
                 .WithRfidTagId("RFID-0001")
+                .WithInventoryNumber(17)
                 .Build();
 
             _storeRepository.Seed(store);
@@ -149,6 +150,7 @@ namespace AssetManagement.Tests.Application.Assets.GetAssetDetails
             var response = await _handler.HandleAsync(asset.Id, CancellationToken.None);
 
             Assert.AreEqual(asset.Id, response.AssetId);
+            Assert.AreEqual(17, response.InventoryNumber);
             Assert.AreEqual(asset.AssetName, response.AssetName);
             Assert.AreEqual(asset.AssetType, response.AssetType);
             Assert.AreEqual(asset.AssetStatus, response.AssetStatus);

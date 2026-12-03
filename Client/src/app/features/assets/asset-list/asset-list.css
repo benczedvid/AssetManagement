@@ -61,6 +61,12 @@
    Column widths
    ========================================================== */
 
+.asset-table .mat-column-inventoryNumber {
+  flex: 0 0 7rem;
+  width: 7rem;
+  min-width: 7rem;
+}
+
 .asset-table .mat-column-assetName {
   flex: 0 0 9rem;
   width: 9rem;

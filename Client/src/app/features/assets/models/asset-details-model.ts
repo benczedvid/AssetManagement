@@ -4,6 +4,8 @@ import { AssetMovementItem } from './asset-movement-item';
 
 export interface AssetDetailsModel {
   readonly assetId: string;
+  /** Automatically assigned, sequential inventory number (starts at 1). */
+  readonly inventoryNumber: number;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly assetStatus: AssetStatus;

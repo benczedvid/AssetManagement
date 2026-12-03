@@ -21,6 +21,7 @@ namespace AssetManagement.Tests.Builders
         private string? _operatingSystem = "Windows";
         private string? _operatingSystemVersion = "24H2";
         private DateOnly? _warrantyEndDate;
+        private int? _inventoryNumber;
 
         public AssetBuilder WithAssetName(string? assetName) { _assetName = assetName; return this; }
         public AssetBuilder WithAssetType(AssetType assetType) { _assetType = assetType; return this; }
@@ -44,9 +45,13 @@ namespace AssetManagement.Tests.Builders
         public AssetBuilder AsPdtInStore() {  _assetType = AssetType.PDT; _assetStatus = AssetStatus.In_Store; _assignedEmployeeNumber = null; return this; }
         public AssetBuilder AsCheckedOutPdt(string employeeNumber = "103549") { _assetType = AssetType.PDT; _assetStatus = AssetStatus.Used_In_Store; _assignedEmployeeNumber = employeeNumber; return this; }
         public AssetBuilder WithWarrantyEndDate(DateOnly? date) { _warrantyEndDate = date; return this;}
+        /// <summary>
+        /// Simulates the inventory number that the database assigns on the first save.
+        /// </summary>
+        public AssetBuilder WithInventoryNumber(int inventoryNumber) { _inventoryNumber = inventoryNumber; return this; }
         public Asset Build()
         {
-            return Asset.Create(
+            var asset = Asset.Create(
                 assetName: _assetName!,
                 assetType: _assetType,
                 assetStatus: _assetStatus,
@@ -64,6 +69,15 @@ namespace AssetManagement.Tests.Builders
                 operatingSystem: _operatingSystem,
                 operatingSystemVersion: _operatingSystemVersion,
                 warrantyEndDate: _warrantyEndDate);
+
+            if (_inventoryNumber.HasValue)
+            {
+                typeof(Asset)
+                    .GetProperty(nameof(Asset.InventoryNumber))!
+                    .SetValue(asset, _inventoryNumber.Value);
+            }
+
+            return asset;
         }
     }
 }

@@ -57,6 +57,7 @@ namespace AssetManagement.Application.Assets.GetAsset
         {
             return new GetAssetResponse(
                 AssetId: asset.Id,
+                InventoryNumber: asset.InventoryNumber,
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,

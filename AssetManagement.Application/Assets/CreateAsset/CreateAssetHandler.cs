@@ -105,6 +105,7 @@ namespace AssetManagement.Application.Assets.CreateAsset
         {
             return new CreateAssetResponse(
                 AssetId: asset.Id,
+                InventoryNumber: asset.InventoryNumber,
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,

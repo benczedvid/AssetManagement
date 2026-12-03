@@ -6,6 +6,7 @@ namespace AssetManagement.Application.Assets.CreateAsset
     /// Represents the result of a successfully created asset.
     /// </summary>
     /// <param name="AssetId">The unique identifier of the created asset.</param>
+    /// <param name="InventoryNumber">The automatically assigned, sequential inventory number of the asset.</param>
     /// <param name="AssetName">The name of the asset.</param>
     /// <param name="AssetType">The type of the asset.</param>
     /// <param name="AssetStatus">The current status of the asset.</param>
@@ -26,6 +27,7 @@ namespace AssetManagement.Application.Assets.CreateAsset
     /// <param name="WarrantyEndDate">The date on which the asset warranty expires, when available.</param>
     public sealed record CreateAssetResponse(
         Guid AssetId,
+        int InventoryNumber,
         string AssetName,
         AssetType AssetType,
         AssetStatus AssetStatus,

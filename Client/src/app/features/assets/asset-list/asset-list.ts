@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, finalize, Subject } from 'rxjs';
 
 type AssetTableColumn =
+  | 'inventoryNumber'
   | 'assetName'
   | 'assetStatus'
   | 'assetType'
@@ -94,6 +95,12 @@ export class AssetList implements OnInit {
     );
   });
   readonly availableColumns: readonly AssetTableColumnDefinition[] = [
+      {
+        id: 'inventoryNumber',
+        label: 'Leltári szám',
+        required: true,
+        defaultVisible: true,
+      },
       {
         id: 'assetName',
         label: 'Név',
@@ -186,6 +193,7 @@ export class AssetList implements OnInit {
       },
     ];
   private readonly storeColumnIds = new Set<AssetTableColumn>([
+    'inventoryNumber',
     'assetName',
     'assetStatus',
     'assetType',
@@ -504,6 +512,11 @@ export class AssetList implements OnInit {
       switch (
       columnName as AssetTableColumn
       ) {
+        case 'inventoryNumber':
+          return this.normalizeSortValue(
+            asset.inventoryNumber
+          );
+
         case 'assetName':
           return this.normalizeSortValue(
             asset.assetName
@@ -697,6 +710,7 @@ export class AssetList implements OnInit {
       }
 
       const searchableValues = [
+        asset.inventoryNumber,
         asset.assetName,
         this.getAssetStatusLabel(asset.assetStatus),
         this.getAssetTypeLabel(asset.assetType),

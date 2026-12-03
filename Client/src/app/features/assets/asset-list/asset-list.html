@@ -267,6 +267,12 @@
                    class="asset-table">
 
           <!-- Asset name -->
+          <!-- Inventory number -->
+          <ng-container matColumnDef="inventoryNumber">
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés leltári szám szerint">Leltári szám</mat-header-cell>
+            <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.inventoryNumber }}</mat-cell>
+          </ng-container>
+
           <ng-container matColumnDef="assetName">
             <mat-header-cell *matHeaderCellDef  mat-sort-header sortActionDescription="Rendezés név szerint">Név</mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-semibold text-[#002B51]">{{ asset.assetName }}</mat-cell>
