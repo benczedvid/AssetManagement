@@ -1,4 +1,4 @@
-using AssetManagement.Domain.Entities.Assets;
+﻿using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Domain.Entities.Stores;
 using AssetManagement.Infrastructure.Persistence;
 using AssetManagement.Tests.Builders;
@@ -201,15 +201,17 @@ public sealed class AssetInventoryNumberTests
 
         var createSequence = script.IndexOf("CREATE SEQUENCE [dbo].[AssetInventoryNumbers] AS int START WITH 1", StringComparison.Ordinal);
         var addNullableColumn = script.IndexOf("ADD [InventoryNumber] int NULL", StringComparison.Ordinal);
+        var batchedStatements = script.IndexOf("EXEC(N'", StringComparison.Ordinal);
         var backfill = script.IndexOf("ROW_NUMBER() OVER (ORDER BY CreatedAtUtc, Id)", StringComparison.Ordinal);
         var restart = script.IndexOf("ALTER SEQUENCE dbo.AssetInventoryNumbers RESTART WITH", StringComparison.Ordinal);
-        var makeRequired = script.IndexOf("ALTER COLUMN [InventoryNumber] int NOT NULL", StringComparison.Ordinal);
-        var addDefault = script.IndexOf("DEFAULT (NEXT VALUE FOR dbo.AssetInventoryNumbers) FOR [InventoryNumber]", StringComparison.Ordinal);
-        var uniqueIndex = script.IndexOf("CREATE UNIQUE INDEX [UX_Assets_InventoryNumber]", StringComparison.Ordinal);
+        var makeRequired = script.IndexOf("ALTER COLUMN InventoryNumber int NOT NULL", StringComparison.Ordinal);
+        var addDefault = script.IndexOf("DF_Assets_InventoryNumber DEFAULT (NEXT VALUE FOR dbo.AssetInventoryNumbers) FOR InventoryNumber", StringComparison.Ordinal);
+        var uniqueIndex = script.IndexOf("CREATE UNIQUE INDEX UX_Assets_InventoryNumber", StringComparison.Ordinal);
 
-        int[] positions = [createSequence, addNullableColumn, backfill, restart, makeRequired, addDefault, uniqueIndex];
+        int[] positions = [createSequence, addNullableColumn, batchedStatements, backfill, restart, makeRequired, addDefault, uniqueIndex];
 
         Assert.IsTrue(positions.All(position => position >= 0), script);
+        Assert.IsFalse(script.Contains("[InventoryNumber] int NOT NULL", StringComparison.Ordinal) && script.IndexOf("[InventoryNumber] int NOT NULL", StringComparison.Ordinal) < batchedStatements, "No statement may reference the new column outside the batched EXEC.");
         CollectionAssert.AreEqual(positions.Order().ToArray(), positions, "The migration steps must run in this order.");
     }
 
