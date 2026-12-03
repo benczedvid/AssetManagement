@@ -411,6 +411,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         {
             return new UpdateAssetResponse(
                 AssetId: asset.Id,
+                InventoryNumber: asset.InventoryNumber,
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,

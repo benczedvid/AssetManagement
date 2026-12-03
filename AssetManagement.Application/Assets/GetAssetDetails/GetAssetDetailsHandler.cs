@@ -154,6 +154,7 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
 
             return new GetAssetDetailsResponse(
                 AssetId: asset.Id,
+                InventoryNumber: asset.InventoryNumber,
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,

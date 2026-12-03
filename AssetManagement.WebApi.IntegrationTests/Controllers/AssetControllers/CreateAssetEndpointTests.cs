@@ -93,6 +93,52 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         }
 
         [TestMethod]
+        public async Task CreateAsset_Should_Assign_Increasing_Inventory_Numbers_Starting_From_One()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().Build();
+
+            await SeedStore(store);
+            await SeedUser(user);
+
+            AddAuthenticatedHeaders(user);
+
+            var inventoryNumbers = new List<int>();
+
+            foreach (var serialNumber in new[] { "INV-API-001", "INV-API-002", "INV-API-003" })
+            {
+                var request = new CreateAssetRequest(
+                    AssetName: $"Asset {serialNumber}",
+                    AssetType: AssetType.Notebook,
+                    AssetStatus: AssetStatus.In_HQ,
+                    Manufacturer: "Lenovo",
+                    Model: "21JN0008HV",
+                    SerialNumber: serialNumber,
+                    MacAddress: null,
+                    WifimacAddress: null,
+                    Imei: null,
+                    OperatingSystem: null,
+                    OperatingSystemVersion: null,
+                    AssignedEmployeeNumber: null,
+                    AssignedStoreId: store.Id,
+                    AssignedUserId: null,
+                    AssignedVendorId: null,
+                    RfidTagId: null,
+                    WarrantyEndDate: null);
+
+                using var response = await _httpClient!.PostAsJsonAsync("/api/assets", request, CancellationToken.None);
+
+                Assert.AreEqual(HttpStatusCode.Created, response.StatusCode);
+
+                var responseBody = await response.Content.ReadFromJsonAsync<CreateAssetResponse>(_jsonOptions, CancellationToken.None);
+
+                inventoryNumbers.Add(responseBody!.InventoryNumber);
+            }
+
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, inventoryNumbers);
+        }
+
+        [TestMethod]
         public async Task CreateAsset_Should_Return_401_When_Request_Is_Not_Authenticaed()
         {
             var store = new StoreBuilder().Build();

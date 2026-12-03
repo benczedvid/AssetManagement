@@ -57,6 +57,7 @@ namespace AssetManagement.Tests.Application.Assets.GetAssetById
             var asset = new AssetBuilder()
                 .WithRfidTagId("RFID-0001")
                 .WithAssignedVendorId(Guid.NewGuid())
+                .WithInventoryNumber(17)
                 .Build();
 
             _assetRepository.Seed(asset);
@@ -66,6 +67,7 @@ namespace AssetManagement.Tests.Application.Assets.GetAssetById
 
             Assert.IsNotNull(response);
             Assert.AreEqual(asset.Id, response.AssetId);
+            Assert.AreEqual(17, response.InventoryNumber);
             Assert.AreEqual(asset.AssetName, response.AssetName);
             Assert.AreEqual(asset.AssetType, response.AssetType);
             Assert.AreEqual(asset.AssetStatus, response.AssetStatus);

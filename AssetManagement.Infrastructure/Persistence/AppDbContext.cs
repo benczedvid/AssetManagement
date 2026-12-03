@@ -42,6 +42,7 @@ namespace AssetManagement.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+            AssetInventoryNumberSequence.Configure(modelBuilder, Database.IsSqlServer());
             base.OnModelCreating(modelBuilder);
         }
     }

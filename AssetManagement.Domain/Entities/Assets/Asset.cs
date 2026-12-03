@@ -8,6 +8,16 @@ namespace AssetManagement.Domain.Entities.Assets;
 public sealed class Asset
 {
     public Guid Id { get; private set; }
+
+    /// <summary>
+    /// Gets the inventory number of the asset.
+    /// </summary>
+    /// <remarks>
+    /// The value is assigned by the database when the asset is first saved,
+    /// starting from 1 and increasing by one for each new asset.
+    /// It is never changed afterwards. Before the first save its value is 0.
+    /// </remarks>
+    public int InventoryNumber { get; private set; }
     public string AssetName { get; private set; } = null!;
     public AssetType AssetType { get; private set; }
     public AssetStatus AssetStatus { get; private set; }

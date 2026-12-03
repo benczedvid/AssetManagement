@@ -693,5 +693,13 @@ namespace AssetManagement.Tests.Domain.Assets
             Assert.IsNull(asset.AssignedVendorId);
             Assert.IsNull(asset.AssignedVendor);
         }
+
+        [TestMethod]
+        public void Create_Should_Leave_InventoryNumber_Unassigned_Until_The_Database_Assigns_It()
+        {
+            var asset = new AssetBuilder().Build();
+
+            Assert.AreEqual(0, asset.InventoryNumber);
+        }
     }
 }

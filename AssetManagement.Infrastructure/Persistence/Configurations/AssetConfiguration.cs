@@ -1,5 +1,6 @@
 ﻿using AssetManagement.Domain.Entities.Assets;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace AssetManagement.Infrastructure.Persistence.Configurations;
@@ -51,11 +52,22 @@ internal sealed class AssetConfiguration
         builder.Property(asset => asset.AssignedVendorId).IsRequired(false);
         builder.Property(asset => asset.RfidTagId).IsRequired(false);
         builder.Property(asset => asset.WarrantyEndDate).IsRequired(false);
+
+        // Assigned by the database on insert (see AssetInventoryNumberSequence) and never changed afterwards.
+        var inventoryNumber = builder.Property(asset => asset.InventoryNumber)
+            .IsRequired()
+            .HasDefaultValueSql($"NEXT VALUE FOR {AssetInventoryNumberSequence.QualifiedName}")
+            .ValueGeneratedOnAdd();
+        inventoryNumber.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
     }
 
     private static void ConfigureIndexes(
         EntityTypeBuilder<Asset> builder)
     {
+        builder.HasIndex(asset => asset.InventoryNumber)
+            .IsUnique()
+            .HasDatabaseName("UX_Assets_InventoryNumber");
+
         builder.HasIndex(asset => asset.SerialNumber)
             .IsUnique()
             .HasDatabaseName("UX_Assets_SerialNumber");

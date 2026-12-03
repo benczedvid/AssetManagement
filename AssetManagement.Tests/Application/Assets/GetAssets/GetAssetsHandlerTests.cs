@@ -109,6 +109,32 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
         }
 
         [TestMethod]
+        public async Task HandleAsync_Should_Return_Inventory_Number_Of_Each_Asset()
+        {
+            var firstAsset = new AssetBuilder()
+                .WithSerialNumber("INV-SERIAL-001")
+                .WithAssignedEmployeeNumber(null)
+                .WithInventoryNumber(1)
+                .Build();
+
+            var secondAsset = new AssetBuilder()
+                .WithSerialNumber("INV-SERIAL-002")
+                .WithAssignedEmployeeNumber(null)
+                .WithInventoryNumber(42)
+                .Build();
+
+            _assetRepository.Seed(firstAsset);
+            _assetRepository.Seed(secondAsset);
+
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var response = await _handler.HandleAsync(CancellationToken.None);
+
+            Assert.AreEqual(1, response.Single(item => item.AssetId == firstAsset.Id).InventoryNumber);
+            Assert.AreEqual(42, response.Single(item => item.AssetId == secondAsset.Id).InventoryNumber);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Return_Only_Store_Assets_For_Store_Scope()
         {
             var accessibleStoreId = Guid.NewGuid();

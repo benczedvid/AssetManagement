@@ -23,6 +23,8 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("AssetInventoryNumbers", "dbo");
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.AssetHistories.AssetHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -145,6 +147,11 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
 
+                    b.Property<int>("InventoryNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValueSql("NEXT VALUE FOR dbo.AssetInventoryNumbers");
+
                     b.Property<string>("MacAddress")
                         .HasMaxLength(17)
                         .HasColumnType("nvarchar(17)");
@@ -192,6 +199,10 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AssignedVendorId")
                         .HasDatabaseName("IX_Assets_AssignedVendorId");
+
+                    b.HasIndex("InventoryNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Assets_InventoryNumber");
 
                     b.HasIndex("SerialNumber")
                         .IsUnique()

@@ -74,6 +74,9 @@
             <span [class]="'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ' + getStatusClass(currentAsset.assetStatus)">{{ getStatusLabel(currentAsset.assetStatus) }}</span>
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
+            <span>Leltári szám:
+              <strong class="font-mono font-medium text-slate-700" data-testid="asset-inventory-number">{{ currentAsset.inventoryNumber }}</strong>
+            </span>
             <span>RFID címke azonosítója:
               <strong class="font-mono font-medium text-slate-700">{{ currentAsset.rfidTagId ?? 'Nincs megadva' }}</strong>
             </span>
@@ -157,7 +160,7 @@
           <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <p class="text-sm font-semibold text-slate-900">{{ currentAsset.assetName }}</p>
 
-            <p class="mt-1 break-all font-mono text-xs text-slate-600">Gyári szám: {{ currentAsset.serialNumber }}</p>
+            <p class="mt-1 break-all font-mono text-xs text-slate-600">Leltári szám: {{ currentAsset.inventoryNumber }} · Gyári szám: {{ currentAsset.serialNumber }}</p>
 
             <p class="mt-3 text-sm text-slate-600">
               Aktív szervizügy esetén a selejtezést a szervizügyből kell
@@ -289,6 +292,10 @@
           <div>
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Modell</dt>
             <dd class="mt-1 text-sm text-slate-700">{{ currentAsset.model }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Leltári szám</dt>
+            <dd class="mt-1 font-mono text-sm text-slate-700">{{ currentAsset.inventoryNumber }}</dd>
           </div>
           <div>
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Gyári szám</dt>

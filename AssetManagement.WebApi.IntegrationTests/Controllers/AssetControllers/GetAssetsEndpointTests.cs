@@ -83,6 +83,41 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         }
 
         [TestMethod]
+        public async Task GetAssets_Should_Return_Sequential_Inventory_Numbers()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().Build();
+
+            await SeedStore(store);
+            await SeedUser(user);
+
+            AddAuthenticatedHeaders(user);
+
+            var firstAsset = new AssetBuilder()
+                .WithSerialNumber("INV-GET-001")
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(user.Id)
+                .Build();
+            await SeedAsset(firstAsset);
+
+            var secondAsset = new AssetBuilder()
+                .WithSerialNumber("INV-GET-002")
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(user.Id)
+                .Build();
+            await SeedAsset(secondAsset);
+
+            using var response = await _httpClient!.GetAsync("/api/assets", CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+
+            var responseBody = await response.Content.ReadFromJsonAsync<IReadOnlyList<GetAssetsResponse>>(_jsonOptions, CancellationToken.None);
+            Assert.IsNotNull(responseBody);
+            Assert.AreEqual(1, responseBody.Single(asset => asset.AssetId == firstAsset.Id).InventoryNumber);
+            Assert.AreEqual(2, responseBody.Single(asset => asset.AssetId == secondAsset.Id).InventoryNumber);
+        }
+
+        [TestMethod]
         public async Task GetAssets_Should_Return_200_With_Empty_List_When_No_Stores_Exist()
         {
             var user = new ApplicationUserBuilder().Build();
