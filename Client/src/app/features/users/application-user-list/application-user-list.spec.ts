@@ -15,6 +15,7 @@ function user(overrides: Partial<ApplicationUserListItem>): ApplicationUserListI
     department: null,
     jobTitle: null,
     mobilePhone: null,
+    isActive: true,
     lastLoginAtUtc: null,
     ...overrides,
   };
@@ -28,13 +29,14 @@ describe('ApplicationUserList', () => {
     user({ displayName: 'Admin Anna', role: 'ApplicationAdministrator', mail: 'anna@example.com' }),
     user({ displayName: 'Bolt Béla', role: 'StoreAdministrator', storeNumber: '05', department: 'Áruház 05' }),
     user({ displayName: 'Hotline Hanna', role: 'HotlineAgent', lastLoginAtUtc: '2026-12-01T08:30:00' }),
+    user({ displayName: 'Szerep Nélküli', role: 'Unknown', isActive: false }),
   ];
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ApplicationUserList],
       providers: [
-        { provide: ApplicationUsersApi, useValue: { getList: () => of(users) } },
+        { provide: ApplicationUsersApi, useValue: { getAllIncludingInactive: () => of(users) } },
       ],
     }).compileComponents();
 
@@ -48,8 +50,10 @@ describe('ApplicationUserList', () => {
     return fixture.nativeElement.querySelectorAll('tr.mat-mdc-row').length;
   }
 
-  it('lists every user with the Hungarian role label', () => {
-    expect(renderedRows()).toBe(3);
+  it('lists every user, inactive ones too, with the Hungarian role label', () => {
+    expect(renderedRows()).toBe(4);
+    expect(component.activeCount()).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('Nincs szerepkör');
     expect(fixture.nativeElement.textContent).toContain('Alkalmazásadminisztrátor');
   });
 
@@ -72,7 +76,11 @@ describe('ApplicationUserList', () => {
     component.updateStore('05');
     expect(component.filteredCount()).toBe(1);
 
+    component.updateStore(null);
+    component.updateState('inactive');
+    expect(component.filteredCount()).toBe(1);
+
     component.clearFilters();
-    expect(component.filteredCount()).toBe(3);
+    expect(component.filteredCount()).toBe(4);
   });
 });

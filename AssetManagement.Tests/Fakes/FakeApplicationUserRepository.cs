@@ -1,4 +1,4 @@
-﻿using AssetManagement.Application.Common.Interfaces.Users;
+using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Domain.Entities.Users;
 
 namespace AssetManagement.Tests.Fakes;
@@ -45,6 +45,18 @@ internal sealed class FakeApplicationUserRepository: IApplicationUserRepository
     public Task<IReadOnlyList<ApplicationUser>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         GetAllCallCount++;
+        LastGetAllCancellationToken = cancellationToken;
+
+        IReadOnlyList<ApplicationUser> users = [.. _users];
+
+        return Task.FromResult(users);
+    }
+
+    public int GetAllIncludingInactiveCallCount { get; private set; }
+
+    public Task<IReadOnlyList<ApplicationUser>> GetAllIncludingInactiveAsync(CancellationToken cancellationToken = default)
+    {
+        GetAllIncludingInactiveCallCount++;
         LastGetAllCancellationToken = cancellationToken;
 
         IReadOnlyList<ApplicationUser> users = [.. _users];

@@ -17,6 +17,7 @@ namespace AssetManagement.Application.Users.GetApplicationUsers;
 /// <param name="Department">The department of the user, when known.</param>
 /// <param name="JobTitle">The job title of the user, when known.</param>
 /// <param name="MobilePhone">The mobile phone number of the user, when known.</param>
+/// <param name="IsActive">Whether the user can sign in to the application (enabled account with a valid role).</param>
 /// <param name="LastLoginAtUtc">The time of the user's last login in UTC, when the user has logged in.</param>
 public sealed record GetApplicationUsersResponse(
     Guid Id,
@@ -27,4 +28,5 @@ public sealed record GetApplicationUsersResponse(
     string? Department,
     string? JobTitle,
     string? MobilePhone,
+    bool IsActive,
     DateTime? LastLoginAtUtc);
