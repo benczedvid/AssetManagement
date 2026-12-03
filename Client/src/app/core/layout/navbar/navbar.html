@@ -108,14 +108,14 @@
         Áruházak</a>
       }
 
-      @if (canViewEmployees()) {
-        <a routerLink="/employees" routerLinkActive="text-yellow-400 font-semibold"
+      @if (canViewUsersMenu()) {
+        <a routerLink="/users" routerLinkActive="text-yellow-400 font-semibold"
           class="rounded-lg px-3 py-2.5 text-base font-medium text-white transition-colors
                  hover:bg-white/10 hover:text-yellow-300 focus:outline-none
                  focus-visible:ring-2 focus-visible:ring-yellow-400
                  xl:rounded-none xl:px-0 xl:py-0 xl:text-sm xl:hover:bg-transparent"
           (click)="closeMenu()">
-        Alkalmazottak</a>
+        Felhasználók</a>
       }
 
       @if (canManageAssets()) {

@@ -95,14 +95,14 @@ export const routes: Routes = [
           import('./features/stores/store-list/store-list').then(component => component.StoreList),
       },
       {
+        path: 'users',
+        loadChildren: () => import('./features/users/users.routes').then(module => module.usersRoutes),
+      },
+      {
+        // The former employee page moved under the "Felhasználók" menu.
         path: 'employees',
-        canActivate: [permissionGuard],
-        data: {
-          permissions: [
-            APPLICATION_PERMISSIONS.employeesReadAll,
-          ],
-        },
-        loadComponent: () =>import('./features/employees/employee-list/employee-list').then(component => component.EmployeeList),
+        pathMatch: 'full',
+        redirectTo: 'users/employees',
       },
       {
         path: 'partners',

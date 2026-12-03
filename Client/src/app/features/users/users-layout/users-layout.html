@@ -1,0 +1,46 @@
+<div class="min-h-[calc(100vh-4rem)] bg-slate-100">
+  <div class="mx-auto grid w-full max-w-[1920px] grid-cols-[minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
+
+    <!-- Side menu -->
+    <aside class="border-b border-slate-200 bg-white lg:min-h-[calc(100vh-4rem)] lg:border-b-0 lg:border-r"
+           aria-label="Felhasználók navigáció">
+      <div class="p-4">
+        <div class="mb-3 hidden px-2 lg:block">
+          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Modul</p>
+          <h2 class="mt-1 text-lg font-bold text-[#002B51]">Felhasználók</h2>
+        </div>
+
+        <mat-nav-list class="users-nav" aria-label="Felhasználók menüpontjai">
+          @if (canViewEmployees()) {
+          <a mat-list-item
+             routerLink="employees"
+             routerLinkActive
+             #employeesLink="routerLinkActive"
+             [activated]="employeesLink.isActive"
+             [attr.aria-current]="employeesLink.isActive ? 'page' : null">
+            <mat-icon matListItemIcon>badge</mat-icon>
+            <span matListItemTitle>Alkalmazottak</span>
+          </a>
+          }
+
+          @if (canViewApplicationUsers()) {
+          <a mat-list-item
+             routerLink="application-users"
+             routerLinkActive
+             #usersLink="routerLinkActive"
+             [activated]="usersLink.isActive"
+             [attr.aria-current]="usersLink.isActive ? 'page' : null">
+            <mat-icon matListItemIcon>manage_accounts</mat-icon>
+            <span matListItemTitle>Felhasználók</span>
+          </a>
+          }
+        </mat-nav-list>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="min-w-0">
+      <router-outlet />
+    </main>
+  </div>
+</div>

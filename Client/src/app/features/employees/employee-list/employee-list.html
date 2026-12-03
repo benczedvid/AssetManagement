@@ -1,89 +1,160 @@
-<main class="min-h-screen bg-slate-100">
-  <section class="min-w-full p-4">
-    <div class="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <p class="text-sm font-bold uppercase tracking-wide text-[#006AB2]">Dolgozói törzs</p>
-        <h1 class="mt-1 text-2xl font-bold text-[#002B51]">Alkalmazottak</h1>
-        <p class="mt-1 text-sm text-slate-600">Az áruházakhoz tartozó alkalmazottak nyilvántartása.</p>
-      </div>
-      <div class="inline-flex items-center gap-3 self-start rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:self-auto">
-        <span class="text-sm font-medium text-slate-600">Alkalmazottak száma:</span>
-        <span class="inline-flex min-w-10 items-center justify-center rounded-lg bg-[#FFED00] px-3 py-1 text-sm font-bold text-[#002B51]">{{ employees().length }}</span>
-      </div>
+<section class="min-w-0 p-4">
+  <div class="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wide text-[#006AB2]">Dolgozói törzs</p>
+      <h1 class="mt-1 text-2xl font-bold text-[#002B51]">Alkalmazottak</h1>
+      <p class="mt-1 text-sm text-slate-600">Az áruházakhoz tartozó alkalmazottak nyilvántartása.</p>
     </div>
+    <div class="inline-flex items-center gap-3 self-start rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:self-auto">
+      <span class="text-sm font-medium text-slate-600">Alkalmazottak száma:</span>
+      <span class="inline-flex min-w-10 items-center justify-center rounded-lg bg-[#FFED00] px-3 py-1 text-sm font-bold text-[#002B51]">{{ employees().length }}</span>
+    </div>
+  </div>
 
-    @if (isLoading()) {
-    <div class="flex min-h-64 items-center justify-center rounded-2xl bg-white shadow-sm" role="status">
-      <div class="text-center">
-        <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#006AB2]" aria-hidden="true"></div>
-        <p class="mt-4 text-sm font-medium text-slate-600">Alkalmazottak betöltése...</p>
+  @if (isLoading()) {
+  <div class="flex min-h-64 items-center justify-center rounded-2xl bg-white shadow-sm" role="status">
+    <div class="text-center">
+      <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#006AB2]" aria-hidden="true"></div>
+      <p class="mt-4 text-sm font-medium text-slate-600">Alkalmazottak betöltése...</p>
+    </div>
+  </div>
+  } @else if (errorMessage()) {
+  <div class="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800" role="alert">
+    <h2 class="font-bold">Betöltési hiba</h2>
+    <p class="mt-1 text-sm">{{ errorMessage() }}</p>
+    <button mat-flat-button type="button" class="mt-4" (click)="loadEmployees()">Újrapróbálás</button>
+  </div>
+  } @else if (employees().length === 0) {
+  <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#FFED00] text-xl font-bold text-[#002B51]" aria-hidden="true">
+      D
+    </div>
+    <h2 class="mt-5 text-xl font-bold text-[#002B51]">Nincsenek alkalmazottak</h2>
+    <p class="mt-2 text-sm text-slate-600">Jelenleg nincs megjeleníthető alkalmazott az adatbázisban.</p>
+  </div>
+  } @else {
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <!-- Search and filters -->
+    <div class="flex flex-col gap-3 border-b border-slate-200 px-5 pt-4 lg:flex-row lg:items-start lg:justify-between">
+      <div class="pt-2">
+        <h2 class="font-bold text-[#002B51]">Alkalmazottlista</h2>
+        <p class="mt-1 text-sm text-slate-500">{{ filteredCount() }} alkalmazott található.</p>
       </div>
-    </div>
-    } @else if (errorMessage()) {
-    <div class="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800" role="alert">
-      <h2 class="font-bold">Betöltési hiba</h2>
-      <p class="mt-1 text-sm">{{ errorMessage() }}</p>
-      <button type="button"
-              class="mt-4 rounded-lg bg-red-700
-                 px-4 py-2 text-sm font-semibold
-                 text-white transition-colors
-                 hover:bg-red-800
-                 focus:outline-none focus:ring-4
-                 focus:ring-red-700/30"
-                (click)="loadEmployees()">
-        Újrapróbálás
-      </button>
-    </div>
-    } @else if (employees().length === 0) {
-    <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#FFED00] text-xl font-bold text-[#002B51]" aria-hidden="true">
-        D
-      </div>
-      <h2 class="mt-5 text-xl font-bold text-[#002B51]">Nincsenek alkalmazottak</h2>
-      <p class="mt-2 text-sm text-slate-600">Jelenleg nincs megjeleníthető alkalmazott az adatbázisban.</p>
-    </div>
-    } @else {
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200">
-          <thead class="bg-[#002B51]">
-            <tr>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Törzsszám</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Név</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Kezdés ideje</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Kilépés ideje</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Áruház</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Szervezeti egység</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Pozíció kódja</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Munkakör</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Telefonszám</th>
-              <th scope="col" class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-white">Email</th>
-            </tr>
-          </thead>
 
-          <tbody class="divide-y divide-slate-200">
-            @for (employee of employees(); track employee.employeeNumber) {
-            <tr class="transition-colors hover:bg-slate-50">
-              <td class="px-5 py-4">
-                <span class="inline-flex rounded-lg bg-blue-50 px-3 py-1 font-mono text-xs font-semibold text-[#006AB2]">{{ employee.employeeNumber }}</span>
-              </td>
-              <td class="px-5 py-4 text-sm text-slate-800">{{ employee.fullName }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.employmentStartDate | date: 'yyyy.MM.dd.' }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.employmentEndDate ? (employee.employmentEndDate | date: 'yyyy.MM.dd.') : '-' }}</td>
-              <td class="px-5 py-4">
-                <span class="inline-flex rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ employee.storeNumber }}</span>
-              </td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.organizationType }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.positionCode }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.position }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.phoneNumber }}</td>
-              <td class="px-5 py-4 text-sm text-slate-700">{{ employee.email }}</td>
-            </tr>
+      <div class="flex flex-col gap-x-3 sm:flex-row sm:flex-wrap sm:items-start">
+        <mat-form-field class="people-search" appearance="outline">
+          <mat-label>Keresés</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput
+                 type="search"
+                 autocomplete="off"
+                 placeholder="Név, törzsszám, munkakör, email..."
+                 [value]="searchTerm()"
+                 (input)="updateSearchTerm($any($event.target).value)">
+          @if (searchTerm()) {
+          <button matIconSuffix mat-icon-button type="button" aria-label="Keresés törlése" (click)="clearSearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+          }
+        </mat-form-field>
+
+        <mat-form-field class="people-filter" appearance="outline">
+          <mat-label>Áruház</mat-label>
+          <mat-select [value]="selectedStore()" (selectionChange)="updateStore($event.value)">
+            <mat-option [value]="null">Összes áruház</mat-option>
+            @for (storeNumber of storeNumbers(); track storeNumber) {
+            <mat-option [value]="storeNumber">{{ storeNumber }}</mat-option>
             }
-          </tbody>
-        </table>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field class="people-filter" appearance="outline">
+          <mat-label>Jogviszony</mat-label>
+          <mat-select [value]="selectedEmployment()" (selectionChange)="updateEmployment($event.value)">
+            <mat-option value="all">Mindenki</mat-option>
+            <mat-option value="active">Aktív</mat-option>
+            <mat-option value="left">Kilépett</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
     </div>
-    }
-  </section>
-</main>
+
+    <div class="overflow-x-auto">
+      <table mat-table matSort [dataSource]="dataSource" class="people-table" aria-label="Alkalmazottak listája">
+        <ng-container matColumnDef="employeeNumber">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Törzsszám</th>
+          <td mat-cell *matCellDef="let employee">
+            <span class="inline-flex rounded-lg bg-blue-50 px-3 py-1 font-mono text-xs font-semibold text-[#006AB2]">{{ employee.employeeNumber }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="fullName">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Név</th>
+          <td mat-cell *matCellDef="let employee" class="text-slate-800">{{ employee.fullName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="employmentStartDate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Kezdés ideje</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.employmentStartDate | date: 'yyyy.MM.dd.' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="employmentEndDate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Kilépés ideje</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.employmentEndDate ? (employee.employmentEndDate | date: 'yyyy.MM.dd.') : '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="storeNumber">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Áruház</th>
+          <td mat-cell *matCellDef="let employee">
+            <span class="inline-flex rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ employee.storeNumber }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="organizationType">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Szervezeti egység</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.organizationType }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="positionCode">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Pozíció kódja</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.positionCode }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="position">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Munkakör</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.position }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="phoneNumber">
+          <th mat-header-cell *matHeaderCellDef>Telefonszám</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.phoneNumber }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+          <td mat-cell *matCellDef="let employee">{{ employee.email }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let employee; columns: displayedColumns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="px-5 py-10 text-center text-sm text-slate-500" [attr.colspan]="displayedColumns.length">
+            A megadott feltételeknek egyetlen alkalmazott sem felel meg.
+            @if (hasActiveFilter()) {
+            <button mat-button type="button" (click)="clearFilters()">Szűrők törlése</button>
+            }
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <mat-paginator class="people-paginator"
+                   [pageSize]="25"
+                   [pageSizeOptions]="[25, 50, 100]"
+                   [showFirstLastButtons]="true"
+                   aria-label="Alkalmazottlista lapozása">
+    </mat-paginator>
+  </div>
+  }
+</section>

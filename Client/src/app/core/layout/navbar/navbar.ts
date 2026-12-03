@@ -23,6 +23,12 @@ export class NavbarComponent {
   readonly canViewAssets = computed(() => this.currentUserApi.canViewAssets());
   readonly canViewEmployees = computed(() => this.currentUserApi.canViewEmployees());
 
+  /** The "Felhasználók" menu holds the employee and the application user list. */
+  readonly canViewUsersMenu = computed(() =>
+    this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.employeesReadAll) ||
+    this.currentUserApi.canManageUsers()
+  );
+
   readonly canManageAssets = computed(() =>
     this.currentUserApi.canManageAssets()
   );
