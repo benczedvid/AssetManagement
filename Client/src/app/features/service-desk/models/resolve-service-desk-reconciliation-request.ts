@@ -1,6 +1,7 @@
 export enum ServiceDeskReconciliationOperation {
   RequestCreation = 1,
   RequestClosure = 2,
+  NoteCreation = 3,
 }
 
 export enum ServiceDeskReconciliationOutcome {
@@ -18,4 +19,6 @@ export interface ResolveServiceDeskReconciliationRequest {
 
   serviceDeskRequestId: string | null;
   verificationComment: string;
+
+  serviceDeskNoteId?: string | null;
 }

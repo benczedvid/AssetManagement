@@ -43,10 +43,12 @@ export class ServiceDeskDashboard implements OnInit {
   // Loading states
   readonly loading = signal(false);
   readonly reconciling = signal(false);
+  readonly retrying = signal(false);
 
   // Data
   readonly operations = signal<ServiceDeskSyncOperationItem[]>([]);
   readonly selectedOperation = signal<ServiceDeskSyncOperationItem | null>(null);
+  readonly retryOperation = signal<ServiceDeskSyncOperationItem | null>(null);
 
   // Table columns
   readonly displayedColumns = [
@@ -120,7 +122,11 @@ export class ServiceDeskDashboard implements OnInit {
   reconciliationOutcome = ServiceDeskReconciliationOutcome.Completed;
 
   verifiedRequestId = '';
+  verifiedNoteId = '';
   verificationComment = '';
+
+  // Retry form
+  retryComment = '';
 
   // Statistics
   readonly totalCount = computed(() => this.operations().length);
@@ -193,11 +199,22 @@ export class ServiceDeskDashboard implements OnInit {
   canReconcile(operation: ServiceDeskSyncOperationItem): boolean {
     return (
       operation.status === 'RequiresReconciliation' &&
+      operation.processingOperationId !== null
+    );
+  }
+
+  /**
+   * Determines whether a ServiceDesk resend can be requested.
+   *
+   * Only notes that were manually reconciled as not created
+   * (Failed, without an external note identifier) can be resent.
+   */
+  canRetry(operation: ServiceDeskSyncOperationItem): boolean {
+    return (
+      operation.operationType === 'NoteCreation' &&
+      operation.status === 'Failed' &&
       operation.processingOperationId !== null &&
-      (
-        operation.operationType === 'RequestCreation' ||
-        operation.operationType === 'RequestClosure'
-      )
+      !operation.externalIdentifier
     );
   }
 
@@ -209,11 +226,6 @@ export class ServiceDeskDashboard implements OnInit {
       return;
     }
 
-    if (operation.operationType === 'NoteCreation') {
-      this.notify('A megjegyzés helyreállítása jelenleg nem érhető el.');
-      return;
-    }
-
     if (!this.canReconcile(operation)) {
       this.notify('A feldolgozási művelet azonosítója hiányzik.');
       return;
@@ -222,6 +234,7 @@ export class ServiceDeskDashboard implements OnInit {
     this.selectedOperation.set(operation);
     this.reconciliationOutcome = ServiceDeskReconciliationOutcome.Completed;
     this.verifiedRequestId = '';
+    this.verifiedNoteId = '';
     this.verificationComment = '';
   }
 
@@ -246,12 +259,6 @@ export class ServiceDeskDashboard implements OnInit {
       return;
     }
 
-    // Note reconciliation is not supported yet.
-    if (operation.operationType === 'NoteCreation') {
-      this.notify('A megjegyzés helyreállítása jelenleg nem érhető el.');
-      return;
-    }
-
     const comment = this.verificationComment.trim();
 
     if (!comment) {
@@ -268,7 +275,10 @@ export class ServiceDeskDashboard implements OnInit {
 
     const isCompleted = this.reconciliationOutcome === ServiceDeskReconciliationOutcome.Completed;
 
+    const isNoteCreation = operation.operationType === 'NoteCreation';
+
     const requestId = this.verifiedRequestId.trim();
+    const noteId = this.verifiedNoteId.trim();
 
     if (isRequestCreation && isCompleted && !requestId) {
       this.notify('A ServiceDesk hibajegyazonosító kötelező.');
@@ -280,16 +290,25 @@ export class ServiceDeskDashboard implements OnInit {
       return;
     }
 
+    if (isNoteCreation && isCompleted && !noteId) {
+      this.notify('A ServiceDesk megjegyzésazonosító kötelező.');
+      return;
+    }
+
+    if (noteId.length > 100) {
+      this.notify('A ServiceDesk megjegyzésazonosító legfeljebb 100 karakter lehet.');
+      return;
+    }
+
     const request: ResolveServiceDeskReconciliationRequest = {
-      operation: isRequestCreation
-        ? ServiceDeskReconciliationOperation.RequestCreation
-        : ServiceDeskReconciliationOperation.RequestClosure,
+      operation: this.toReconciliationOperation(operation.operationType),
 
       outboxId: operation.outboxId,
       processingOperationId: operation.processingOperationId,
       outcome: this.reconciliationOutcome,
       serviceDeskRequestId: isRequestCreation && isCompleted ? requestId : null,
       verificationComment: comment,
+      serviceDeskNoteId: isNoteCreation && isCompleted ? noteId : null,
     };
 
     this.reconciling.set(true);
@@ -308,6 +327,89 @@ export class ServiceDeskDashboard implements OnInit {
           this.handleError(error);
         },
       });
+  }
+
+  /**
+   * Opens the resend panel for a failed note.
+   */
+  openRetry(operation: ServiceDeskSyncOperationItem): void {
+    if (!this.canRetry(operation)) {
+      return;
+    }
+
+    this.retryOperation.set(operation);
+    this.retryComment = '';
+  }
+
+  /**
+   * Closes the resend panel.
+   */
+  closeRetry(): void {
+    if (this.retrying()) {
+      return;
+    }
+
+    this.retryOperation.set(null);
+  }
+
+  /**
+   * Requests the background processor to resend a failed note.
+   */
+  submitRetry(): void {
+    const operation = this.retryOperation();
+
+    if (!operation || !operation.processingOperationId) {
+      return;
+    }
+
+    const comment = this.retryComment.trim();
+
+    if (!comment) {
+      this.notify('Az újraküldés indoklása kötelező.');
+      return;
+    }
+
+    if (comment.length > 1000) {
+      this.notify('Az újraküldés indoklása legfeljebb 1000 karakter lehet.');
+      return;
+    }
+
+    this.retrying.set(true);
+
+    this.api.requestNoteRetry({
+      outboxId: operation.outboxId,
+      processingOperationId: operation.processingOperationId,
+      comment,
+    })
+      .pipe(
+        finalize(() => this.retrying.set(false))
+      )
+      .subscribe({
+        next: () => {
+          this.notify('Az újraküldés elindult. A megjegyzést a háttérfolyamat hamarosan elküldi.');
+          this.retryOperation.set(null);
+          this.loadOperations();
+        },
+        error: error => {
+          this.handleError(error);
+        },
+      });
+  }
+
+  /**
+   * Maps a synchronization operation type to its reconciliation operation.
+   */
+  private toReconciliationOperation(type: ServiceDeskSyncOperationType): ServiceDeskReconciliationOperation {
+    switch (type) {
+      case 'RequestCreation':
+        return ServiceDeskReconciliationOperation.RequestCreation;
+
+      case 'RequestClosure':
+        return ServiceDeskReconciliationOperation.RequestClosure;
+
+      case 'NoteCreation':
+        return ServiceDeskReconciliationOperation.NoteCreation;
+    }
   }
 
   /**

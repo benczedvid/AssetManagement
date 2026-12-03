@@ -8,6 +8,8 @@ import { GetServiceDeskSyncOperationsRequest } from '../models/get-service-desk-
 import { GetServiceDeskSyncOperationsResponse } from '../models/get-service-desk-sync-operations-response';
 import { ResolveServiceDeskReconciliationRequest } from '../models/resolve-service-desk-reconciliation-request';
 import { ResolveServiceDeskReconciliationResponse } from '../models/resolve-service-desk-reconciliation-response';
+import { RequestServiceDeskNoteRetryRequest } from '../models/request-service-desk-note-retry-request';
+import { RequestServiceDeskNoteRetryResponse } from '../models/request-service-desk-note-retry-response';
 
 // ServiceDesk synchronization status.
 export { ServiceDeskSyncStatus } from '../models/service-desk-sync-status';
@@ -24,6 +26,10 @@ export type { GetServiceDeskSyncOperationsResponse } from '../models/get-service
 // Administrative reconciliation.
 export type { ResolveServiceDeskReconciliationRequest } from '../models/resolve-service-desk-reconciliation-request';
 export type { ResolveServiceDeskReconciliationResponse } from '../models/resolve-service-desk-reconciliation-response';
+
+// Note retry.
+export type { RequestServiceDeskNoteRetryRequest } from '../models/request-service-desk-note-retry-request';
+export type { RequestServiceDeskNoteRetryResponse } from '../models/request-service-desk-note-retry-response';
 
 @Injectable({
   providedIn: 'root',
@@ -56,6 +62,10 @@ export class ServiceDeskApi {
   }
 
   resolveReconciliation(request: ResolveServiceDeskReconciliationRequest): Observable<ResolveServiceDeskReconciliationResponse> {
-    return this.http.post<ResolveServiceDeskReconciliationResponse>(`${this.baseUrl}/reconciliation/resolve`, request);
+    return this.http.post<ResolveServiceDeskReconciliationResponse>(`${this.baseUrl}/operations/reconcile`, request);
+  }
+
+  requestNoteRetry(request: RequestServiceDeskNoteRetryRequest): Observable<RequestServiceDeskNoteRetryResponse> {
+    return this.http.post<RequestServiceDeskNoteRetryResponse>(`${this.baseUrl}/notes/retry`, request);
   }
 }
