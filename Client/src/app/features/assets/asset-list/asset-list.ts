@@ -254,7 +254,10 @@ export class AssetList implements OnInit {
     .filter((key): key is string => key !== null && key !== 'Disposed')
     );
   private paginatorInstance: MatPaginator | null = null;
-  readonly sidebarOpen = signal(true);
+  /** On narrow screens the filter sidebar stacks above the list, so it starts collapsed there. */
+  readonly sidebarOpen = signal(
+    typeof window === 'undefined' || !window.matchMedia?.('(max-width: 900px)').matches
+  );
   toggleSidebar(): void {
     this.sidebarOpen.update(open => !open);
   }
