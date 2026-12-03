@@ -74,7 +74,9 @@ public sealed class GetApplicationUserDetailsHandler
                     Model: asset.Model,
                     SerialNumber: asset.SerialNumber,
                     StoreNumber: hasStore ? store.Number : null,
-                    StoreName: hasStore ? store.Name : null);
+                    StoreName: hasStore ? store.Name : null,
+                    MacAddress: asset.MacAddress,
+                    WiFiMacAddress: asset.WiFiMacAddress);
             })
             .ToList();
 

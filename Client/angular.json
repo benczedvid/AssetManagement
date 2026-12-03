@@ -15,6 +15,11 @@
           "options": {
             "outputPath": "dist/asset-management",
             "browser": "src/main.ts",
+            "allowedCommonJsDependencies": [
+              "jsbarcode",
+              "pdfmake/build/pdfmake",
+              "pdfmake/build/vfs_fonts"
+            ],
             "polyfills": [
               "zone.js"
             ],
