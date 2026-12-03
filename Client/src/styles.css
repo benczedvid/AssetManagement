@@ -214,3 +214,11 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
     'GRAD' 0,
     'opsz' 24;
 }
+
+/*
+ * Tailwind's preflight gives every element a solid border style, which draws a
+ * vertical line through the label notch of outlined Material form fields.
+ */
+.mdc-notched-outline__notch {
+  border-right-style: none !important;
+}

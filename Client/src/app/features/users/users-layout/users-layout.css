@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+/* Brand colours for the Material navigation list. */
+.users-nav {
+  --mat-list-active-indicator-color: #eaf3fc;
+  --mat-list-active-indicator-shape: 0.5rem;
+  padding-top: 0;
+}
+
+.users-nav .mat-mdc-list-item {
+  border-radius: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.users-nav .mat-mdc-list-item.mdc-list-item--activated {
+  background-color: #eaf3fc;
+  box-shadow: inset 3px 0 0 #ffed00;
+}
+
+.users-nav .mat-mdc-list-item.mdc-list-item--activated .mdc-list-item__primary-text,
+.users-nav .mat-mdc-list-item.mdc-list-item--activated .mat-icon {
+  color: #002b51;
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .users-nav {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+  }
+
+  .users-nav .mat-mdc-list-item {
+    width: auto;
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+}

@@ -1,0 +1,82 @@
+/*
+ * Shared styles of the employee and the application user list.
+ * Both lists use a Material table with the same look as the former
+ * Tailwind table: dark blue header, light rows, horizontal scrolling.
+ */
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.people-table {
+  width: 100%;
+  min-width: 1200px;
+  background-color: rgb(255 255 255);
+}
+
+.people-table .mat-mdc-header-row {
+  background-color: rgb(0 43 81);
+}
+
+.people-table .mat-mdc-header-cell {
+  padding: 1rem 1.25rem;
+  color: rgb(255 255 255);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom-color: rgb(226 232 240);
+}
+
+/* Keep the sort arrow visible on the dark header. */
+:host ::ng-deep .people-table .mat-sort-header-arrow {
+  color: rgb(255 255 255);
+}
+
+.people-table .mat-mdc-cell {
+  padding: 1rem 1.25rem;
+  color: rgb(51 65 85);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  border-bottom-color: rgb(226 232 240);
+}
+
+.people-table .mat-mdc-row {
+  transition: background-color 150ms ease;
+}
+
+.people-table .mat-mdc-row:hover {
+  background-color: rgb(248 250 252);
+}
+
+.people-paginator {
+  border-top: 1px solid rgb(226 232 240);
+}
+
+.people-search {
+  width: 100%;
+}
+
+.people-filter {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .people-search {
+    width: 22rem;
+  }
+
+  .people-filter {
+    width: 12rem;
+  }
+}
+
+/* Names should stay on one line. */
+.people-table .mat-column-fullName,
+.people-table .mat-column-displayName {
+  white-space: nowrap;
+}
