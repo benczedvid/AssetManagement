@@ -227,6 +227,12 @@
   width: 100%;
 }
 
+.panel-hint {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;

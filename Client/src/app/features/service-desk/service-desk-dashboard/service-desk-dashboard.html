@@ -176,10 +176,11 @@
                 </button>
               }
 
-              @if (operation.operationType === 'NoteCreation' && operation.status === 'RequiresReconciliation') {
-                <span class="status-badge reconciliation">
-                  Manuális ellenőrzés szükséges
-                </span>
+              @if (canRetry(operation)) {
+                <button mat-stroked-button type="button" (click)="openRetry(operation)">
+                  <mat-icon>send</mat-icon>
+                  Újraküldés
+                </button>
               }
 
             </td>
@@ -260,6 +261,19 @@
           </mat-form-field>
         }
 
+        @if (operation.operationType === 'NoteCreation' && reconciliationOutcome === 1) {
+          <mat-form-field appearance="fill">
+            <mat-label>ServiceDesk megjegyzésazonosító</mat-label>
+            <input matInput [(ngModel)]="verifiedNoteId">
+          </mat-form-field>
+        }
+
+        @if (operation.operationType === 'NoteCreation' && reconciliationOutcome === 2) {
+          <p class="panel-hint">
+            Sikertelennek jelölés után a megjegyzés az „Újraküldés” gombbal újra elküldhető.
+          </p>
+        }
+
         <mat-form-field appearance="fill">
           <mat-label>Ellenőrzési megjegyzés</mat-label>
           <textarea matInput rows="4" maxlength="1000" [(ngModel)]="verificationComment">
@@ -279,6 +293,71 @@
             }
 
             Helyreállítás véglegesítése
+          </button>
+
+        </div>
+      </mat-card>
+    </div>
+  }
+
+  <!-- Retry panel -->
+  @if (retryOperation(); as operation) {
+
+    <div class="reconciliation-overlay">
+      <mat-card class="reconciliation-panel">
+        <div class="section-header">
+          <div>
+            <h2>Megjegyzés újraküldése</h2>
+            <p>{{ operation.serviceCaseNumber }} · {{ getOperationLabel(operation.operationType) }}</p>
+          </div>
+
+          <button mat-icon-button type="button"
+            [disabled]="retrying()"
+            (click)="closeRetry()">
+
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="reconciliation-details">
+
+          <p>
+            <strong>Outbox azonosító:</strong>
+            {{ operation.outboxId }}
+          </p>
+
+          @if (operation.error) {
+            <p>
+              <strong>Utolsó hiba:</strong>
+              {{ operation.error }}
+            </p>
+          }
+
+        </div>
+
+        <p class="panel-hint">
+          A megjegyzés újra várakozó állapotba kerül, és a háttérfolyamat ismét elküldi a ServiceDesk Plus felé.
+        </p>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Újraküldés indoklása</mat-label>
+          <textarea matInput rows="4" maxlength="1000" [(ngModel)]="retryComment">
+          </textarea>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button mat-button type="button" [disabled]="retrying()" (click)="closeRetry()">
+            Mégse
+          </button>
+
+          <button mat-flat-button type="button" [disabled]="retrying()" (click)="submitRetry()">
+            @if (retrying()) {
+              <mat-spinner diameter="20"></mat-spinner>
+            } @else {
+              <mat-icon>send</mat-icon>
+            }
+
+            Újraküldés
           </button>
 
         </div>
