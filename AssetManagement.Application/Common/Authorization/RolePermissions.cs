@@ -17,7 +17,9 @@ public static class RolePermissions
                         ApplicationPermissions.ServiceCasesManageAll,
                         ApplicationPermissions.ServiceCasesClose,
                         ApplicationPermissions.PackagesReadAll,
-                        ApplicationPermissions.PackagesManageAll
+                        ApplicationPermissions.PackagesManageAll,
+                        ApplicationPermissions.InventoriesManage,
+                        ApplicationPermissions.InventoriesReadAll
                     },
 
                 [ApplicationRoleNames.HotlineAgent] =
@@ -28,7 +30,9 @@ public static class RolePermissions
                         ApplicationPermissions.ServiceCasesManageAll,
                         ApplicationPermissions.ServiceCasesReadAll,
                         ApplicationPermissions.PackagesReadAll,
-                        ApplicationPermissions.PackagesManageAll
+                        ApplicationPermissions.PackagesManageAll,
+                        ApplicationPermissions.InventoriesManage,
+                        ApplicationPermissions.InventoriesReadAll
                     },
 
                 [ApplicationRoleNames.CentralUser] =
@@ -38,6 +42,7 @@ public static class RolePermissions
                         ApplicationPermissions.AssetsReadAll,
                         ApplicationPermissions.ServiceCasesReadAll,
                         ApplicationPermissions.PackagesReadAll,
+                        ApplicationPermissions.InventoriesReadAll
                     },
 
                 [ApplicationRoleNames.StoreManagement] =
@@ -49,7 +54,9 @@ public static class RolePermissions
                         ApplicationPermissions.ServiceCasesManageOwnStore,
                         ApplicationPermissions.ServiceCasesReadOwnStore,
                         ApplicationPermissions.PackagesReadOwnStore,
-                        ApplicationPermissions.PackagesManageOwnStore
+                        ApplicationPermissions.PackagesManageOwnStore,
+                        ApplicationPermissions.InventoriesReadOwnStore,
+                        ApplicationPermissions.InventoriesCountOwnStore
                     },
 
                 [ApplicationRoleNames.StoreAdministrator] =
@@ -61,7 +68,9 @@ public static class RolePermissions
                         ApplicationPermissions.ServiceCasesManageOwnStore,
                         ApplicationPermissions.ServiceCasesReadOwnStore,
                         ApplicationPermissions.PackagesReadOwnStore,
-                        ApplicationPermissions.PackagesManageOwnStore
+                        ApplicationPermissions.PackagesManageOwnStore,
+                        ApplicationPermissions.InventoriesReadOwnStore,
+                        ApplicationPermissions.InventoriesCountOwnStore
                     }
                     
             };

@@ -4,6 +4,7 @@ using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.CaseNumbers;
 using AssetManagement.Application.Common.Interfaces.Email;
 using AssetManagement.Application.Common.Interfaces.Employees;
+using AssetManagement.Application.Common.Interfaces.Inventories;
 using AssetManagement.Application.Common.Interfaces.Packages;
 using AssetManagement.Application.Common.Interfaces.ServiceCases;
 using AssetManagement.Application.Common.Interfaces.ServiceDesk;
@@ -68,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IApplicationUserRepository, ApplicationUserRepository>();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IStoreAssetTargetRepository, StoreAssetTargetRepository>();
+        services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IAssetMovementRepository, AssetMovementRepository>();

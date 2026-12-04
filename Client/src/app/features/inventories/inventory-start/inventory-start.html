@@ -1,0 +1,142 @@
+<div class="inventory-page">
+  <a class="back-link" routerLink="/inventories"><mat-icon inline>arrow_back</mat-icon> Vissza a leltárakhoz</a>
+  <p class="eyebrow">Leltár</p>
+  <h1 class="page-title">Új leltár indítása</h1>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>1. Leltár típusa</h2>
+        <p class="muted">A típus dönti el, ki számol és mely kategóriák választhatók.</p>
+      </div>
+    </div>
+    <div class="panel-body type-cards" role="radiogroup" aria-label="Leltár típusa">
+      <button type="button" class="type-card" role="radio" [attr.aria-checked]="type() === 'It'" (click)="selectType('It')">
+        <strong>IT leltár</strong>
+        <span class="muted">Az IT osztály számol a helyszínen. A telephely összes kategóriája benne van.</span>
+      </button>
+      <button type="button" class="type-card" role="radio" [attr.aria-checked]="type() === 'Store'" (click)="selectType('Store')">
+        <strong>Áruházi leltár</strong>
+        <span class="muted">Az áruház számol (áruházi vezetés, áruházi admin). A kategóriák szabadon kijelölhetők.</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2>2. Felelős telephely és határidő</h2></div>
+    <div class="panel-body form-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Felelős telephely</mat-label>
+        <mat-select [value]="storeId()" (valueChange)="selectStore($event)" [disabled]="storesLoading()">
+          @for (store of stores(); track store.id) {
+            <mat-option [value]="store.id">{{ store.storeNumber }} – {{ store.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Határidő</mat-label>
+        <input matInput type="date" required [min]="today" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event ?? '')" />
+        @if (dueDate() && !dueDateValid()) {
+          <mat-hint class="text-red-700">A határidő nem lehet a múltban.</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Megjegyzés</mat-label>
+        <input matInput type="text" placeholder="pl. év végi leltár" [maxlength]="noteMaxLength"
+               [ngModel]="note()" (ngModelChange)="note.set($event ?? '')" />
+      </mat-form-field>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>3. Leltározandó kategóriák</h2>
+        <p class="muted">
+          @if (type() === 'It') {
+            IT leltárnál minden kategória benne van.
+          } @else {
+            Jelöld ki, mely kategóriákat számolja az áruház.
+          }
+          Várt tétel = Áruházban + Áruházi használatban.
+        </p>
+      </div>
+      @if (type() === 'Store' && preview()) {
+        <button mat-stroked-button type="button" (click)="selectAll()">Mind kijelölése</button>
+      }
+    </div>
+
+    @if (!storeId()) {
+      <div class="empty-state"><mat-icon>store</mat-icon><p>Válassz telephelyet.</p></div>
+    } @else if (previewLoading()) {
+      <div class="empty-state" role="status"><mat-spinner diameter="32" /><p>Betöltés...</p></div>
+    } @else if (error()) {
+      <div class="empty-state"><mat-icon>error_outline</mat-icon><p>{{ error() }}</p></div>
+    } @else if (preview(); as data) {
+      @if (data.openInventory; as open) {
+        <div class="panel-body">
+          <div class="notice">
+            Ennek a telephelynek már van nyitott leltára:
+            <a class="font-semibold underline" [routerLink]="['/inventories', open.id]">{{ open.code }}</a>
+            ({{ typeLabels[open.type] }}, {{ statusLabels[open.status] }}). Új leltár csak ennek lezárása vagy visszavonása után indítható.
+          </div>
+        </div>
+      }
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Eszköztípus</th>
+              <th class="num">Várt tétel</th>
+              <th class="num hide-sm">Szervizben / úton (csak tájékoztató)</th>
+              <th class="num">Utolsó leltár</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rows; track row.assetType) {
+              <tr>
+                <td>
+                  <mat-checkbox [checked]="isSelected(row.assetType)" [disabled]="type() === 'It'"
+                                [attr.aria-label]="assetTypeLabels[row.assetType]"
+                                (change)="toggleAssetType(row.assetType, $event.checked)" />
+                </td>
+                <td>{{ assetTypeLabels[row.assetType] }}</td>
+                <td class="num">{{ row.expectedCount }}</td>
+                <td class="num hide-sm">{{ row.otherCount }}</td>
+                <td class="num">
+                  @if (row.lastInventoryAtUtc) {
+                    {{ toUtcDate(row.lastInventoryAtUtc) | date: 'yyyy.MM.dd.' }} · {{ row.lastInventoryType === 'It' ? 'IT' : 'áruházi' }}
+                  } @else {
+                    –
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="footer-bar">
+      <p class="m-0">
+        <strong class="text-lg text-[#002b51]">{{ expectedTotal() }} eszköz</strong>
+        <span class="muted"> kerül a leltárívre · {{ effectiveTypes().length }} kategória</span>
+      </p>
+      <div class="flex gap-2">
+        <a mat-stroked-button routerLink="/inventories">Mégse</a>
+        <button mat-flat-button type="button" class="primary-action" [disabled]="!canStart()" (click)="start()">
+          @if (saving()) { Indítás... } @else { Leltár indítása }
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <p class="notice">
+    Indításkor a rendszer pillanatképet készít a kijelölt kategóriák várt eszközeiről (leltárív). Telephelyenként egyszerre egy
+    nyitott leltár lehet. Indításkor e-mail megy az áruháznak és az IT-nak, a határidő előtt 7 nappal emlékeztető.
+  </p>
+</div>

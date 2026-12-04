@@ -1,0 +1,84 @@
+<div class="inventory-page">
+  <p class="eyebrow">Leltár</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="page-title">Leltárak</h1>
+    <div class="flex gap-2 pb-5">
+      <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        Frissítés
+      </button>
+      @if (canManage()) {
+        <a mat-flat-button class="primary-action" routerLink="/inventories/new">
+          <mat-icon>add</mat-icon>
+          Új leltár
+        </a>
+      }
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-header">
+      <mat-chip-listbox aria-label="Státusz szerinti szűrés" [value]="statusFilter()" (change)="setFilter($event.value)">
+        <mat-chip-option value="open">Nyitott ({{ counts().open }})</mat-chip-option>
+        <mat-chip-option value="Submitted">Jóváhagyásra vár ({{ counts().submitted }})</mat-chip-option>
+        <mat-chip-option value="Approved">Lezárva ({{ counts().approved }})</mat-chip-option>
+        <mat-chip-option value="Cancelled">Visszavonva ({{ counts().cancelled }})</mat-chip-option>
+        <mat-chip-option value="all">Mind ({{ counts().all }})</mat-chip-option>
+      </mat-chip-listbox>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">
+        <mat-spinner diameter="36" />
+        <p>Leltárak betöltése...</p>
+      </div>
+    } @else if (error()) {
+      <div class="empty-state">
+        <mat-icon>cloud_off</mat-icon>
+        <p>{{ error() }}</p>
+        <button mat-stroked-button type="button" (click)="load()">Újrapróbálás</button>
+      </div>
+    } @else if (filteredItems().length === 0) {
+      <div class="empty-state">
+        <mat-icon>fact_check</mat-icon>
+        <p>Nincs leltár ebben a nézetben.</p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Azonosító</th>
+              <th>Telephely</th>
+              <th>Típus</th>
+              <th>Státusz</th>
+              <th class="num">Haladás</th>
+              <th class="num hide-sm">Hiányzik</th>
+              <th class="num hide-sm">Nem várt</th>
+              <th class="hide-sm">Határidő</th>
+              <th class="hide-sm">Indította</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredItems(); track item.id) {
+              <tr class="clickable-row" tabindex="0" (click)="open(item)" (keydown.enter)="open(item)">
+                <td class="font-semibold">{{ item.code }}</td>
+                <td>{{ item.storeNumber }} – {{ item.storeName }}</td>
+                <td>{{ typeLabels[item.type] }}</td>
+                <td><span class="badge" [attr.data-tone]="statusTone(item.status)">{{ statusLabels[item.status] }}</span></td>
+                <td class="num">{{ checkedCount(item) }} / {{ item.counts.expectedCount }}</td>
+                <td class="num hide-sm">{{ item.counts.missingCount }}</td>
+                <td class="num hide-sm">{{ item.counts.unexpectedCount }}</td>
+                <td class="hide-sm">{{ item.dueDate | date: 'yyyy.MM.dd.' }}</td>
+                <td class="hide-sm">
+                  {{ item.createdByUserName }}
+                  <div class="muted">{{ toUtcDate(item.createdAtUtc) | date: 'yyyy.MM.dd. HH:mm' }}</div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

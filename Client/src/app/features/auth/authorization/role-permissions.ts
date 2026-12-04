@@ -17,14 +17,17 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.serviceCasesReadAll,
       APPLICATION_PERMISSIONS.serviceCasesClose,
       APPLICATION_PERMISSIONS.packagesManageAll,
-      APPLICATION_PERMISSIONS.packagesReadAll
+      APPLICATION_PERMISSIONS.packagesReadAll,
+      APPLICATION_PERMISSIONS.inventoriesManage,
+      APPLICATION_PERMISSIONS.inventoriesReadAll
     ],
 
     CentralUser: [
       APPLICATION_PERMISSIONS.dashboardReadAll,
       APPLICATION_PERMISSIONS.assetsReadAll,
       APPLICATION_PERMISSIONS.serviceCasesReadAll,
-      APPLICATION_PERMISSIONS.packagesReadAll
+      APPLICATION_PERMISSIONS.packagesReadAll,
+      APPLICATION_PERMISSIONS.inventoriesReadAll
     ],
 
     StoreManagement: [
@@ -33,7 +36,9 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.serviceCasesManageOwnStore,
       APPLICATION_PERMISSIONS.serviceCasesReadOwnStore,
       APPLICATION_PERMISSIONS.packagesReadOwnStore,
-      APPLICATION_PERMISSIONS.packagesManageOwnStore
+      APPLICATION_PERMISSIONS.packagesManageOwnStore,
+      APPLICATION_PERMISSIONS.inventoriesReadOwnStore,
+      APPLICATION_PERMISSIONS.inventoriesCountOwnStore
     ],
 
     StoreAdministrator: [
@@ -42,7 +47,9 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.serviceCasesReadOwnStore,
       APPLICATION_PERMISSIONS.serviceCasesManageOwnStore,
       APPLICATION_PERMISSIONS.packagesReadOwnStore,
-      APPLICATION_PERMISSIONS.packagesManageOwnStore
+      APPLICATION_PERMISSIONS.packagesManageOwnStore,
+      APPLICATION_PERMISSIONS.inventoriesReadOwnStore,
+      APPLICATION_PERMISSIONS.inventoriesCountOwnStore
     ],
     HotlineAgent: [
       APPLICATION_PERMISSIONS.dashboardReadAll,
@@ -51,7 +58,9 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.serviceCasesManageAll,
       APPLICATION_PERMISSIONS.serviceCasesReadAll,
       APPLICATION_PERMISSIONS.packagesManageAll,
-      APPLICATION_PERMISSIONS.packagesReadAll
+      APPLICATION_PERMISSIONS.packagesReadAll,
+      APPLICATION_PERMISSIONS.inventoriesManage,
+      APPLICATION_PERMISSIONS.inventoriesReadAll
     ]
   };
 

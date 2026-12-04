@@ -190,6 +190,13 @@ canManageOwnStorePackages(): boolean {
   );
 }
 
+  canViewInventories(): boolean {
+    return this.hasAnyPermission(['Inventories.Read.All', 'Inventories.Read.OwnStore']);
+  }
+
+  canManageInventories(): boolean {
+    return this.hasPermission('Inventories.Manage');
+  }
 
   clear(): void {
     this.currentUserSignal.set(null);
