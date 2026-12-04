@@ -110,6 +110,32 @@ public sealed class InventoryRepository : IInventoryRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Asset>> GetInactiveStoreAssetsAsync(
+        Guid storeId,
+        IReadOnlyCollection<AssetType> assetTypes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assetTypes);
+
+        if (assetTypes.Count == 0)
+        {
+            return [];
+        }
+
+        var types = assetTypes.ToArray();
+
+        return await _dbContext.Assets
+            .AsNoTracking()
+            .Where(asset => asset.AssignedStoreId == storeId)
+            .Where(asset => types.Contains(asset.AssetType))
+            .Where(asset =>
+                asset.AssetStatus != AssetStatus.In_Store &&
+                asset.AssetStatus != AssetStatus.Used_In_Store &&
+                asset.AssetStatus != AssetStatus.Disposed)
+            .OrderBy(asset => asset.InventoryNumber)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<InventoryStoreOption>> GetStoreOptionsAsync(CancellationToken cancellationToken = default)
     {
         return await _dbContext.Stores

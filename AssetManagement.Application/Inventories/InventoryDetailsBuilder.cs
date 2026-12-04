@@ -1,4 +1,5 @@
 using AssetManagement.Application.Common.Interfaces.Assets;
+using AssetManagement.Application.Common.Interfaces.Inventories;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Domain.Entities.Inventories;
@@ -14,14 +15,20 @@ public sealed class InventoryDetailsBuilder
 {
     private readonly IAssetRepository _assetRepository;
     private readonly IStoreRepository _storeRepository;
+    private readonly IInventoryRepository _inventoryRepository;
 
-    public InventoryDetailsBuilder(IAssetRepository assetRepository, IStoreRepository storeRepository)
+    public InventoryDetailsBuilder(
+        IAssetRepository assetRepository,
+        IStoreRepository storeRepository,
+        IInventoryRepository inventoryRepository)
     {
         ArgumentNullException.ThrowIfNull(assetRepository);
         ArgumentNullException.ThrowIfNull(storeRepository);
+        ArgumentNullException.ThrowIfNull(inventoryRepository);
 
         _assetRepository = assetRepository;
         _storeRepository = storeRepository;
+        _inventoryRepository = inventoryRepository;
     }
 
     public async Task<InventoryDetailsResponse> BuildAsync(
@@ -40,6 +47,24 @@ public sealed class InventoryDetailsBuilder
             .ThenBy(item => item.InventoryNumber)
             .Select(item => MapItem(inventory, item, lookup))
             .ToArray();
+
+        // The current state, so only while the inventory is open.
+        var onSheet = inventory.Items.Select(item => item.AssetId).ToHashSet();
+        var inactiveAssets = inventory.IsOpen
+            ? (await _inventoryRepository.GetInactiveStoreAssetsAsync(inventory.StoreId, inventory.AssetTypes, cancellationToken))
+                .Where(asset => !onSheet.Contains(asset.Id))
+                .Select(asset => new InventoryInactiveAssetResponse(
+                    asset.Id,
+                    asset.InventoryNumber,
+                    asset.AssetName,
+                    asset.AssetType,
+                    asset.Manufacturer,
+                    asset.Model,
+                    asset.SerialNumber,
+                    asset.RfidTagId,
+                    asset.AssetStatus))
+                .ToArray()
+            : [];
 
         return new InventoryDetailsResponse(
             inventory.Id,
@@ -60,6 +85,7 @@ public sealed class InventoryDetailsBuilder
             inventory.ClosedAtUtc,
             CountItems(inventory),
             items,
+            inactiveAssets,
             CanCount: inventory.Status == InventoryStatus.InProgress && InventoryAuthorization.CanCount(currentUser, inventory),
             CanManage: inventory.IsOpen && InventoryAuthorization.CanManage(currentUser));
     }

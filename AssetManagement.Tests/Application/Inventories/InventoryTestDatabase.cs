@@ -33,7 +33,7 @@ internal sealed class InventoryTestDatabase : IAsyncDisposable
         StoreRepository = new StoreRepository(dbContext);
         AssetRepository = new AssetRepository(dbContext);
         StoreAssetRepository = new StoreAssetTargetRepository(dbContext);
-        DetailsBuilder = new InventoryDetailsBuilder(AssetRepository, StoreRepository);
+        DetailsBuilder = new InventoryDetailsBuilder(AssetRepository, StoreRepository, InventoryRepository);
         TimeProvider = new FixedTimeProvider(Now);
     }
 

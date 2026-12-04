@@ -42,6 +42,12 @@ public interface IInventoryRepository
     /// </summary>
     Task<IReadOnlyList<InventoryStoreOption>> GetStoreOptionsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Returns the assets of the store in the given categories that are neither active
+    /// (In_Store, Used_In_Store) nor disposed: in service, on the way or at the headquarters.
+    /// </summary>
+    Task<IReadOnlyList<Asset>> GetInactiveStoreAssetsAsync(Guid storeId, IReadOnlyCollection<AssetType> assetTypes, CancellationToken cancellationToken = default);
+
     Task AddAsync(Inventory inventory, CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

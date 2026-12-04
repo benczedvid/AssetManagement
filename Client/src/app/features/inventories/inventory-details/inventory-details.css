@@ -24,8 +24,34 @@
   width: 100%;
 }
 
+.inventory-table {
+  width: 100%;
+}
+
+.inventory-table th.mat-mdc-header-cell {
+  background: #002b51;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The sort arrow and the sorted header stay readable on the dark header. */
+.inventory-table th.mat-mdc-header-cell ::ng-deep .mat-sort-header-arrow {
+  color: #ffffff;
+}
+
+.inventory-table td.mat-mdc-cell {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
 .row-unexpected {
   background: #fffbeb;
+}
+
+.row-inactive {
+  background: #f8fafc;
+  color: #64748b;
 }
 
 .row-actions {

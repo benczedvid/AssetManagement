@@ -1,3 +1,4 @@
+using AssetManagement.Domain.Entities.Assets;
 using AssetManagement.Application.Common.Interfaces.Inventories;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Inventories.Exceptions;
@@ -122,8 +123,22 @@ public sealed class CountInventoryHandler
             assets = onSheet;
         }
 
+        var asset = assets[0];
+
+        // Assets of the store that are in service, on the way or at the headquarters are only listed.
+        if (asset.AssignedStoreId == inventory.StoreId
+            && inventory.AssetTypes.Contains(asset.AssetType)
+            && !Inventory.IsExpectedStatus(asset.AssetStatus)
+            && asset.AssetStatus != AssetStatus.Disposed
+            && inventory.Items.All(existing => existing.AssetId != asset.Id))
+        {
+            throw new InventoryStateConflictException(
+                $"A(z) {asset.InventoryNumber} leltári számú eszköz jelenleg nem az áruházban van nyilvántartva " +
+                "(szervizben, úton vagy a központban), ezért csak tájékoztatásul szerepel a listában, nem leltározható.");
+        }
+
         var (item, outcome) = inventory.RegisterScan(
-            assets[0],
+            asset,
             currentUser.Id,
             currentUser.DisplayName,
             _timeProvider.GetUtcNow().UtcDateTime);
