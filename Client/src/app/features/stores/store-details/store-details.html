@@ -1,0 +1,162 @@
+<main>
+  <section class="min-w-full p-4">
+    <a routerLink="/stores" class="text-sm text-slate-600 hover:text-[#006AB2]">← Vissza az áruházakhoz</a>
+
+    @if (isLoading()) {
+    <div class="mt-4 flex min-h-64 items-center justify-center rounded-2xl bg-white shadow-md" role="status">
+      <div class="text-center">
+        <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#006AB2]" aria-hidden="true"></div>
+        <p class="mt-4 text-sm font-medium text-slate-600">Áruház betöltése...</p>
+      </div>
+    </div>
+    } @else if (loadError()) {
+    <div class="mt-4 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800" role="alert">
+      <h2 class="font-bold">Betöltési hiba</h2>
+      <p class="mt-1 text-sm">{{ loadError() }}</p>
+      <button type="button" class="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500" (click)="load()">
+        Újrapróbálkozás
+      </button>
+    </div>
+    } @else if (store(); as store) {
+    <p class="mt-4 text-sm font-bold uppercase tracking-wide text-[#006AB2]">Áruház</p>
+    <h1 class="mb-5 text-2xl font-bold text-[#002B51]">{{ store.storeNumber }} – {{ store.name }}</h1>
+
+    <!-- Áruház adatai -->
+    <div class="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <h2 class="text-lg font-bold text-[#002B51]">Áruház adatai</h2>
+        <a [routerLink]="['/stores', store.id, 'edit']"
+           class="inline-flex items-center gap-2 rounded-lg border border-[#006AB2] px-4 py-2 text-sm font-semibold text-[#006AB2] hover:bg-[#006AB2]/5">
+          ✎ Szerkesztés
+        </a>
+      </div>
+      <dl class="grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Áruházszám</dt><dd class="mt-1 text-slate-900">{{ store.storeNumber }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Név</dt><dd class="mt-1 text-slate-900">{{ store.name }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Ország</dt><dd class="mt-1 text-slate-900">{{ countryCodeLabels[store.address.countryCode] }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Irányítószám</dt><dd class="mt-1 text-slate-900">{{ store.address.postalCode }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Város</dt><dd class="mt-1 text-slate-900">{{ store.address.city }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Közterület neve</dt><dd class="mt-1 text-slate-900">{{ store.address.street }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Közterület fajtája</dt><dd class="mt-1 text-slate-900">{{ publicSpaceLabels[store.address.publicSpace] }}</dd></div>
+        <div><dt class="text-xs font-bold uppercase tracking-wide text-slate-500">Házszám</dt><dd class="mt-1 text-slate-900">{{ store.address.houseNumber }}</dd></div>
+      </dl>
+    </div>
+
+    <!-- Eszközök típusonként -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-[#002B51]">Eszközök típusonként</h2>
+          <p class="mt-1 text-sm text-slate-500">Az áruházhoz rendelt eszközök (a selejtezettek nélkül) és a meghatározott darabszám</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" (click)="openAddCategory()" [disabled]="addableAssetTypes().length === 0 || isAddingCategory()"
+                  class="rounded-lg border border-[#006AB2] px-4 py-2 text-sm font-semibold text-[#006AB2] hover:bg-[#006AB2]/5 disabled:cursor-not-allowed disabled:opacity-50">
+            + Kategória hozzáadása
+          </button>
+          <button type="button" (click)="save()" [disabled]="isSaving() || hasInvalidTarget()"
+                  class="rounded-lg bg-[#FFED00] px-4 py-2 text-sm font-bold text-[#002B51] hover:bg-[#f5e300] disabled:cursor-not-allowed disabled:opacity-60">
+            {{ isSaving() ? 'Mentés...' : 'Mentés' }}
+          </button>
+        </div>
+      </div>
+
+      @if (isAddingCategory()) {
+      <div class="flex flex-col gap-3 border-b border-slate-200 bg-[#f0f7ff] px-5 py-4 sm:flex-row sm:items-end" data-testid="add-category">
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-600">Eszköztípus</span>
+          <select class="mt-1 block w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  [value]="newCategoryType()" (change)="newCategoryType.set($any($event.target).value)">
+            <option value="" disabled>Válassz típust</option>
+            @for (type of addableAssetTypes(); track type) {
+            <option [value]="type">{{ assetTypeLabels[type] }}</option>
+            }
+          </select>
+        </label>
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-600">Meghatározott darabszám</span>
+          <input type="number" min="0" step="1" inputmode="numeric"
+                 class="mt-1 block w-40 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm"
+                 [value]="newCategoryTarget()" (input)="newCategoryTarget.set($any($event.target).value)" />
+        </label>
+        <div class="flex gap-2">
+          <button type="button" (click)="cancelAddCategory()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-white">Mégse</button>
+          <button type="button" (click)="addCategory()" [disabled]="newCategoryType() === '' || !isValidTarget(newCategoryTarget().trim())"
+                  class="rounded-lg bg-[#006AB2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00558f] disabled:cursor-not-allowed disabled:opacity-50">
+            Hozzáadás
+          </button>
+        </div>
+      </div>
+      }
+
+      @if (saveError()) {
+      <div role="alert" class="border-b border-red-200 bg-red-50 px-5 py-3 text-sm font-medium text-red-800">{{ saveError() }}</div>
+      }
+      @if (saveSuccess()) {
+      <div role="status" class="border-b border-green-200 bg-green-50 px-5 py-3 text-sm font-medium text-green-800">A meghatározott értékek mentve.</div>
+      }
+
+      @if (rows().length === 0) {
+      <p class="px-5 py-8 text-center text-sm text-slate-500">Ehhez az áruházhoz még nincs eszköz rendelve. Új kategóriát a fenti gombbal adhatsz hozzá.</p>
+      } @else {
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200">
+          <thead class="bg-[#002B51]">
+            <tr>
+              <th class="px-5 py-3 text-left text-xs font-bold uppercase tracking-wide text-white">Eszköztípus</th>
+              <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">Aktív</th>
+              <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">Inaktív</th>
+              <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">Összes</th>
+              <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">Meghatározott</th>
+              <th class="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">Eltérés</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (row of rows(); track row.assetType) {
+            <tr [class.bg-sky-50]="row.isNew">
+              <td class="px-5 py-3 text-slate-900">
+                {{ assetTypeLabels[row.assetType] }}
+                @if (row.isNew) {
+                <span class="ml-2 rounded-full bg-[#e0efff] px-2 py-0.5 text-xs font-bold text-[#006AB2]">új kategória</span>
+                }
+              </td>
+              <td class="px-5 py-3 text-right text-slate-900">{{ row.activeCount }}</td>
+              <td class="px-5 py-3 text-right text-slate-900">{{ row.inactiveCount }}</td>
+              <td class="px-5 py-3 text-right text-slate-900">{{ row.totalCount }}</td>
+              <td class="px-5 py-3 text-right">
+                <input type="number" min="0" step="1" inputmode="numeric" placeholder="–"
+                       [attr.aria-label]="assetTypeLabels[row.assetType] + ' meghatározott darabszám'"
+                       class="w-24 rounded-md border px-2 py-1 text-right text-sm"
+                       [class.border-slate-400]="isValidTarget(row.targetInput)"
+                       [class.border-red-600]="!isValidTarget(row.targetInput)"
+                       [value]="row.targetInput" (input)="updateTarget(row.assetType, $any($event.target).value)" />
+              </td>
+              <td class="px-5 py-3 text-right">
+                @let discrepancy = discrepancyOf(row);
+                @if (discrepancy === null) {
+                <span class="text-slate-400">nincs meghatározva</span>
+                } @else if (discrepancy > 0) {
+                <span class="font-bold text-amber-700">{{ formatDiscrepancy(discrepancy) }}</span>
+                } @else if (discrepancy < 0) {
+                <span class="font-bold text-red-700">{{ formatDiscrepancy(discrepancy) }}</span>
+                } @else {
+                <span class="font-bold text-green-700">0</span>
+                }
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (hasInvalidTarget()) {
+      <p class="px-5 py-3 text-xs text-red-700">A meghatározott érték csak 0 vagy pozitív egész szám lehet.</p>
+      }
+      <p class="px-5 py-3 text-xs text-slate-500">
+        Aktív: Áruházban és Áruházi használatban. Inaktív: minden más státusz, a selejtezett eszközök nélkül.
+        Eltérés = Meghatározott − Összes. Üres mező: nincs meghatározva.
+      </p>
+      }
+    </div>
+    }
+  </section>
+</main>

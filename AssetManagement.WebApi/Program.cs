@@ -1,5 +1,6 @@
 using AssetManagement.Application;
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
+using AssetManagement.Application.Stores.AssetDiscrepancyReport;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Infrastructure;
 using AssetManagement.WebApi.Authentication;
@@ -60,6 +61,21 @@ builder.Services.AddOptions<OverdueAssetReportOptions>().Bind(builder.Configurat
             },
         "OverdueAssetReport:RecipientAddresses must contain at least one address when the report is enabled outside test mode.")
     .ValidateOnStart();
+builder.Services.AddOptions<StoreAssetDiscrepancyReportOptions>().Bind(builder.Configuration.GetSection(StoreAssetDiscrepancyReportOptions.SectionName))
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.CronExpression),
+        "StoreAssetDiscrepancyReport:CronExpression is required when the report is enabled.")
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.TimeZoneId),
+        "StoreAssetDiscrepancyReport:TimeZoneId is required when the report is enabled.")
+    .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.Subject),
+        "StoreAssetDiscrepancyReport:Subject is required when the report is enabled.")
+    .Validate(options => !options.Enabled || !options.TestMode || !string.IsNullOrWhiteSpace(options.TestRecipientAddress),
+        "StoreAssetDiscrepancyReport:TestRecipientAddress is required when test mode is enabled.")
+    .Validate(options => !options.Enabled || options.TestMode || options.RecipientAddresses is
+            {
+                Length: > 0
+            },
+        "StoreAssetDiscrepancyReport:RecipientAddresses must contain at least one address when the report is enabled outside test mode.")
+    .ValidateOnStart();
 builder.Services.AddAssetManagementAuthorization();
 
 builder.Services.AddCors(options =>
@@ -90,8 +106,10 @@ var overdueAssetReportOptions = builder.Configuration.GetSection(OverdueAssetRep
 var isStartOfDayReportEnabled = startOfDayReportOptions?.Enabled == true;
 var isEndOfDayReportEnabled = endOfDayReportOptions?.Enabled == true;
 var isOverdueAssetReportEnabled = overdueAssetReportOptions?.Enabled == true;
+var storeAssetDiscrepancyReportOptions = builder.Configuration.GetSection(StoreAssetDiscrepancyReportOptions.SectionName).Get<StoreAssetDiscrepancyReportOptions>();
+var isStoreAssetDiscrepancyReportEnabled = storeAssetDiscrepancyReportOptions?.Enabled == true;
 
-if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReportEnabled)
+if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReportEnabled || isStoreAssetDiscrepancyReportEnabled)
 {
     builder.Services.AddQuartz(quartz =>
         {
@@ -108,6 +126,11 @@ if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReport
             if (isOverdueAssetReportEnabled)
             {
                 AddReportJob<OverdueAssetReportJob>(quartz, "overdue-asset-report", overdueAssetReportOptions!.CronExpression, overdueAssetReportOptions.TimeZoneId);
+            }
+
+            if (isStoreAssetDiscrepancyReportEnabled)
+            {
+                AddReportJob<StoreAssetDiscrepancyReportJob>(quartz, "store-asset-discrepancy-report", storeAssetDiscrepancyReportOptions!.CronExpression, storeAssetDiscrepancyReportOptions.TimeZoneId);
             }
         });
 

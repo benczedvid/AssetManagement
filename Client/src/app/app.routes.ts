@@ -84,6 +84,28 @@ export const routes: Routes = [
           import('./features/stores/store-create/store-create').then(component => component.StoreCreate),
       },
       {
+        path: 'stores/:id/edit',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [
+            APPLICATION_PERMISSIONS.storesManage
+          ],
+        },
+        loadComponent: () =>
+          import('./features/stores/store-create/store-create').then(component => component.StoreCreate),
+      },
+      {
+        path: 'stores/:id',
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [
+            APPLICATION_PERMISSIONS.storesManage
+          ],
+        },
+        loadComponent: () =>
+          import('./features/stores/store-details/store-details').then(component => component.StoreDetails),
+      },
+      {
         path: 'stores',
         canActivate: [permissionGuard],
         data: {

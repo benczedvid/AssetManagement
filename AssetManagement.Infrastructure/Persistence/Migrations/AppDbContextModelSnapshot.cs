@@ -983,6 +983,33 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.ToTable("Stores", (string)null);
                 });
 
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Stores.StoreAssetTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssetType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TargetCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "AssetType")
+                        .IsUnique();
+
+                    b.ToTable("StoreAssetTargets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StoreAssetTargets_TargetCount", "[TargetCount] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.Users.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1358,6 +1385,17 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ServiceCaseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Stores.StoreAssetTarget", b =>
+                {
+                    b.HasOne("AssetManagement.Domain.Entities.Stores.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Store");
                 });
 
             modelBuilder.Entity("AssetManagement.Domain.Entities.Users.ApplicationUser", b =>

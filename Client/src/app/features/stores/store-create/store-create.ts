@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { StoreApiService } from '../data-access/store-api';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CreateStoreRequest } from '../data-access/models/create-store-request';
 import { COUNTRY_CODES, PUBLIC_SPACES, COUNTRY_CODE_LABELS, CountryCode, PublicSpace, PUBLIC_SPACE_LABELS } from '../../../shared/models/address-model';
@@ -11,9 +11,16 @@ import { COUNTRY_CODES, PUBLIC_SPACES, COUNTRY_CODE_LABELS, CountryCode, PublicS
   templateUrl: './store-create.html',
   styleUrl: './store-create.css',
 })
-export class StoreCreate {
+export class StoreCreate implements OnInit {
   private readonly storeApiService = inject(StoreApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Set when an existing store is edited (route stores/:id/edit). */
+  readonly storeId = signal<string | null>(null);
+  readonly isEditMode = computed(() => this.storeId() !== null);
+  readonly isLoading = signal(false);
+  readonly cancelLink = computed(() => this.storeId() ? ['/stores', this.storeId()!] : ['/stores']);
 
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
@@ -65,8 +72,41 @@ export class StoreCreate {
       })
   });
 
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+
+    if (!id) {
+      return;
+    }
+
+    this.storeId.set(id);
+    this.form.controls.storeNumber.disable();
+    this.isLoading.set(true);
+
+    this.storeApiService.getById(id).subscribe({
+      next: store => {
+        this.form.patchValue({
+          storeNumber: store.storeNumber,
+          name: store.name,
+          countryCode: store.address.countryCode,
+          postalCode: store.address.postalCode,
+          city: store.address.city,
+          street: store.address.street,
+          publicSpace: store.address.publicSpace,
+          houseNumber: store.address.houseNumber,
+        });
+        this.isLoading.set(false);
+      },
+      error: error => {
+        console.error("Az áruház betöltése sikertelen.", error);
+        this.saveError.set("Az áruház adatai nem tölthetőek be.");
+        this.isLoading.set(false);
+      }
+    });
+  }
+
   save(): void {
-    if (this.form.invalid || this.isSaving()) {
+    if (this.form.invalid || this.isSaving() || this.isLoading()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -87,6 +127,24 @@ export class StoreCreate {
 
     this.isSaving.set(true);
     this.saveError.set(null);
+
+    const storeId = this.storeId();
+
+    if (storeId) {
+      this.storeApiService.update(storeId, { name: request.name, address: request.address }).subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          void this.router.navigate(["/stores", storeId]);
+        },
+        error: error => {
+          console.error("Az áruház módosítása sikertelen.", error);
+          this.saveError.set("Az áruházat nem sikerült módosítani.");
+          this.isSaving.set(false);
+        }
+      });
+
+      return;
+    }
 
     this.storeApiService.create(request).subscribe({
       next: () => {
