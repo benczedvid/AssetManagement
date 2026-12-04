@@ -1,5 +1,14 @@
 <div class="inventory-page">
-  <a class="back-link" routerLink="/inventories"><mat-icon inline>arrow_back</mat-icon> Vissza a leltárakhoz</a>
+
+  @if (!inventory()) {
+    <header class="page-header">
+      <div>
+        <a class="back-link" routerLink="/administration/inventories"><mat-icon inline>arrow_back</mat-icon> Vissza a leltárakhoz</a>
+        <p class="eyebrow">Ügyintézés · Leltár</p>
+        <h1>Leltár</h1>
+      </div>
+    </header>
+  }
 
   @if (loading() && !inventory()) {
     <div class="empty-state" role="status"><mat-spinner diameter="36" /><p>Leltár betöltése...</p></div>
@@ -10,26 +19,35 @@
       <button mat-stroked-button type="button" (click)="reload()">Újrapróbálás</button>
     </div>
   } @else if (inventory(); as inv) {
-    <p class="eyebrow">
-      {{ typeLabels[inv.type] }} · {{ inv.code }} ·
-      <span class="badge align-middle" [attr.data-tone]="statusTone()">{{ statusLabels[inv.status] }}</span>
-    </p>
-    <h1 class="page-title">{{ inv.storeNumber }} – {{ inv.storeName }}</h1>
+    <header class="page-header">
+      <div>
+        <a class="back-link" routerLink="/administration/inventories"><mat-icon inline>arrow_back</mat-icon> Vissza a leltárakhoz</a>
+        <p class="eyebrow">Ügyintézés · {{ typeLabels[inv.type] }} · {{ inv.code }}</p>
+        <h1>{{ inv.storeNumber }} – {{ inv.storeName }}</h1>
+        <p class="header-description">
+          <span class="badge align-middle" [attr.data-tone]="statusTone()">{{ statusLabels[inv.status] }}</span>
+          · Határidő: <strong>{{ inv.dueDate | date: 'yyyy.MM.dd.' }}</strong>
+          · Indította: {{ inv.createdByUserName }} ({{ toUtcDate(inv.createdAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+          @if (inv.submittedByUserName) {
+            · Beküldte: {{ inv.submittedByUserName }} ({{ toUtcDate(inv.submittedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+          }
+          @if (inv.closedByUserName) {
+            · {{ inv.status === 'Cancelled' ? 'Visszavonta' : 'Jóváhagyta' }}: {{ inv.closedByUserName }}
+            ({{ toUtcDate(inv.closedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+          }
+          @if (inv.note) {
+            <br />Megjegyzés: {{ inv.note }}
+          }
+        </p>
+      </div>
 
-    <p class="muted -mt-3 mb-4">
-      Határidő: <strong>{{ inv.dueDate | date: 'yyyy.MM.dd.' }}</strong>
-      · Indította: {{ inv.createdByUserName }} ({{ toUtcDate(inv.createdAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
-      @if (inv.submittedByUserName) {
-        · Beküldte: {{ inv.submittedByUserName }} ({{ toUtcDate(inv.submittedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
-      }
-      @if (inv.closedByUserName) {
-        · {{ inv.status === 'Cancelled' ? 'Visszavonta' : 'Jóváhagyta' }}: {{ inv.closedByUserName }}
-        ({{ toUtcDate(inv.closedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
-      }
-      @if (inv.note) {
-        <br />Megjegyzés: {{ inv.note }}
-      }
-    </p>
+      <div class="header-actions">
+        <button mat-stroked-button type="button" class="header-refresh" [disabled]="loading()" (click)="reload()">
+          <mat-icon>refresh</mat-icon>
+          Frissítés
+        </button>
+      </div>
+    </header>
 
     <section class="panel">
       <div class="panel-body summary-grid">

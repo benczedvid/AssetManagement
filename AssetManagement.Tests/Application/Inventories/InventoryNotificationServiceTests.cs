@@ -42,7 +42,7 @@ public sealed class InventoryNotificationServiceTests
             message.ToRecipients.ToArray());
         Assert.AreEqual($"Eszközkezelő - IT leltár indult - Áruház 101 ({inventory.Code})", message.Subject);
         StringAssert.Contains(message.TextBody, "2026.12.20.");
-        StringAssert.Contains(message.TextBody, "https://eszkoz.example.com/inventories/" + inventory.Id);
+        StringAssert.Contains(message.TextBody, "https://eszkoz.example.com/administration/inventories/" + inventory.Id);
     }
 
     [TestMethod]

@@ -436,7 +436,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
             return null;
         }
 
-        return $"{_options.ApplicationUrl.TrimEnd('/')}/inventories/{inventory.Id}";
+        return $"{_options.ApplicationUrl.TrimEnd('/')}/administration/inventories/{inventory.Id}";
     }
 
     private static string TypeLabel(InventoryType type) => type switch

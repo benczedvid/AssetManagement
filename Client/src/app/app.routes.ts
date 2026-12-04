@@ -126,9 +126,15 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: 'users/employees',
       },
+      // The inventories moved under "Ügyintézés"; old links (e.g. in e-mails) still work.
       {
         path: 'inventories',
-        loadChildren: () => import('./features/inventories/inventories.routes').then(module => module.inventoriesRoutes),
+        pathMatch: 'full',
+        redirectTo: 'administration/inventories',
+      },
+      {
+        path: 'inventories/:id',
+        redirectTo: 'administration/inventories/:id',
       },
       {
         path: 'partners',

@@ -47,6 +47,10 @@ export const administrationRoutes: Routes = [
        * packagesManage konstansokat.
        */
       {
+        path: 'inventories',
+        loadChildren: () => import('../inventories/inventories.routes').then(module => module.inventoriesRoutes),
+      },
+      {
         path: 'packages',
         loadComponent: () => import('../packages/package-list/package-list').then(component => component.PackageList),
       },

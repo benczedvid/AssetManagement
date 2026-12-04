@@ -52,13 +52,10 @@ export class NavbarComponent {
       this.currentUserApi.hasAnyPermission([
         APPLICATION_PERMISSIONS.serviceCasesReadAll,
         APPLICATION_PERMISSIONS.serviceCasesReadOwnStore,
+        APPLICATION_PERMISSIONS.inventoriesReadAll,
+        APPLICATION_PERMISSIONS.inventoriesReadOwnStore,
       ]);
   });
-
-  readonly canViewInventories = computed(() =>
-    this.currentUserApi.currentUser()?.isActive === true &&
-    this.currentUserApi.canViewInventories()
-  );
 
   /**
    * Determines whether the current user can access

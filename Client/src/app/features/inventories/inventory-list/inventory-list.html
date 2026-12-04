@@ -1,20 +1,24 @@
 <div class="inventory-page">
-  <p class="eyebrow">Leltár</p>
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="page-title">Leltárak</h1>
-    <div class="flex gap-2 pb-5">
-      <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Ügyintézés</p>
+      <h1>Leltárak</h1>
+      <p class="header-description">IT és áruházi leltárak indítása, számolása és jóváhagyása.</p>
+    </div>
+
+    <div class="header-actions">
+      <button mat-stroked-button type="button" class="header-refresh" [disabled]="loading()" (click)="load()">
         <mat-icon>refresh</mat-icon>
         Frissítés
       </button>
       @if (canManage()) {
-        <a mat-flat-button class="primary-action" routerLink="/inventories/new">
+        <a mat-flat-button class="primary-action" routerLink="/administration/inventories/new">
           <mat-icon>add</mat-icon>
           Új leltár
         </a>
       }
     </div>
-  </div>
+  </header>
 
   <section class="panel">
     <div class="panel-header">
