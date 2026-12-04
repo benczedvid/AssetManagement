@@ -91,7 +91,7 @@ function assetCard(asset: HandoverDocumentAsset, images: HandoverDocumentImages)
           fillColor: CARD_BACKGROUND,
           alignment: 'center',
           stack: [
-            { text: 'Eszköz nyilvántartásiszám', fontSize: 6.5, margin: [0, 6, 0, 3] },
+            { text: 'Eszköz leltári száma:', fontSize: 6.5, margin: [0, 6, 0, 3] },
             { svg: images.barcodeSvg(inventoryNumber), width: 80, height: 26, alignment: 'center' },
             { text: inventoryNumber, fontSize: 10, bold: true, color: '#222222', margin: [0, 2, 0, 0] },
           ],
@@ -110,8 +110,8 @@ function assetCard(asset: HandoverDocumentAsset, images: HandoverDocumentImages)
                   stack: [
                     field('Eszköz típusa:', ASSET_TYPE_LABELS[asset.assetType] ?? asset.assetType),
                     field('Eszköz gyáriszáma:', asset.serialNumber),
-                    field('Eszköz MAC address:', displayMacAddress(asset)),
-                    field('Eszköz hálózatinév:', asset.assetName),
+                    field('Eszköz MAC-címe:', displayMacAddress(asset)),
+                    field('Eszköz neve:', asset.assetName),
                   ],
                 },
                 { width: '*', stack: [field('Model:', displayModel(asset))] },

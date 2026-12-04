@@ -60,7 +60,7 @@ describe('buildHandoverDocumentDefinition', () => {
     expect(json).toContain('Átvételi elismervény');
     expect(json).toContain('Sorszám: 20261203142327-1');
     expect(json).toContain('Eszközök visszavétel');
-    expect(json).toContain('Eszköz nyilvántartásiszám');
+    expect(json).toContain('Eszköz leltári száma:');
     expect(json).toContain('Eszköz típusa:');
     expect(json).toContain('* Megjegyzés / Visszavétel:');
   });
