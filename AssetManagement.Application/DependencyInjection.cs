@@ -42,6 +42,9 @@ using AssetManagement.Application.Stores.CreateStore;
 using AssetManagement.Application.Stores.GetStoreById;
 using AssetManagement.Application.Stores.GetStores;
 using AssetManagement.Application.Stores.UpdateStore;
+using AssetManagement.Application.Stores.AssetTargets;
+using AssetManagement.Application.Stores.AssetDiscrepancyReport;
+using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Users.GetApplicationUserDetails;
 using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
@@ -74,6 +77,8 @@ namespace AssetManagement.Application
             services.AddScoped<GetStoreByIdHandler>();
             services.AddScoped<GetStoresHandler>();
             services.AddScoped<UpdateStoreHandler>();
+            services.AddScoped<GetStoreAssetSummaryHandler>();
+            services.AddScoped<SetStoreAssetTargetsHandler>();
 
             services.AddScoped<CreateAssetHandler>();
             services.AddScoped<GetAssetsHandler>();
@@ -124,6 +129,7 @@ namespace AssetManagement.Application
             services.AddScoped<IStartOfDayAssetReportService, StartOfDayAssetReportService>();
             services.AddScoped<IEndOfDayAssetReportService, EndOfDayAssetReportService>();
             services.AddScoped<IOverdueAssetReportService, OverdueAssetReportService>();
+            services.AddScoped<IStoreAssetDiscrepancyReportService, StoreAssetDiscrepancyReportService>();
 
             services.AddScoped<IUserAccessScopeResolver, UserAccessScopeResolver>();
             services.AddScoped<GetAssetHistoryHandler>();

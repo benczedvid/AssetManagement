@@ -67,6 +67,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IApplicationUserRepository, ApplicationUserRepository>();
         services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<IStoreAssetTargetRepository, StoreAssetTargetRepository>();
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IAssetMovementRepository, AssetMovementRepository>();

@@ -69,7 +69,8 @@
 
           <tbody class="divide-y divide-slate-200">
             @for (store of stores(); track store.id) {
-            <tr class="transition-colors hover:bg-slate-50">
+            <tr class="cursor-pointer transition-colors hover:bg-slate-50" [routerLink]="['/stores', store.id]"
+                tabindex="0" (keydown.enter)="openStore(store.id)" [attr.aria-label]="store.storeNumber + ' ' + store.name + ' részletei'">
               <td class="px-5 py-4">
                 <p class="text-[#002B51]">{{ store.storeNumber }}</p>
               </td>

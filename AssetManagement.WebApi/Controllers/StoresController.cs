@@ -3,6 +3,7 @@ using AssetManagement.Application.Stores.CreateStore;
 using AssetManagement.Application.Stores.GetStoreById;
 using AssetManagement.Application.Stores.GetStores;
 using AssetManagement.Application.Stores.UpdateStore;
+using AssetManagement.Application.Stores.AssetTargets;
 using AssetManagement.Application.Assets.GetAsset;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,13 +20,21 @@ namespace AssetManagement.WebApi.Controllers
         private readonly GetStoreByIdHandler _getStoreByIdHandler;
         private readonly GetStoresHandler _getStoresHandler;
         private readonly UpdateStoreHandler _updateStoreHandler;
+        private readonly GetStoreAssetSummaryHandler _getStoreAssetSummaryHandler;
+        private readonly SetStoreAssetTargetsHandler _setStoreAssetTargetsHandler;
 
         public StoresController(
             CreateStoreHandler createStoreHandler,
             GetStoreByIdHandler getStoreByIdHandler,
             GetStoresHandler getStoresHandler,
-            UpdateStoreHandler updateStoreHandler)
+            UpdateStoreHandler updateStoreHandler,
+            GetStoreAssetSummaryHandler getStoreAssetSummaryHandler,
+            SetStoreAssetTargetsHandler setStoreAssetTargetsHandler)
         {
+            ArgumentNullException.ThrowIfNull(getStoreAssetSummaryHandler);
+            ArgumentNullException.ThrowIfNull(setStoreAssetTargetsHandler);
+            _getStoreAssetSummaryHandler = getStoreAssetSummaryHandler;
+            _setStoreAssetTargetsHandler = setStoreAssetTargetsHandler;
             ArgumentNullException.ThrowIfNull(createStoreHandler);
             ArgumentNullException.ThrowIfNull(getStoreByIdHandler);
             ArgumentNullException.ThrowIfNull(getStoresHandler);
@@ -190,6 +199,76 @@ namespace AssetManagement.WebApi.Controllers
             var stores = await _updateStoreHandler.HandleAsync(id, request, token);
 
             return Ok(stores);
+        }
+            /// <summary>
+        /// Retrieves the assets of a store per asset type, compared with the target counts.
+        /// </summary>
+        /// <remarks>
+        /// Active: assets in the In_Store or Used_In_Store status. Inactive: every
+        /// other status except Disposed, which is not counted. Total = Active + Inactive.
+        /// Discrepancy = Target - Total, and is null when no target is set.
+        ///
+        /// An asset type is listed when the store has non-disposed assets of that
+        /// type, or a target for it.
+        /// </remarks>
+        /// <param name="id">The unique identifier of the store.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <response code="200">The summary was retrieved successfully.</response>
+        /// <response code="401">Authentication is required to perform this operation.</response>
+        /// <response code="403">The user does not have permission or the required scope to manage stores.</response>
+        /// <response code="404">The store was not found.</response>
+        [HttpGet("{id:guid}/asset-summary")]
+        [Authorize(Policy = AuthorizationPolicies.ManageStores)]
+        [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
+        [Produces("application/json")]
+        [ProducesResponseType<StoreAssetSummaryResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<StoreAssetSummaryResponse>> GetStoreAssetSummary([FromRoute] Guid id, CancellationToken token)
+        {
+            var summary = await _getStoreAssetSummaryHandler.HandleAsync(id, token);
+
+            return Ok(summary);
+        }
+
+        /// <summary>
+        /// Sets or removes target counts of a store.
+        /// </summary>
+        /// <remarks>
+        /// Each item sets the target of one asset type. A null target count removes
+        /// the target. Asset types not listed are left unchanged. The target count
+        /// must be zero or positive, and the Unknown asset type is not allowed.
+        /// </remarks>
+        /// <param name="id">The unique identifier of the store.</param>
+        /// <param name="request">The targets to set or remove.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The updated summary of the store.</returns>
+        /// <response code="200">The targets were saved.</response>
+        /// <response code="400">The request contains an invalid asset type or target count.</response>
+        /// <response code="401">Authentication is required to perform this operation.</response>
+        /// <response code="403">The user does not have permission or the required scope to manage stores.</response>
+        /// <response code="404">The store was not found.</response>
+        [HttpPut("{id:guid}/asset-targets")]
+        [Authorize(Policy = AuthorizationPolicies.ManageStores)]
+        [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [ProducesResponseType<StoreAssetSummaryResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<StoreAssetSummaryResponse>> SetStoreAssetTargets(
+            [FromRoute] Guid id,
+            [FromBody] SetStoreAssetTargetsRequest request,
+            CancellationToken token)
+        {
+            var summary = await _setStoreAssetTargetsHandler.HandleAsync(id, request, token);
+
+            return Ok(summary);
         }
     }
 }

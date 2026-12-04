@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { StoreApiService } from '../data-access/store-api';
 import { GetStoresResponse } from '../data-access/models/get-stores-response';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { COUNTRY_CODE_LABELS, PUBLIC_SPACE_LABELS } from '../../../shared/models/address-model';
 
 
@@ -13,6 +13,7 @@ import { COUNTRY_CODE_LABELS, PUBLIC_SPACE_LABELS } from '../../../shared/models
 })
 export class StoreList {
   private readonly storeApiService = inject(StoreApiService);
+  private readonly router = inject(Router);
   readonly stores = signal<readonly GetStoresResponse[]>([]);
   readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -21,6 +22,10 @@ export class StoreList {
 
   ngOnInit(): void {
     this.loadStores();
+  }
+
+  openStore(id: string): void {
+    void this.router.navigate(['/stores', id]);
   }
 
   loadStores(): void {

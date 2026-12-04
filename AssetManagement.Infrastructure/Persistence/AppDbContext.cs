@@ -22,6 +22,7 @@ namespace AssetManagement.Infrastructure.Persistence
 
         public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
         public DbSet<Store> Stores => Set<Store>();
+        public DbSet<StoreAssetTarget> StoreAssetTargets => Set<StoreAssetTarget>();
         public DbSet<Asset> Assets => Set<Asset>();
         public DbSet<Employee> Employees => Set<Employee>();
         public DbSet<AssetMovement> AssetMovement => Set<AssetMovement>();
