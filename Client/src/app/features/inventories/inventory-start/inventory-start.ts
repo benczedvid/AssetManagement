@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -15,6 +17,7 @@ import { finalize } from 'rxjs';
 
 import { ASSET_TYPE_LABELS, AssetType } from '../../assets/models/asset-type';
 import { InventoriesApi } from '../data-access/inventories-api';
+import { HungarianDateAdapter } from './hungarian-date-adapter';
 import {
   getProblemMessage,
   INVENTORY_STATUS_LABELS,
@@ -44,12 +47,18 @@ export function toIsoDate(date: Date): string {
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSnackBarModule,
+  ],
+  providers: [
+    provideNativeDateAdapter(),
+    { provide: MAT_DATE_LOCALE, useValue: 'hu-HU' },
+    { provide: DateAdapter, useClass: HungarianDateAdapter },
   ],
   templateUrl: './inventory-start.html',
   styleUrls: ['../inventories.css', './inventory-start.css'],
@@ -67,6 +76,7 @@ export class InventoryStart implements OnInit {
   readonly noteMaxLength = INVENTORY_NOTE_MAX_LENGTH;
   readonly toUtcDate = toUtcDate;
   readonly today = toIsoDate(new Date());
+  readonly minDueDate = new Date(new Date().setHours(0, 0, 0, 0));
 
   readonly stores = signal<readonly InventoryStoreOption[]>([]);
   readonly storesLoading = signal(false);
@@ -121,6 +131,11 @@ export class InventoryStart implements OnInit {
         next: stores => this.stores.set(stores),
         error: error => this.error.set(getProblemMessage(error, 'A telephelyek nem tölthetők be.')),
       });
+  }
+
+  /** The date picker gives a date, or null while the typed text is not a valid date. */
+  setDueDate(value: Date | null): void {
+    this.dueDate.set(value && !Number.isNaN(value.getTime()) ? toIsoDate(value) : '');
   }
 
   selectType(type: InventoryType): void {
