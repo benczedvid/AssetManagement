@@ -73,7 +73,7 @@
     } @else if (inv.status === 'InProgress') {
       <p class="notice mb-4">A leltár folyamatban van; ezt a leltárt {{ inv.type === 'It' ? 'az IT' : 'az áruház' }} számolja.</p>
     } @else if (inv.status === 'Submitted') {
-      <p class="notice mb-4">A számolás beküldve, IT jóváhagyásra vár.</p>
+      <p class="notice mb-4">A számolás beküldve, IT jóváhagyására vár.</p>
     }
 
     <section class="panel">
@@ -182,7 +182,7 @@
             @if (inv.status === 'InProgress' && counts().pendingCount > 0) {
               {{ counts().pendingCount }} tétel még nem ellenőrzött; beküldéskor ezek Hiányzik státuszba kerülnek.
             } @else if (inv.status === 'Submitted') {
-              Jóváhagyás után a leltár lezárul. Az eszközök nem változnak, a hiányzó és nem várt tételek csak listázva vannak.
+              Jóváhagyás után a leltár lezárul.
             }
           </p>
           <div class="flex flex-wrap gap-2">
@@ -197,7 +197,7 @@
             }
             @if (canCountNow()) {
               <button mat-flat-button type="button" class="primary-action" [disabled]="actionInProgress()" (click)="submit()">
-                Számolás beküldése
+                Leltár beküldése
               </button>
             }
           </div>
