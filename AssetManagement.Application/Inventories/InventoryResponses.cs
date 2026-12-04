@@ -109,8 +109,24 @@ public sealed record InventoryDetailsResponse(
     DateTime? ClosedAtUtc,
     InventoryCountsResponse Counts,
     IReadOnlyList<InventoryItemResponse> Items,
+    IReadOnlyList<InventoryInactiveAssetResponse> InactiveAssets,
     bool CanCount,
     bool CanManage);
+
+/// <summary>
+/// An asset of the store in the inventory's categories that is in service, on the way or at the
+/// headquarters. It is shown for information only while the inventory is open, and cannot be counted.
+/// </summary>
+public sealed record InventoryInactiveAssetResponse(
+    Guid AssetId,
+    int InventoryNumber,
+    string AssetName,
+    AssetType AssetType,
+    string Manufacturer,
+    string Model,
+    string SerialNumber,
+    string? RfidTagId,
+    AssetStatus AssetStatus);
 
 public sealed record ScanInventoryItemResponse(
     InventoryScanOutcome Outcome,

@@ -25,7 +25,7 @@ export const INVENTORY_ITEM_RESULT_LABELS: Readonly<Record<InventoryItemResult, 
   Pending: 'Ellenőrizendő',
   Found: 'Megvan',
   Missing: 'Hiányzik',
-  Unexpected: 'Nem várt',
+  Unexpected: 'Ismeretlen eszköz',
 };
 
 export interface InventoryCounts {
@@ -102,8 +102,22 @@ export interface InventoryDetails {
   readonly closedAtUtc: string | null;
   readonly counts: InventoryCounts;
   readonly items: readonly InventoryItem[];
+  /** Assets of the store in service, on the way or at the headquarters; shown only, while the inventory is open. */
+  readonly inactiveAssets: readonly InventoryInactiveAsset[];
   readonly canCount: boolean;
   readonly canManage: boolean;
+}
+
+export interface InventoryInactiveAsset {
+  readonly assetId: string;
+  readonly inventoryNumber: number;
+  readonly assetName: string;
+  readonly assetType: AssetType;
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly serialNumber: string;
+  readonly rfidTagId: string | null;
+  readonly assetStatus: AssetStatus;
 }
 
 export interface ScanInventoryItemResponse {

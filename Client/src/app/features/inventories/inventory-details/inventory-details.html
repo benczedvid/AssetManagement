@@ -64,7 +64,7 @@
           <p class="stat-value text-red-700">{{ counts().missingCount }}</p>
         </div>
         <div>
-          <p class="stat-label">Nem várt</p>
+          <p class="stat-label">Ismeretlen eszköz</p>
           <p class="stat-value text-amber-700">{{ counts().unexpectedCount }}</p>
         </div>
       </div>
@@ -97,13 +97,16 @@
     <section class="panel">
       <div class="panel-header">
         <mat-chip-listbox aria-label="Tételek szűrése" [value]="filter()" (change)="setFilter($event.value)">
-          <mat-chip-option value="all">Mind ({{ items().length }})</mat-chip-option>
+          <mat-chip-option value="all">Mind ({{ rows().length }})</mat-chip-option>
           @for (typeFilter of typeFilters(); track typeFilter.assetType) {
             <mat-chip-option [value]="typeFilter.assetType">{{ assetTypeLabels[typeFilter.assetType] }} {{ typeFilter.count }}</mat-chip-option>
           }
           <mat-chip-option value="pending">Ellenőrizendő {{ counts().pendingCount }}</mat-chip-option>
           <mat-chip-option value="missing">Hiányzik {{ counts().missingCount }}</mat-chip-option>
-          <mat-chip-option value="unexpected">Nem várt {{ counts().unexpectedCount }}</mat-chip-option>
+          <mat-chip-option value="unexpected">Ismeretlen eszköz {{ counts().unexpectedCount }}</mat-chip-option>
+          @if (inactiveAssets().length > 0) {
+            <mat-chip-option value="inactive">Szervizben / úton / központban {{ inactiveAssets().length }}</mat-chip-option>
+          }
         </mat-chip-listbox>
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:w-72">
@@ -113,83 +116,101 @@
         </mat-form-field>
       </div>
 
-      @if (filteredItems().length === 0) {
+      @if (filteredRows().length === 0) {
         <div class="empty-state"><mat-icon>search_off</mat-icon><p>Nincs tétel ebben a nézetben.</p></div>
       } @else {
         <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Leltári szám</th>
-                <th>Eszköz</th>
-                <th class="hide-sm">Típus</th>
-                <th class="hide-sm">Gyári szám</th>
-                <th>Eredmény</th>
-                @if (canCountNow()) {
-                  <th class="num">Művelet</th>
+          <table mat-table class="inventory-table" [dataSource]="filteredRows()" [trackBy]="trackRow"
+                 matSort [matSortActive]="sort().active" [matSortDirection]="sort().direction" (matSortChange)="setSort($event)">
+            <ng-container matColumnDef="inventoryNumber">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Leltári szám</th>
+              <td mat-cell *matCellDef="let row" class="font-semibold">{{ row.inventoryNumber }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="assetName">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Név</th>
+              <td mat-cell *matCellDef="let row">
+                {{ row.assetName }}
+                @if (row.assetName !== row.manufacturer + ' ' + row.model) {
+                  <div class="muted">{{ row.manufacturer }} {{ row.model }}</div>
                 }
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of filteredItems(); track item.id) {
-                <tr [class.row-unexpected]="!item.isExpected">
-                  <td class="font-semibold">{{ item.inventoryNumber }}</td>
-                  <td>
-                    {{ item.assetName }}
-                    @if (item.assetName !== item.manufacturer + ' ' + item.model) {
-                      <div class="muted">{{ item.manufacturer }} {{ item.model }}</div>
-                    }
-                    @if (item.responsibleStoreNumber) {
-                      <div class="muted">felelős: {{ item.responsibleStoreNumber }} – {{ item.responsibleStoreName }}</div>
-                    }
-                    @if (item.changedSinceStart) {
-                      <div class="warning-text">
-                        <mat-icon inline>warning</mat-icon>
-                        indítás óta változott:
-                        {{ item.currentAssetStatus ? assetStatusLabels[item.currentAssetStatus] : '' }}
-                        @if (item.currentStoreNumber) { · {{ item.currentStoreNumber }} – {{ item.currentStoreName }} }
-                      </div>
-                    }
-                    @if (item.note) {
-                      <div class="muted">Megjegyzés: {{ item.note }}</div>
-                    }
-                  </td>
-                  <td class="hide-sm">{{ assetTypeLabels[item.assetType] }}</td>
-                  <td class="hide-sm">
-                    {{ item.serialNumber }}
-                    @if (item.rfidTagId) {
-                      <div class="muted">RFID: {{ item.rfidTagId }}</div>
-                    }
-                  </td>
-                  <td>
-                    <span class="badge" [attr.data-tone]="resultTone(item)">{{ resultLabels[item.result] }}</span>
-                    @if (item.missingBySubmission) {
-                      <div class="muted">beküldéskor nem ellenőrzött</div>
-                    } @else if (item.checkedByUserName) {
-                      <div class="muted">{{ item.checkedByUserName }}, {{ toUtcDate(item.checkedAtUtc) | date: 'MM.dd. HH:mm' }}</div>
-                    }
-                  </td>
-                  @if (canCountNow()) {
-                    <td>
-                      <div class="row-actions">
-                        @if (!item.isExpected) {
-                          <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="remove(item)">
-                            Eltávolítás
-                          </button>
-                        } @else if (item.result === 'Pending') {
-                          <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Found')">Megvan</button>
-                          <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="mark(item, 'Missing')">
-                            Hiányzik
-                          </button>
-                        } @else {
-                          <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Pending')">Visszavon</button>
-                        }
-                      </div>
-                    </td>
+                @if (row.item; as item) {
+                  @if (item.responsibleStoreNumber) {
+                    <div class="muted">felelős: {{ item.responsibleStoreNumber }} – {{ item.responsibleStoreName }}</div>
                   }
-                </tr>
-              }
-            </tbody>
+                  @if (item.changedSinceStart) {
+                    <div class="warning-text">
+                      <mat-icon inline>warning</mat-icon>
+                      indítás óta változott:
+                      {{ statusLabel(item.currentAssetStatus) }}
+                      @if (item.currentStoreNumber) { · {{ item.currentStoreNumber }} – {{ item.currentStoreName }} }
+                    </div>
+                  }
+                  @if (item.note) {
+                    <div class="muted">Megjegyzés: {{ item.note }}</div>
+                  }
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="assetType">
+              <th mat-header-cell *matHeaderCellDef class="hide-sm">Típus</th>
+              <td mat-cell *matCellDef="let row" class="hide-sm">{{ typeLabel(row.assetType) }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="serialNumber">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Gyári szám</th>
+              <td mat-cell *matCellDef="let row">
+                {{ row.serialNumber }}
+                @if (row.rfidTagId) {
+                  <div class="muted">RFID: {{ row.rfidTagId }}</div>
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="result">
+              <th mat-header-cell *matHeaderCellDef>Eredmény</th>
+              <td mat-cell *matCellDef="let row">
+                @if (row.item; as item) {
+                  <span class="badge" [attr.data-tone]="resultTone(item)">{{ resultLabel(item) }}</span>
+                  @if (item.missingBySubmission) {
+                    <div class="muted">beküldéskor nem ellenőrzött</div>
+                  } @else if (item.checkedByUserName) {
+                    <div class="muted">{{ item.checkedByUserName }}, {{ toUtcDate(item.checkedAtUtc) | date: 'MM.dd. HH:mm' }}</div>
+                  }
+                } @else if (row.inactiveAsset; as asset) {
+                  <span class="badge">{{ statusLabel(asset.assetStatus) }}</span>
+                  <div class="muted">csak tájékoztatás, nem leltározható</div>
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef class="num">Művelet</th>
+              <td mat-cell *matCellDef="let row">
+                @if (row.item; as item) {
+                  <div class="row-actions">
+                    @if (!item.isExpected) {
+                      <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="remove(item)">
+                        Eltávolítás
+                      </button>
+                    } @else if (item.result === 'Pending') {
+                      <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Found')">Megvan</button>
+                      <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="mark(item, 'Missing')">
+                        Hiányzik
+                      </button>
+                    } @else {
+                      <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Pending')">Visszavon</button>
+                    }
+                  </div>
+                }
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns()"
+                [class.row-unexpected]="row.item && !row.item.isExpected"
+                [class.row-inactive]="row.inactiveAsset !== null"></tr>
           </table>
         </div>
       }

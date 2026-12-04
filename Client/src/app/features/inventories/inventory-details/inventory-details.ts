@@ -20,12 +20,14 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSortModule, Sort } from '@angular/material/sort';
+import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Observable, finalize, firstValueFrom } from 'rxjs';
 
-import { ASSET_STATUS_LABELS } from '../../assets/models/asset-status';
+import { ASSET_STATUS_LABELS, AssetStatus } from '../../assets/models/asset-status';
 import { ASSET_TYPE_LABELS, AssetType } from '../../assets/models/asset-type';
 import { InventoriesApi } from '../data-access/inventories-api';
 import {
@@ -35,13 +37,80 @@ import {
   INVENTORY_TYPE_LABELS,
   InventoryCounts,
   InventoryDetails as InventoryDetailsModel,
+  InventoryInactiveAsset,
   InventoryItem,
   InventoryItemResult,
   ScanInventoryItemResponse,
   toUtcDate,
 } from '../models/inventory';
 
-type ItemFilter = 'all' | 'pending' | 'missing' | 'unexpected' | AssetType;
+type ItemFilter = 'all' | 'pending' | 'missing' | 'unexpected' | 'inactive' | AssetType;
+
+/**
+ * One row of the table: an item of the sheet, or an inactive asset of the store that is only shown.
+ */
+export interface InventoryRow {
+  readonly key: string;
+  readonly item: InventoryItem | null;
+  readonly inactiveAsset: InventoryInactiveAsset | null;
+  readonly inventoryNumber: number;
+  readonly assetName: string;
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly assetType: AssetType;
+  readonly serialNumber: string;
+  readonly rfidTagId: string | null;
+}
+
+export function buildInventoryRows(
+  items: readonly InventoryItem[],
+  inactiveAssets: readonly InventoryInactiveAsset[],
+): InventoryRow[] {
+  return [
+    ...items.map(item => ({ ...pickAssetFields(item), key: item.id, item, inactiveAsset: null })),
+    ...inactiveAssets.map(asset => ({ ...pickAssetFields(asset), key: `inactive-${asset.assetId}`, item: null, inactiveAsset: asset })),
+  ];
+}
+
+function pickAssetFields(source: InventoryItem | InventoryInactiveAsset) {
+  return {
+    inventoryNumber: source.inventoryNumber,
+    assetName: source.assetName,
+    manufacturer: source.manufacturer,
+    model: source.model,
+    assetType: source.assetType,
+    serialNumber: source.serialNumber,
+    rfidTagId: source.rfidTagId,
+  };
+}
+
+/** Rank of the default order: unknown assets, items of the sheet, then the inactive assets. */
+function defaultRank(row: InventoryRow): number {
+  if (row.item === null) {
+    return 2;
+  }
+
+  return row.item.isExpected ? 1 : 0;
+}
+
+export function sortInventoryRows(rows: readonly InventoryRow[], sort: Sort): InventoryRow[] {
+  const direction = sort.direction === 'desc' ? -1 : 1;
+
+  const compare = (a: InventoryRow, b: InventoryRow): number => {
+    switch (sort.direction ? sort.active : '') {
+      case 'inventoryNumber':
+        return direction * (a.inventoryNumber - b.inventoryNumber);
+      case 'serialNumber':
+        return direction * a.serialNumber.localeCompare(b.serialNumber, 'hu-HU', { numeric: true, sensitivity: 'base' });
+      case 'assetName':
+        return direction * a.assetName.localeCompare(b.assetName, 'hu-HU', { numeric: true, sensitivity: 'base' });
+      default:
+        return defaultRank(a) - defaultRank(b);
+    }
+  };
+
+  return [...rows].sort((a, b) => compare(a, b) || a.inventoryNumber - b.inventoryNumber);
+}
 
 interface ConfirmationData {
   readonly title: string;
@@ -80,6 +149,8 @@ export function countInventoryItems(items: readonly InventoryItem[]): InventoryC
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSortModule,
+    MatTableModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
@@ -110,6 +181,8 @@ export class InventoryDetails implements OnInit {
 
   readonly inventory = signal<InventoryDetailsModel | null>(null);
   readonly items = signal<readonly InventoryItem[]>([]);
+  readonly inactiveAssets = signal<readonly InventoryInactiveAsset[]>([]);
+  readonly sort = signal<Sort>({ active: '', direction: '' });
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly busyItemIds = signal<ReadonlySet<string>>(new Set());
@@ -132,41 +205,50 @@ export class InventoryDetails implements OnInit {
   readonly canCountNow = computed(() => this.isInProgress() && this.inventory()?.canCount === true);
   readonly canManage = computed(() => this.inventory()?.canManage === true);
 
+  readonly rows = computed(() => buildInventoryRows(this.items(), this.inactiveAssets()));
+
+  readonly displayedColumns = computed(() =>
+    this.canCountNow()
+      ? ['inventoryNumber', 'assetName', 'assetType', 'serialNumber', 'result', 'actions']
+      : ['inventoryNumber', 'assetName', 'assetType', 'serialNumber', 'result']);
+
   readonly typeFilters = computed(() => {
     const counts = new Map<AssetType, number>();
 
-    for (const item of this.items()) {
-      counts.set(item.assetType, (counts.get(item.assetType) ?? 0) + 1);
+    for (const row of this.rows()) {
+      counts.set(row.assetType, (counts.get(row.assetType) ?? 0) + 1);
     }
 
     return [...counts.entries()].map(([assetType, count]) => ({ assetType, count }));
   });
 
-  readonly filteredItems = computed(() => {
+  readonly filteredRows = computed(() => {
     const filter = this.filter();
     const term = this.search().trim().toLocaleLowerCase('hu-HU');
 
-    return this.items()
-      .filter(item => {
+    const rows = this.rows()
+      .filter(row => {
         switch (filter) {
           case 'all':
             return true;
           case 'pending':
-            return item.result === 'Pending';
+            return row.item?.result === 'Pending';
           case 'missing':
-            return item.result === 'Missing';
+            return row.item?.result === 'Missing';
           case 'unexpected':
-            return !item.isExpected;
+            return row.item !== null && !row.item.isExpected;
+          case 'inactive':
+            return row.inactiveAsset !== null;
           default:
-            return item.assetType === filter;
+            return row.assetType === filter;
         }
       })
-      .filter(item =>
+      .filter(row =>
         term.length === 0 ||
-        [item.inventoryNumber, item.assetName, item.manufacturer, item.model, item.serialNumber, item.rfidTagId]
-          .some(value => String(value ?? '').toLocaleLowerCase('hu-HU').includes(term)))
-      // Unexpected items first, then by inventory number.
-      .sort((a, b) => Number(a.isExpected) - Number(b.isExpected) || a.inventoryNumber - b.inventoryNumber);
+        [row.inventoryNumber, row.assetName, row.manufacturer, row.model, row.serialNumber, row.rfidTagId]
+          .some(value => String(value ?? '').toLocaleLowerCase('hu-HU').includes(term)));
+
+    return sortInventoryRows(rows, this.sort());
   });
 
   ngOnInit(): void {
@@ -201,6 +283,24 @@ export class InventoryDetails implements OnInit {
 
   setFilter(value: ItemFilter | null | undefined): void {
     this.filter.set(value ?? 'all');
+  }
+
+  readonly trackRow = (_: number, row: InventoryRow): string => row.key;
+
+  typeLabel(assetType: AssetType): string {
+    return this.assetTypeLabels[assetType] ?? assetType;
+  }
+
+  statusLabel(status: AssetStatus | null): string {
+    return status ? this.assetStatusLabels[status] ?? status : '';
+  }
+
+  resultLabel(item: InventoryItem): string {
+    return this.resultLabels[item.result] ?? item.result;
+  }
+
+  setSort(sort: Sort): void {
+    this.sort.set(sort);
   }
 
   submitScan(): void {
@@ -252,7 +352,7 @@ export class InventoryDetails implements OnInit {
     }
 
     const confirmed = await this.confirm({
-      title: 'Nem várt tétel eltávolítása',
+      title: 'Ismeretlen eszköz eltávolítása',
       message: `A(z) ${item.inventoryNumber} – ${item.assetName} tétel lekerül a leltárívről. Az eszköz nem változik.`,
       confirmLabel: 'Eltávolítás',
     });
@@ -367,6 +467,7 @@ export class InventoryDetails implements OnInit {
   private setInventory(inventory: InventoryDetailsModel): void {
     this.inventory.set(inventory);
     this.items.set(inventory.items);
+    this.inactiveAssets.set(inventory.inactiveAssets ?? []);
   }
 
   private upsertItem(item: InventoryItem): void {
@@ -393,9 +494,9 @@ export class InventoryDetails implements OnInit {
       case 'AlreadyFound':
         return { tone: 'blue', text: `${label} már korábban megvolt.` };
       case 'Unexpected':
-        return { tone: 'amber', text: `${label} nem várt eszköz, felkerült a listára.` };
+        return { tone: 'amber', text: `${label} ismeretlen eszköz (nem erre a leltárra tartozik), felkerült a listára.` };
       default:
-        return { tone: 'amber', text: `${label} már szerepel nem várt eszközként.` };
+        return { tone: 'amber', text: `${label} már szerepel ismeretlen eszközként.` };
     }
   }
 

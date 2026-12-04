@@ -159,6 +159,45 @@ public sealed class InventoryHandlerTests
     }
 
     [TestMethod]
+    public async Task Details_Should_List_Inactive_Store_Assets_That_Cannot_Be_Scanned()
+    {
+        _database.UseItUser();
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Store);
+        var inService = await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Service);
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.Route_To_HQ);
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.Disposed);
+        await _database.AddAssetAsync(_store.Id, AssetType.Monitor, AssetStatus.In_Service);
+        await _database.AddAssetAsync(_otherStore.Id, AssetType.PDT, AssetStatus.In_Service);
+        var inventory = await _database.StartHandler().HandleAsync(
+            new CreateInventoryRequest(_store.Id, InventoryType.Store, [AssetType.PDT], DueDate, null));
+
+        var details = await _database.DetailsHandler().HandleAsync(inventory.Id);
+
+        Assert.AreEqual(1, details.Items.Count);
+        CollectionAssert.AreEquivalent(
+            new[] { AssetStatus.In_Service, AssetStatus.Route_To_HQ },
+            details.InactiveAssets.Select(asset => asset.AssetStatus).ToArray());
+
+        await Assert.ThrowsExactlyAsync<InventoryStateConflictException>(
+            () => _database.CountHandler().ScanAsync(inventory.Id, new ScanInventoryItemRequest(inService.SerialNumber)));
+
+        var afterScan = await _database.DetailsHandler().HandleAsync(inventory.Id);
+        Assert.AreEqual(1, afterScan.Items.Count, "An inactive asset must not be added to the sheet.");
+    }
+
+    [TestMethod]
+    public async Task Details_Should_Not_List_Inactive_Assets_Of_A_Closed_Inventory()
+    {
+        _database.UseItUser();
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Service);
+        var inventory = await StartAsync(InventoryType.It);
+
+        var cancelled = await _database.ReviewHandler().CancelAsync(inventory.Id);
+
+        Assert.AreEqual(0, cancelled.InactiveAssets.Count);
+    }
+
+    [TestMethod]
     public async Task Scan_Should_Report_An_Unknown_Code()
     {
         _database.UseItUser();

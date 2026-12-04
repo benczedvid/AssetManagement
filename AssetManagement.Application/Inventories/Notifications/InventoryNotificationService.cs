@@ -237,7 +237,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
         if (includeResults)
         {
             builder.AppendLine();
-            builder.AppendLine($"Megvan: {counts.FoundCount}, Hiányzik: {counts.MissingCount}, Nem várt: {counts.UnexpectedCount}");
+            builder.AppendLine($"Megvan: {counts.FoundCount}, Hiányzik: {counts.MissingCount}, Ismeretlen eszköz: {counts.UnexpectedCount}");
 
             if (differences.Count > 0)
             {
@@ -317,7 +317,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
                 <p style="margin: 20px 0 8px; color: #0f172a; font-size: 15px;">
                     Megvan: <strong style="color: #1b6e34;">{counts.FoundCount}</strong> &middot;
                     Hiányzik: <strong style="color: #b91c1c;">{counts.MissingCount}</strong> &middot;
-                    Nem várt: <strong style="color: #b45309;">{counts.UnexpectedCount}</strong>
+                    Ismeretlen eszköz: <strong style="color: #b45309;">{counts.UnexpectedCount}</strong>
                 </p>
                 """);
 
@@ -449,7 +449,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
     private static string ResultLabel(InventoryItemResult result) => result switch
     {
         InventoryItemResult.Missing => "Hiányzik",
-        InventoryItemResult.Unexpected => "Nem várt",
+        InventoryItemResult.Unexpected => "Ismeretlen eszköz",
         InventoryItemResult.Found => "Megvan",
         _ => "Nem ellenőrzött"
     };
