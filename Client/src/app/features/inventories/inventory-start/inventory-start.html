@@ -33,7 +33,11 @@
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Határidő</mat-label>
-        <input matInput type="date" required [min]="today" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event ?? '')" />
+        <input matInput required autocomplete="off" placeholder="éééé.hh.nn."
+               [matDatepicker]="dueDatePicker" [min]="minDueDate"
+               (dateInput)="setDueDate($event.value)" (dateChange)="setDueDate($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="dueDatePicker" aria-label="Naptár megnyitása" />
+        <mat-datepicker #dueDatePicker />
         @if (dueDate() && !dueDateValid()) {
           <mat-hint class="text-red-700">A határidő nem lehet a múltban.</mat-hint>
         }
