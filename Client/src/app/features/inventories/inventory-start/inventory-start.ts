@@ -14,7 +14,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs';
-
 import { ASSET_TYPE_LABELS, AssetType } from '../../assets/models/asset-type';
 import { InventoriesApi } from '../data-access/inventories-api';
 import { HungarianDateAdapter } from './hungarian-date-adapter';
