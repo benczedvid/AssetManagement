@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AssetApi } from '../data-access/asset-api';
 import { ASSET_TYPE, ASSET_TYPE_LABELS, AssetType } from '../models/asset-type';
@@ -10,12 +10,18 @@ import { StoreApiService } from '../../stores/data-access/store-api';
 import { NotificationService } from '../../../core/notifications/notification-service';
 import { VendorApiService } from '../../vendors/data-access/vendor-api';
 import { GetVendorsResponse } from '../../vendors/data-access/models/get-vendors-response';
+import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { ApplicationUsersApi } from '../../users/data-access/application-users-api';
+import { ApplicationUserListItem } from '../../users/models/application-user-list-item';
+
+/** Maximum number of suggestions shown in the user dropdown. */
+const MAX_USER_SUGGESTIONS = 50;
 
 const MAC_ADDRESS_PATTERN = /^$|^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 
 @Component({
   selector: 'app-asset-create',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './asset-create.html',
   styleUrl: './asset-create.css',
 })
@@ -40,6 +46,33 @@ export class AssetCreate implements OnInit {
   readonly vendorsLoading = signal(true);
   readonly vendorsError = signal<string | null>(null);
   readonly vendors = signal<readonly GetVendorsResponse[]>([]);
+
+  private readonly applicationUsersApi = inject(ApplicationUsersApi);
+  readonly usersLoading = signal(true);
+  readonly usersError = signal<string | null>(null);
+  readonly users = signal<readonly ApplicationUserListItem[]>([]);
+  /** Text typed into the user search field. */
+  readonly userSearchText = signal('');
+  /** The user picked from the dropdown; its id is stored in assignedUserId. */
+  readonly selectedUser = signal<ApplicationUserListItem | null>(null);
+
+  private readonly matchingUsers = computed(() => {
+    const term = normalizeSearchText(this.userSearchText());
+    const users = this.users();
+
+    return term.length === 0
+      ? users
+      : users.filter(user =>
+          normalizeSearchText(user.displayName).includes(term) ||
+          normalizeSearchText(user.mail ?? '').includes(term));
+  });
+
+  readonly filteredUsers = computed(() => this.matchingUsers().slice(0, MAX_USER_SUGGESTIONS));
+  readonly hasMoreUserMatches = computed(() => this.matchingUsers().length > MAX_USER_SUGGESTIONS);
+
+  /** Text was typed into the user field but no user was picked from the list. */
+  readonly userSelectionInvalid = computed(() =>
+    this.userSearchText().trim().length > 0 && this.selectedUser() === null);
 
   readonly isSaving = signal(false);
   readonly saveError = signal<string | null>(null);
@@ -109,15 +142,8 @@ export class AssetCreate implements OnInit {
           Validators.required,
         ]
       }),
-    assignedUserId: new FormControl('',
-      {
-        nonNullable: true,
-        validators: [
-          Validators.pattern(
-            /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/
-          )
-        ]
-      }),
+    // Filled only by picking a user from the searchable dropdown.
+    assignedUserId: new FormControl('', { nonNullable: true }),
       assignedVendorId: new FormControl('',
       {
         nonNullable: true,
@@ -132,10 +158,11 @@ export class AssetCreate implements OnInit {
   ngOnInit(): void {
     this.loadStores();
     this.loadVendors();
+    this.loadUsers();
   }
 
   save(): void {
-    if (this.form.invalid || this.isSaving()) {
+    if (this.form.invalid || this.userSelectionInvalid() || this.isSaving()) {
       this.form.markAllAsTouched();
       this.notificationService.error('Az eszköz mentése sikertelen. Kérlek ellenőrizd az adatokat.');
       return;
@@ -240,4 +267,69 @@ export class AssetCreate implements OnInit {
       }
     })
   }
+
+  loadUsers(): void {
+    this.usersLoading.set(true);
+    this.usersError.set(null);
+
+    this.applicationUsersApi.getAssignable().subscribe({
+      next: users => {
+        this.users.set(
+          [...users].sort((first, second) => first.displayName.localeCompare(second.displayName, 'hu-HU')));
+        this.usersLoading.set(false);
+      },
+      error: error => {
+        console.error('A felhasználók listájának betöltése sikertelen.', error);
+        this.usersError.set('A felhasználókat jelenleg nem lehet betölteni.');
+        this.usersLoading.set(false);
+      }
+    });
+  }
+
+  displayUser = (user: ApplicationUserListItem | string | null): string => {
+    if (user === null) {
+      return '';
+    }
+
+    return typeof user === 'string' ? user : user.displayName;
+  };
+
+  updateUserSearch(value: string): void {
+    this.userSearchText.set(value);
+
+    // Typing after a selection drops the selection until a user is picked again.
+    const selected = this.selectedUser();
+
+    if (selected !== null && selected.displayName !== value) {
+      this.setSelectedUser(null);
+    }
+  }
+
+  selectUser(event: MatAutocompleteSelectedEvent): void {
+    const user = event.option.value as ApplicationUserListItem;
+
+    this.userSearchText.set(user.displayName);
+    this.setSelectedUser(user);
+  }
+
+  clearUser(input: HTMLInputElement): void {
+    input.value = '';
+    this.userSearchText.set('');
+    this.setSelectedUser(null);
+  }
+
+  private setSelectedUser(user: ApplicationUserListItem | null): void {
+    this.selectedUser.set(user);
+    this.form.controls.assignedUserId.setValue(user?.id ?? '');
+    this.form.controls.assignedUserId.markAsDirty();
+  }
+}
+
+/** Lower-cases and strips accents so that "arpad" matches "Árpád". */
+function normalizeSearchText(value: string): string {
+  return value
+    .toLocaleLowerCase('hu-HU')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
 }
