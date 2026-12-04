@@ -1,0 +1,219 @@
+<div class="inventory-page">
+  <a class="back-link" routerLink="/inventories"><mat-icon inline>arrow_back</mat-icon> Vissza a leltárakhoz</a>
+
+  @if (loading() && !inventory()) {
+    <div class="empty-state" role="status"><mat-spinner diameter="36" /><p>Leltár betöltése...</p></div>
+  } @else if (error() && !inventory()) {
+    <div class="empty-state">
+      <mat-icon>error_outline</mat-icon>
+      <p>{{ error() }}</p>
+      <button mat-stroked-button type="button" (click)="reload()">Újrapróbálás</button>
+    </div>
+  } @else if (inventory(); as inv) {
+    <p class="eyebrow">
+      {{ typeLabels[inv.type] }} · {{ inv.code }} ·
+      <span class="badge align-middle" [attr.data-tone]="statusTone()">{{ statusLabels[inv.status] }}</span>
+    </p>
+    <h1 class="page-title">{{ inv.storeNumber }} – {{ inv.storeName }}</h1>
+
+    <p class="muted -mt-3 mb-4">
+      Határidő: <strong>{{ inv.dueDate | date: 'yyyy.MM.dd.' }}</strong>
+      · Indította: {{ inv.createdByUserName }} ({{ toUtcDate(inv.createdAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+      @if (inv.submittedByUserName) {
+        · Beküldte: {{ inv.submittedByUserName }} ({{ toUtcDate(inv.submittedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+      }
+      @if (inv.closedByUserName) {
+        · {{ inv.status === 'Cancelled' ? 'Visszavonta' : 'Jóváhagyta' }}: {{ inv.closedByUserName }}
+        ({{ toUtcDate(inv.closedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }})
+      }
+      @if (inv.note) {
+        <br />Megjegyzés: {{ inv.note }}
+      }
+    </p>
+
+    <section class="panel">
+      <div class="panel-body summary-grid">
+        <div class="summary-progress">
+          <p class="muted mb-2">Haladás: {{ checkedCount() }} / {{ counts().expectedCount }} ellenőrizve</p>
+          <mat-progress-bar mode="determinate" [value]="progress()" />
+        </div>
+        <div>
+          <p class="stat-label">Megvan</p>
+          <p class="stat-value text-green-700">{{ counts().foundCount }}</p>
+        </div>
+        <div>
+          <p class="stat-label">Hiányzik</p>
+          <p class="stat-value text-red-700">{{ counts().missingCount }}</p>
+        </div>
+        <div>
+          <p class="stat-label">Nem várt</p>
+          <p class="stat-value text-amber-700">{{ counts().unexpectedCount }}</p>
+        </div>
+      </div>
+    </section>
+
+    @if (canCountNow()) {
+      <section class="panel">
+        <form class="panel-body" (ngSubmit)="submitScan()">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="scan-field">
+            <mat-label>Beolvasás</mat-label>
+            <mat-icon matPrefix>qr_code_scanner</mat-icon>
+            <input #scanInput matInput name="scanCode" autocomplete="off" autofocus
+                   placeholder="Leltári szám, gyári szám vagy RFID tag..."
+                   [disabled]="scanning()" [ngModel]="scanCode()" (ngModelChange)="scanCode.set($event ?? '')" />
+            <button mat-icon-button matSuffix type="submit" aria-label="Keresés" [disabled]="scanning() || !scanCode().trim()">
+              <mat-icon>keyboard_return</mat-icon>
+            </button>
+          </mat-form-field>
+          @if (scanMessage(); as message) {
+            <p class="mt-3 mb-0"><span class="badge" [attr.data-tone]="message.tone" role="status">{{ message.text }}</span></p>
+          }
+        </form>
+      </section>
+    } @else if (inv.status === 'InProgress') {
+      <p class="notice mb-4">A leltár folyamatban van; ezt a leltárt {{ inv.type === 'It' ? 'az IT' : 'az áruház' }} számolja.</p>
+    } @else if (inv.status === 'Submitted') {
+      <p class="notice mb-4">A számolás beküldve, IT jóváhagyására vár.</p>
+    }
+
+    <section class="panel">
+      <div class="panel-header">
+        <mat-chip-listbox aria-label="Tételek szűrése" [value]="filter()" (change)="setFilter($event.value)">
+          <mat-chip-option value="all">Mind ({{ items().length }})</mat-chip-option>
+          @for (typeFilter of typeFilters(); track typeFilter.assetType) {
+            <mat-chip-option [value]="typeFilter.assetType">{{ assetTypeLabels[typeFilter.assetType] }} {{ typeFilter.count }}</mat-chip-option>
+          }
+          <mat-chip-option value="pending">Ellenőrizendő {{ counts().pendingCount }}</mat-chip-option>
+          <mat-chip-option value="missing">Hiányzik {{ counts().missingCount }}</mat-chip-option>
+          <mat-chip-option value="unexpected">Nem várt {{ counts().unexpectedCount }}</mat-chip-option>
+        </mat-chip-listbox>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full sm:w-72">
+          <input matInput aria-label="Keresés a tételek között" placeholder="Keresés a listában..."
+                 [ngModel]="search()" (ngModelChange)="search.set($event ?? '')" />
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+      </div>
+
+      @if (filteredItems().length === 0) {
+        <div class="empty-state"><mat-icon>search_off</mat-icon><p>Nincs tétel ebben a nézetben.</p></div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Leltári szám</th>
+                <th>Eszköz</th>
+                <th class="hide-sm">Típus</th>
+                <th class="hide-sm">Gyári szám</th>
+                <th>Eredmény</th>
+                @if (canCountNow()) {
+                  <th class="num">Művelet</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of filteredItems(); track item.id) {
+                <tr [class.row-unexpected]="!item.isExpected">
+                  <td class="font-semibold">{{ item.inventoryNumber }}</td>
+                  <td>
+                    {{ item.assetName }}
+                    @if (item.assetName !== item.manufacturer + ' ' + item.model) {
+                      <div class="muted">{{ item.manufacturer }} {{ item.model }}</div>
+                    }
+                    @if (item.responsibleStoreNumber) {
+                      <div class="muted">felelős: {{ item.responsibleStoreNumber }} – {{ item.responsibleStoreName }}</div>
+                    }
+                    @if (item.changedSinceStart) {
+                      <div class="warning-text">
+                        <mat-icon inline>warning</mat-icon>
+                        indítás óta változott:
+                        {{ item.currentAssetStatus ? assetStatusLabels[item.currentAssetStatus] : '' }}
+                        @if (item.currentStoreNumber) { · {{ item.currentStoreNumber }} – {{ item.currentStoreName }} }
+                      </div>
+                    }
+                    @if (item.note) {
+                      <div class="muted">Megjegyzés: {{ item.note }}</div>
+                    }
+                  </td>
+                  <td class="hide-sm">{{ assetTypeLabels[item.assetType] }}</td>
+                  <td class="hide-sm">
+                    {{ item.serialNumber }}
+                    @if (item.rfidTagId) {
+                      <div class="muted">RFID: {{ item.rfidTagId }}</div>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [attr.data-tone]="resultTone(item)">{{ resultLabels[item.result] }}</span>
+                    @if (item.missingBySubmission) {
+                      <div class="muted">beküldéskor nem ellenőrzött</div>
+                    } @else if (item.checkedByUserName) {
+                      <div class="muted">{{ item.checkedByUserName }}, {{ toUtcDate(item.checkedAtUtc) | date: 'MM.dd. HH:mm' }}</div>
+                    }
+                  </td>
+                  @if (canCountNow()) {
+                    <td>
+                      <div class="row-actions">
+                        @if (!item.isExpected) {
+                          <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="remove(item)">
+                            Eltávolítás
+                          </button>
+                        } @else if (item.result === 'Pending') {
+                          <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Found')">Megvan</button>
+                          <button mat-stroked-button type="button" class="danger-action" [disabled]="isBusy(item.id)" (click)="mark(item, 'Missing')">
+                            Hiányzik
+                          </button>
+                        } @else {
+                          <button mat-stroked-button type="button" [disabled]="isBusy(item.id)" (click)="mark(item, 'Pending')">Visszavon</button>
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (canCountNow() || (canManage() && (inv.status === 'InProgress' || inv.status === 'Submitted'))) {
+        <div class="footer-bar">
+          <p class="muted m-0">
+            @if (inv.status === 'InProgress' && counts().pendingCount > 0) {
+              {{ counts().pendingCount }} tétel még nem ellenőrzött; beküldéskor ezek Hiányzik státuszba kerülnek.
+            } @else if (inv.status === 'Submitted') {
+              Jóváhagyás után a leltár lezárul.
+            }
+          </p>
+          <div class="flex flex-wrap gap-2">
+            @if (canManage()) {
+              <button mat-stroked-button type="button" class="danger-action" [disabled]="actionInProgress()" (click)="cancel()">
+                Visszavonás
+              </button>
+            }
+            @if (canManage() && inv.status === 'Submitted') {
+              <button mat-stroked-button type="button" [disabled]="actionInProgress()" (click)="reopen()">Visszaküldés javításra</button>
+              <button mat-flat-button type="button" class="primary-action" [disabled]="actionInProgress()" (click)="approve()">Jóváhagyás</button>
+            }
+            @if (canCountNow()) {
+              <button mat-flat-button type="button" class="primary-action" [disabled]="actionInProgress()" (click)="submit()">
+                Leltár beküldése
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<ng-template #confirmationDialog let-data>
+  <h2 mat-dialog-title>{{ data.title }}</h2>
+  <mat-dialog-content>
+    <p>{{ data.message }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false" cdkFocusInitial>Mégse</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true">{{ data.confirmLabel }}</button>
+  </mat-dialog-actions>
+</ng-template>

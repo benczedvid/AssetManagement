@@ -3,6 +3,8 @@ using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Contacts;
 using AssetManagement.Application.Employees;
+using AssetManagement.Application.Inventories.Exceptions;
+using AssetManagement.Domain.Entities.Inventories;
 using AssetManagement.Application.Packages.Exceptions;
 using AssetManagement.Application.ServiceCases.Exceptions;
 using AssetManagement.Application.ServiceDesk.Exceptions;
@@ -109,6 +111,36 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     context,
                     StatusCodes.Status409Conflict,
                     "The package operation conflicts with the current state.",
+                    exception.Message),
+
+            InventoryNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "The requested inventory was not found.",
+                    "The requested inventory does not exist."),
+
+            InventoryItemNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "The requested inventory item was not found.",
+                    "The requested item does not belong to the inventory."),
+
+            InventoryAssetNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "No asset matches the scanned code.",
+                    exception.Message),
+
+            InventoryAccessDeniedException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status403Forbidden,
+                    "Access to the inventory operation is denied.",
+                    exception.Message),
+
+            InventoryStateConflictException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status409Conflict,
+                    "The inventory operation conflicts with the current state.",
                     exception.Message),
 
             UnauthorizedAccessException => CreateUnauthorizedProblemDetails(context),

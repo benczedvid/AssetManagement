@@ -11,6 +11,7 @@ using AssetManagement.Domain.Entities.ServiceCases;
 using AssetManagement.Domain.Entities.CaseNumbers;
 using AssetManagement.Domain.Entities.Packages;
 using AssetManagement.Domain.Entities.ServiceDesk;
+using AssetManagement.Domain.Entities.Inventories;
 
 namespace AssetManagement.Infrastructure.Persistence
 {
@@ -39,6 +40,8 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<ServiceDeskRequestOutbox> ServiceDeskRequestOutbox  => Set<ServiceDeskRequestOutbox>();
         public DbSet<ServiceDeskReconciliationAudit> ServiceDeskReconciliationAudits => Set<ServiceDeskReconciliationAudit>();
         public DbSet<ServiceDeskNoteOutbox> ServiceDeskNoteOutbox => Set<ServiceDeskNoteOutbox>();
+        public DbSet<Inventory> Inventories => Set<Inventory>();
+        public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
         public DbSet<EntraUserSyncState> EntraUserSyncStates => Set<EntraUserSyncState>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

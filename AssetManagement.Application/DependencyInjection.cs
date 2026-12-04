@@ -45,6 +45,8 @@ using AssetManagement.Application.Stores.UpdateStore;
 using AssetManagement.Application.Stores.AssetTargets;
 using AssetManagement.Application.Stores.AssetDiscrepancyReport;
 using AssetManagement.Application.Common.Interfaces.Stores;
+using AssetManagement.Application.Inventories;
+using AssetManagement.Application.Inventories.Notifications;
 using AssetManagement.Application.Users.GetApplicationUserDetails;
 using AssetManagement.Application.Users.GetApplicationUsers;
 using AssetManagement.Application.Users.GetOrCreateCurrentUser;
@@ -79,6 +81,16 @@ namespace AssetManagement.Application
             services.AddScoped<UpdateStoreHandler>();
             services.AddScoped<GetStoreAssetSummaryHandler>();
             services.AddScoped<SetStoreAssetTargetsHandler>();
+
+            services.AddScoped<InventoryDetailsBuilder>();
+            services.AddScoped<GetInventoryStoresHandler>();
+            services.AddScoped<GetInventoryPreviewHandler>();
+            services.AddScoped<StartInventoryHandler>();
+            services.AddScoped<GetInventoriesHandler>();
+            services.AddScoped<GetInventoryByIdHandler>();
+            services.AddScoped<CountInventoryHandler>();
+            services.AddScoped<ReviewInventoryHandler>();
+            services.AddScoped<IInventoryNotificationService, InventoryNotificationService>();
 
             services.AddScoped<CreateAssetHandler>();
             services.AddScoped<GetAssetsHandler>();

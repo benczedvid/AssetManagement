@@ -46,6 +46,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Infrastructure
                             ["MicrosoftGraphEmail:ClientSecret"] = "integration-test-client-secret",
                             ["MicrosoftGraphEmail:SendUserPrincipalName"] = "test@praktiker.hu",
                             ["ServiceDeskPlus:ApiKey"] = "integration-test-api-key",
+                            ["Inventories:NotificationsEnabled"] = "false",
                         };
 
                     configurationBuilder.AddInMemoryCollection(testConfiguration);

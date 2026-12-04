@@ -55,6 +55,11 @@ export class NavbarComponent {
       ]);
   });
 
+  readonly canViewInventories = computed(() =>
+    this.currentUserApi.currentUser()?.isActive === true &&
+    this.currentUserApi.canViewInventories()
+  );
+
   /**
    * Determines whether the current user can access
    * the application settings module.

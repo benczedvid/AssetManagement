@@ -33,6 +33,28 @@ public static class ApplicationPermissions
     /// Allows managing packages involving the user's assigned store.
     /// </summary>
     public const string PackagesManageOwnStore = "Packages.ManageOwnStore";
+
+    /// <summary>
+    /// Allows starting, approving, sending back and cancelling inventories,
+    /// and counting any inventory.
+    /// </summary>
+    public const string InventoriesManage = "Inventories.Manage";
+
+    /// <summary>
+    /// Allows reading every inventory.
+    /// </summary>
+    public const string InventoriesReadAll = "Inventories.Read.All";
+
+    /// <summary>
+    /// Allows reading the inventories of the user's assigned store.
+    /// </summary>
+    public const string InventoriesReadOwnStore = "Inventories.Read.OwnStore";
+
+    /// <summary>
+    /// Allows counting and submitting store inventories (áruházi leltár) of the user's assigned store.
+    /// </summary>
+    public const string InventoriesCountOwnStore = "Inventories.Count.OwnStore";
+
     public static readonly IReadOnlySet<string> All =  new HashSet<string>(StringComparer.Ordinal)
         {
             DashboardReadAll,
@@ -49,6 +71,10 @@ public static class ApplicationPermissions
             PackagesReadAll,
             PackagesReadOwnStore,
             PackagesManageAll,
-            PackagesManageOwnStore
+            PackagesManageOwnStore,
+            InventoriesManage,
+            InventoriesReadAll,
+            InventoriesReadOwnStore,
+            InventoriesCountOwnStore
         };
 }

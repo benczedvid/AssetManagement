@@ -23,5 +23,20 @@
         /// Policy for package modification operations.
         /// </summary>
         public const string ManagePackages =  "ManagePackages";
+
+        /// <summary>
+        /// Policy for viewing inventories.
+        /// </summary>
+        public const string ViewInventories = nameof(ViewInventories);
+
+        /// <summary>
+        /// Policy for counting inventories (marking and scanning items, submitting).
+        /// </summary>
+        public const string CountInventories = nameof(CountInventories);
+
+        /// <summary>
+        /// Policy for starting, approving, sending back and cancelling inventories.
+        /// </summary>
+        public const string ManageInventories = nameof(ManageInventories);
             }
 }

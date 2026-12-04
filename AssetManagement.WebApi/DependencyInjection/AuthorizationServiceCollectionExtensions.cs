@@ -145,6 +145,41 @@ public static class AuthorizationServiceCollectionExtensions
                                 ApplicationPermissions.PackagesManageAll,
                                 ApplicationPermissions.PackagesManageOwnStore));
                     });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.ViewInventories,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.InventoriesReadAll,
+                                ApplicationPermissions.InventoriesReadOwnStore));
+                    });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.CountInventories,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.InventoriesManage,
+                                ApplicationPermissions.InventoriesCountOwnStore));
+                    });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.ManageInventories,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.InventoriesManage));
+                    });
         });
 
         services.AddScoped<

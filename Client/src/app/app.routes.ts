@@ -127,6 +127,10 @@ export const routes: Routes = [
         redirectTo: 'users/employees',
       },
       {
+        path: 'inventories',
+        loadChildren: () => import('./features/inventories/inventories.routes').then(module => module.inventoriesRoutes),
+      },
+      {
         path: 'partners',
         canActivate: [permissionGuard],
         data: {

@@ -1,6 +1,7 @@
 using AssetManagement.Application;
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
 using AssetManagement.Application.Stores.AssetDiscrepancyReport;
+using AssetManagement.Application.Inventories;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Infrastructure;
 using AssetManagement.WebApi.Authentication;
@@ -76,6 +77,19 @@ builder.Services.AddOptions<StoreAssetDiscrepancyReportOptions>().Bind(builder.C
             },
         "StoreAssetDiscrepancyReport:RecipientAddresses must contain at least one address when the report is enabled outside test mode.")
     .ValidateOnStart();
+builder.Services.AddOptions<InventoryOptions>().Bind(builder.Configuration.GetSection(InventoryOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.TimeZoneId),
+        "Inventories:TimeZoneId is required.")
+    .Validate(options => !options.NotificationsEnabled || !string.IsNullOrWhiteSpace(options.ReminderCronExpression),
+        "Inventories:ReminderCronExpression is required when notifications are enabled.")
+    .Validate(options => options.ReminderDaysBeforeDueDate >= 0,
+        "Inventories:ReminderDaysBeforeDueDate cannot be negative.")
+    .Validate(options => !options.NotificationsEnabled || !options.TestMode || !string.IsNullOrWhiteSpace(options.TestRecipientAddress),
+        "Inventories:TestRecipientAddress is required when test mode is enabled.")
+    .Validate(options => !options.NotificationsEnabled || options.TestMode
+            || options.StoreRecipientAddressesTemplate is { Length: > 0 } || options.RecipientAddresses is { Length: > 0 },
+        "Inventories needs at least one recipient address when notifications are enabled outside test mode.")
+    .ValidateOnStart();
 builder.Services.AddAssetManagementAuthorization();
 
 builder.Services.AddCors(options =>
@@ -108,8 +122,10 @@ var isEndOfDayReportEnabled = endOfDayReportOptions?.Enabled == true;
 var isOverdueAssetReportEnabled = overdueAssetReportOptions?.Enabled == true;
 var storeAssetDiscrepancyReportOptions = builder.Configuration.GetSection(StoreAssetDiscrepancyReportOptions.SectionName).Get<StoreAssetDiscrepancyReportOptions>();
 var isStoreAssetDiscrepancyReportEnabled = storeAssetDiscrepancyReportOptions?.Enabled == true;
+var inventoryOptions = builder.Configuration.GetSection(InventoryOptions.SectionName).Get<InventoryOptions>();
+var isInventoryReminderEnabled = inventoryOptions?.NotificationsEnabled == true;
 
-if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReportEnabled || isStoreAssetDiscrepancyReportEnabled)
+if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReportEnabled || isStoreAssetDiscrepancyReportEnabled || isInventoryReminderEnabled)
 {
     builder.Services.AddQuartz(quartz =>
         {
@@ -131,6 +147,11 @@ if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReport
             if (isStoreAssetDiscrepancyReportEnabled)
             {
                 AddReportJob<StoreAssetDiscrepancyReportJob>(quartz, "store-asset-discrepancy-report", storeAssetDiscrepancyReportOptions!.CronExpression, storeAssetDiscrepancyReportOptions.TimeZoneId);
+            }
+
+            if (isInventoryReminderEnabled)
+            {
+                AddReportJob<InventoryReminderJob>(quartz, "inventory-reminder", inventoryOptions!.ReminderCronExpression, inventoryOptions.TimeZoneId);
             }
         });
 
