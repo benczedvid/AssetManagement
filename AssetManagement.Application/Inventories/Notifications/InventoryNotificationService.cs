@@ -76,7 +76,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
                 inventory,
                 $"{TypeLabel(inventory.Type)} indult",
                 $"{TypeLabel(inventory.Type)} indult",
-                "Elindult az alábbi leltár. A számolást a határidőig kérjük befejezni.",
+                "Elindult az alábbi leltár. A leltározást a határidőig kérjük befejezni.",
                 includeResults: false),
             cancellationToken);
     }
