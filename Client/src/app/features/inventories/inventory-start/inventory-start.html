@@ -7,17 +7,14 @@
     <div class="panel-header">
       <div>
         <h2>1. Leltár típusa</h2>
-        <p class="muted">A típus dönti el, ki számol és mely kategóriák választhatók.</p>
       </div>
     </div>
     <div class="panel-body type-cards" role="radiogroup" aria-label="Leltár típusa">
       <button type="button" class="type-card" role="radio" [attr.aria-checked]="type() === 'It'" (click)="selectType('It')">
         <strong>IT leltár</strong>
-        <span class="muted">Az IT osztály számol a helyszínen. A telephely összes kategóriája benne van.</span>
       </button>
       <button type="button" class="type-card" role="radio" [attr.aria-checked]="type() === 'Store'" (click)="selectType('Store')">
         <strong>Áruházi leltár</strong>
-        <span class="muted">Az áruház számol (áruházi vezetés, áruházi admin). A kategóriák szabadon kijelölhetők.</span>
       </button>
     </div>
   </section>
@@ -92,7 +89,7 @@
               <th></th>
               <th>Eszköztípus</th>
               <th class="num">Várt tétel</th>
-              <th class="num hide-sm">Szervizben / úton (csak tájékoztató)</th>
+              <th class="num hide-sm">Szervizben / úton</th>
               <th class="num">Utolsó leltár</th>
             </tr>
           </thead>
@@ -134,9 +131,4 @@
       </div>
     </div>
   </section>
-
-  <p class="notice">
-    Indításkor a rendszer pillanatképet készít a kijelölt kategóriák várt eszközeiről (leltárív). Telephelyenként egyszerre egy
-    nyitott leltár lehet. Indításkor e-mail megy az áruháznak és az IT-nak, a határidő előtt 7 nappal emlékeztető.
-  </p>
 </div>
