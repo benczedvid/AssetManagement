@@ -69,7 +69,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.StoreControllers
             Assert.AreEqual(1, row.InactiveCount);
             Assert.AreEqual(2, row.TotalCount);
             Assert.AreEqual(5, row.TargetCount);
-            Assert.AreEqual(3, row.Discrepancy);
+            Assert.AreEqual(-3, row.Discrepancy);
         }
 
         [TestMethod]

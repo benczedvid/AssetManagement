@@ -24,7 +24,7 @@ interface EditableRow {
  * store per asset type with the target counts, which can be set here.
  *
  * Active: In_Store and Used_In_Store. Inactive: every other status except
- * Disposed. Discrepancy = target - (active + inactive).
+ * Disposed. Discrepancy = (active + inactive) - target, negative when assets are missing.
  */
 @Component({
   selector: 'app-store-details',
@@ -98,7 +98,7 @@ export class StoreDetails implements OnInit {
       return null;
     }
 
-    return Number(row.targetInput) - row.totalCount;
+    return row.totalCount - Number(row.targetInput);
   }
 
   isValidTarget(value: string): boolean {

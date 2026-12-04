@@ -10,7 +10,7 @@ export interface StoreAssetSummaryRow {
   readonly totalCount: number;
   /** Null when no target is set. */
   readonly targetCount: number | null;
-  /** targetCount - totalCount, null when no target is set. */
+  /** totalCount - targetCount (negative: assets are missing), null when no target is set. */
   readonly discrepancy: number | null;
 }
 

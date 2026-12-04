@@ -141,7 +141,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
         builder.AppendLine();
         builder.AppendLine($"Állapot: {FormatLocalTime(generatedAtUtc)}");
         builder.AppendLine($"Érintett áruházak száma: {storeGroups.Count}");
-        builder.AppendLine("Eltérés = Meghatározott - Összes (Aktív + Inaktív)");
+        builder.AppendLine("Eltérés = Összes (Aktív + Inaktív) - Meghatározott");
         builder.AppendLine();
 
         foreach (var group in storeGroups)
@@ -162,7 +162,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
         builder.AppendLine(
             "Aktív: Áruházban és Áruházi használatban státuszú eszközök. " +
             "Inaktív: minden más státusz, a selejtezett eszközök nélkül. " +
-            "Pozitív eltérés: ennyi eszköz hiányzik, negatív: ennyivel több van.");
+            "Negatív eltérés: ennyi eszköz hiányzik, pozitív: ennyivel több van.");
 
         return builder.ToString();
     }
@@ -202,7 +202,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
                     <h1 style="margin: 0; color: #002b51; font-size: 22px;">Heti eltérés riport</h1>
                     <p style="margin: 8px 0 0; color: #475569; line-height: 1.5;">
                         Azok az áruházak és eszköztípusok, ahol az eszközök száma eltér a meghatározottól.
-                        Eltérés = Meghatározott &minus; Összes (Aktív + Inaktív).
+                        Eltérés = Összes (Aktív + Inaktív) &minus; Meghatározott.
                     </p>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 20px 0; border-collapse: collapse;">
                         <tr>
@@ -265,7 +265,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
                     <p style="margin: 8px 0 0; color: #64748b; font-size: 12px; line-height: 1.5;">
                         Aktív: Áruházban és Áruházi használatban státuszú eszközök.
                         Inaktív: minden más státusz, a selejtezett eszközök nélkül.
-                        Pozitív eltérés: ennyi eszköz hiányzik, negatív: ennyivel több van.
+                        Negatív eltérés: ennyi eszköz hiányzik, pozitív: ennyivel több van.
                     </p>
                     <p style="margin: 8px 0 0; color: #64748b; font-size: 12px;">Készült: {generatedAtLocal}</p>
                 </td>

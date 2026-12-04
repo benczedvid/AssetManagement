@@ -43,7 +43,7 @@ public sealed class StoreAssetSummaryHandlerTests
         Assert.AreEqual(1, row.InactiveCount);
         Assert.AreEqual(4, row.TotalCount);
         Assert.AreEqual(6, row.TargetCount);
-        Assert.AreEqual(2, row.Discrepancy);
+        Assert.AreEqual(-2, row.Discrepancy);
     }
 
     [TestMethod]
@@ -72,7 +72,7 @@ public sealed class StoreAssetSummaryHandlerTests
         var row = summary.Rows.Single();
         Assert.AreEqual(AssetType.Printer, row.AssetType);
         Assert.AreEqual(0, row.TotalCount);
-        Assert.AreEqual(3, row.Discrepancy);
+        Assert.AreEqual(-3, row.Discrepancy);
     }
 
     [TestMethod]
@@ -121,7 +121,7 @@ public sealed class StoreAssetSummaryHandlerTests
         CollectionAssert.AreEqual(
             new[] { AssetType.Notebook, AssetType.Printer, AssetType.PDT },
             summary.Rows.Select(row => row.AssetType).ToArray());
-        Assert.AreEqual(1, summary.Rows.Single(row => row.AssetType == AssetType.PDT).Discrepancy);
+        Assert.AreEqual(-1, summary.Rows.Single(row => row.AssetType == AssetType.PDT).Discrepancy);
         Assert.AreEqual(0, summary.Rows.Single(row => row.AssetType == AssetType.Printer).TargetCount);
         Assert.AreEqual(4, summary.Rows.Single(row => row.AssetType == AssetType.Notebook).TargetCount);
 

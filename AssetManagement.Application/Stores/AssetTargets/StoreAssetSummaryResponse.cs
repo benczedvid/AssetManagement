@@ -19,7 +19,7 @@ public sealed record StoreAssetSummaryResponse(
 /// <param name="InactiveCount">Assets in any other status, except Disposed.</param>
 /// <param name="TotalCount">ActiveCount + InactiveCount.</param>
 /// <param name="TargetCount">The target count, or null when no target is set.</param>
-/// <param name="Discrepancy">TargetCount - TotalCount, or null when no target is set.</param>
+/// <param name="Discrepancy">TotalCount - TargetCount, or null when no target is set.</param>
 public sealed record StoreAssetSummaryRowResponse(
     AssetType AssetType,
     int ActiveCount,

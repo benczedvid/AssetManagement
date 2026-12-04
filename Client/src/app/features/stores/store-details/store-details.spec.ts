@@ -17,8 +17,8 @@ describe('StoreDetails', () => {
   const summary: StoreAssetSummaryResponse = {
     storeId,
     rows: [
-      { assetType: 'PDT', activeCount: 38, inactiveCount: 4, totalCount: 42, targetCount: 45, discrepancy: 3 },
-      { assetType: 'Notebook', activeCount: 6, inactiveCount: 1, totalCount: 7, targetCount: 6, discrepancy: -1 },
+      { assetType: 'PDT', activeCount: 38, inactiveCount: 4, totalCount: 42, targetCount: 45, discrepancy: -3 },
+      { assetType: 'Notebook', activeCount: 6, inactiveCount: 1, totalCount: 7, targetCount: 6, discrepancy: 1 },
       { assetType: 'Monitor', activeCount: 9, inactiveCount: 2, totalCount: 11, targetCount: null, discrepancy: null },
     ],
   };
@@ -56,14 +56,14 @@ describe('StoreDetails', () => {
     expect(text).toContain('101 – Budaörs');
     expect(component.rows().map(row => row.assetType)).toEqual(['Notebook', 'Monitor', 'PDT']);
     expect(text).toContain('nincs meghatározva');
-    expect(text).toContain('+3');
-    expect(text).toContain('−1');
+    expect(text).toContain('-3');
+    expect(text).toContain('+1');
   });
 
   it('recalculates the discrepancy when the target changes', () => {
     component.updateTarget('PDT', '40');
     const pdt = component.rows().find(row => row.assetType === 'PDT')!;
-    expect(component.discrepancyOf(pdt)).toBe(-2);
+    expect(component.discrepancyOf(pdt)).toBe(2);
   });
 
   it('rejects negative and fractional targets', () => {
@@ -101,7 +101,7 @@ describe('StoreDetails', () => {
       storeId,
       rows: [
         ...summary.rows,
-        { assetType: 'Printer', activeCount: 0, inactiveCount: 0, totalCount: 0, targetCount: 3, discrepancy: 3 },
+        { assetType: 'Printer', activeCount: 0, inactiveCount: 0, totalCount: 0, targetCount: 3, discrepancy: -3 },
       ],
     });
 

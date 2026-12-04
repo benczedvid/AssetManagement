@@ -55,13 +55,13 @@ public sealed class StoreAssetDiscrepancyReportServiceTests
         CollectionAssert.AreEqual(new[] { "it@example.com" }, message.ToRecipients.ToArray());
         Assert.AreEqual("Eszközkezelő - Heti eltérés riport - 2026. 50. hét", message.Subject);
         StringAssert.Contains(message.HtmlBody, "101 - Buda&#246;rs");
-        StringAssert.Contains(message.HtmlBody, "+2");
+        StringAssert.Contains(message.HtmlBody, "-2");
         StringAssert.Contains(message.TextBody, "101 - Budaörs");
         Assert.IsFalse(message.TextBody.Contains("Notebook"), "A zero discrepancy must not be reported.");
         Assert.IsFalse(message.TextBody.Contains("Monitor"), "A type without a target must not be reported.");
         Assert.IsFalse(message.TextBody.Contains("102 -"), "A store without discrepancy must not be reported.");
         Assert.IsFalse(message.TextBody.Contains("999 -"), "An excluded store must not be reported.");
-        StringAssert.Contains(message.TextBody, "PDT | 3 | 1 | 4 | 6 | +2");
+        StringAssert.Contains(message.TextBody, "PDT | 3 | 1 | 4 | 6 | -2");
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public sealed class StoreAssetDiscrepancyReportServiceTests
 
         await CreateService().SendAsync(CancellationToken.None);
 
-        StringAssert.Contains(_emailSender.Messages.Single().TextBody, "Notebook | 7 | 0 | 7 | 6 | -1");
+        StringAssert.Contains(_emailSender.Messages.Single().TextBody, "Notebook | 7 | 0 | 7 | 6 | +1");
     }
 
     [TestMethod]

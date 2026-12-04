@@ -206,7 +206,7 @@ namespace AssetManagement.WebApi.Controllers
         /// <remarks>
         /// Active: assets in the In_Store or Used_In_Store status. Inactive: every
         /// other status except Disposed, which is not counted. Total = Active + Inactive.
-        /// Discrepancy = Target - Total, and is null when no target is set.
+        /// Discrepancy = Total - Target (negative: assets are missing), and is null when no target is set.
         ///
         /// An asset type is listed when the store has non-disposed assets of that
         /// type, or a target for it.

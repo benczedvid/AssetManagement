@@ -50,7 +50,7 @@ public static class StoreAssetSummaryCalculator
                     InactiveCount: inactive,
                     TotalCount: total,
                     TargetCount: target,
-                    Discrepancy: target - total);
+                    Discrepancy: total - target);
             })
             .ToArray();
     }
