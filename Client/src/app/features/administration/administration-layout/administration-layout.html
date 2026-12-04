@@ -6,7 +6,7 @@
         <div class="mb-4 hidden lg:block">
           <p class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Modul</p>
           <h2 class="mt-1 text-lg font-bold text-[#002B51]">Ügyintézés</h2>
-          <p class="mt-1 text-sm leading-5 text-slate-600">Szervizügyek és csomagküldési folyamatok.</p>
+          <p class="mt-1 text-sm leading-5 text-slate-600">Szervizügyek, csomagküldés és leltár.</p>
         </div>
 
         <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
@@ -73,6 +73,28 @@
             <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">inventory_2</span>
             <span>Csomagfeladás</span>
           </a>
+
+          <!-- Leltár -->
+
+          @if (canViewInventories()) {
+            <a routerLink="/administration/inventories"
+              routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+              #inventoriesLink="routerLinkActive"
+              [attr.aria-current]="inventoriesLink.isActive ? 'page' : null"
+              class="group flex min-h-11 shrink-0 items-center gap-3
+                     rounded-lg px-3.5 py-2.5
+                     text-sm font-semibold text-[#002B51]
+                     transition-colors
+                     hover:bg-blue-50
+                     focus-visible:outline-none
+                     focus-visible:ring-2
+                     focus-visible:ring-[#006AB2]
+                     focus-visible:ring-offset-2
+                     lg:w-full">
+              <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">fact_check</span>
+              <span>Leltár</span>
+            </a>
+          }
         </nav>
       </div>
     </aside>

@@ -99,7 +99,7 @@ export class InventoryList implements OnInit {
   }
 
   open(item: InventoryListItem): void {
-    void this.router.navigate(['/inventories', item.id]);
+    void this.router.navigate(['/administration/inventories', item.id]);
   }
 
   checkedCount(item: InventoryListItem): number {

@@ -222,7 +222,7 @@ export class InventoryStart implements OnInit {
       .subscribe({
         next: inventory => {
           this.snackBar.open(`A(z) ${inventory.code} leltár elindult.`, 'Bezárás', { duration: 4000 });
-          void this.router.navigate(['/inventories', inventory.id]);
+          void this.router.navigate(['/administration/inventories', inventory.id]);
         },
         error: error => {
           const message = getProblemMessage(error, 'A leltár nem indítható el.');
