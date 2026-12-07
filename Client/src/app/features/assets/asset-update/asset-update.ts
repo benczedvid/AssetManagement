@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -12,6 +12,8 @@ import { AssetApi } from '../data-access/asset-api';
 import { ASSET_STATUS_LABELS, ASSET_STATUSES, AssetStatus } from '../models/asset-status';
 import { ASSET_TYPE, ASSET_TYPE_LABELS, AssetType } from '../models/asset-type';
 import { UpdateAssetRequest } from '../models/update-asset-request';
+import { CatalogApi } from '../../catalog/data-access/catalog-api';
+import { CatalogCascade } from '../../catalog/asset-model-picker/catalog-cascade';
 
 @Component({
   selector: 'app-asset-update',
@@ -84,19 +86,10 @@ export class AssetUpdate implements OnInit {
           }
         ),
 
-      manufacturer: [
-        '',
-        [
-          Validators.maxLength(100),
-        ],
-      ],
+      // Picked from the catalog: the manufacturers of the chosen category, then their models.
+      manufacturerId: ['', [Validators.required]],
 
-      model: [
-        '',
-        [
-          Validators.maxLength(100),
-        ],
-      ],
+      assetModelId: ['', [Validators.required]],
 
       serialNumber: [
         '',
@@ -161,6 +154,16 @@ export class AssetUpdate implements OnInit {
       ]
     });
 
+  readonly catalog = new CatalogCascade(
+    inject(CatalogApi),
+    this.assetForm.controls.assetType,
+    this.assetForm.controls.manufacturerId,
+    this.assetForm.controls.assetModelId,
+    inject(DestroyRef));
+
+  /** The free-text names of an old asset that has no catalog model yet. */
+  readonly legacyCatalogText = signal<string | null>(null);
+
   ngOnInit(): void {
     if (!this.canManageAssets()) {
       void this.router.navigate(
@@ -210,8 +213,6 @@ export class AssetUpdate implements OnInit {
             assetName: asset.assetName ?? '',
             assetStatus: asset.assetStatus ?? 'Unknown',
             assetType: asset.assetType ?? 'Unknown',
-            manufacturer: asset.manufacturer ?? '',
-            model: asset.model ?? '',
             serialNumber: asset.serialNumber ?? '',
             macAddress: asset.macAddress ?? '',
             wifiMacAddress: asset.wifiMacAddress ?? '',
@@ -223,6 +224,19 @@ export class AssetUpdate implements OnInit {
             rfidTagId: asset.rfidTagId ?? '',
             warrantyEndDate: asset.warrantyEndDate ?? null
           });
+
+          if (asset.assetModelId && asset.manufacturerId) {
+            this.legacyCatalogText.set(null);
+            this.catalog.start({
+              manufacturerId: asset.manufacturerId,
+              manufacturerName: asset.manufacturer,
+              modelId: asset.assetModelId,
+              modelName: asset.model,
+            });
+          } else {
+            this.legacyCatalogText.set(`${asset.manufacturer} ${asset.model}`.trim() || null);
+            this.catalog.start(null);
+          }
         },
 
         error: error => {
@@ -254,11 +268,12 @@ export class AssetUpdate implements OnInit {
 
     if (
       this.assetForm.invalid ||
+      !this.assetForm.controls.assetModelId.value ||
       this.isSaving()
     ) {
       this.assetForm.markAllAsTouched();
 
-      if (this.assetForm.invalid) {
+      if (this.assetForm.invalid || !this.assetForm.controls.assetModelId.value) {
         this.notificationService.warning('Kérjük, korrigálja a validációs hibákat a mentés előtt.');
       }
 
@@ -278,8 +293,7 @@ export class AssetUpdate implements OnInit {
       assetName: formValue.assetName.trim(),
       assetStatus: formValue.assetStatus,
       assetType: formValue.assetType,
-      manufacturer: this.getOptionalValue(formValue.manufacturer),
-      model: this.getOptionalValue(formValue.model),
+      assetModelId: formValue.assetModelId,
       serialNumber: formValue.serialNumber.trim(),
       macAddress: this.getOptionalValue(formValue.macAddress),
       wifiMacAddress: this.getOptionalValue(formValue.wifiMacAddress),

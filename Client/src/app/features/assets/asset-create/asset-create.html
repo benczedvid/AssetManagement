@@ -25,10 +25,10 @@
           </label>
 
           <label class="block">
-            <span class="text-sm font-semibold text-slate-700">Eszköztípus</span>
+            <span class="text-sm font-semibold text-slate-700">Kategória</span>
             <select formControlName="assetType"
                     class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-[#006AB2] focus:ring-4 focus:ring-[#006AB2]/15">
-              <option [ngValue]=null>Válassz eszköztípust</option>
+              <option value="" disabled>Válassz kategóriát</option>
 
               @for (type of assetTypes; track type) {
               <option [value]="type">{{ typeLabels[type] }}</option>
@@ -48,15 +48,47 @@
 
           <label class="block">
             <span class="text-sm font-semibold text-slate-700">Gyártó</span>
-            <input type="text" formControlName="manufacturer"
-                   class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#006AB2] focus:ring-4 focus:ring-[#006AB2]/15" />
+            <select formControlName="manufacturerId"
+                    class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-[#006AB2] focus:ring-4 focus:ring-[#006AB2]/15 disabled:bg-slate-100 disabled:text-slate-400">
+              <option value="" disabled>{{ manufacturerPlaceholder() }}</option>
+              @for (manufacturer of catalog.manufacturers(); track manufacturer.id) {
+              <option [value]="manufacturer.id">{{ manufacturer.name }}</option>
+              }
+            </select>
+            @if (form.controls.assetType.value) {
+            <span class="mt-1 block text-xs text-slate-500">Csak a(z) {{ typeLabels[form.controls.assetType.value] }} kategóriában elérhető gyártók.</span>
+            }
+            @if (form.controls.manufacturerId.touched && form.controls.manufacturerId.invalid) {
+            <span class="mt-1 block text-xs text-red-700">Válassz gyártót.</span>
+            }
           </label>
 
           <label class="block">
-            <span class="text-sm font-semibold text-slate-700">Modell</span>
-            <input type="text" formControlName="model"
-                   class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-[#006AB2] focus:ring-4 focus:ring-[#006AB2]/15" />
+            <span class="text-sm font-semibold text-slate-700">Típus</span>
+            <select formControlName="assetModelId"
+                    class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-[#006AB2] focus:ring-4 focus:ring-[#006AB2]/15 disabled:bg-slate-100 disabled:text-slate-400">
+              <option value="" disabled>{{ modelPlaceholder() }}</option>
+              @for (model of catalog.models(); track model.id) {
+              <option [value]="model.id">{{ model.name }}</option>
+              }
+            </select>
+            @if (form.controls.assetModelId.touched && form.controls.assetModelId.invalid) {
+            <span class="mt-1 block text-xs text-red-700">Válassz típust.</span>
+            }
           </label>
+
+          @if (catalog.error()) {
+          <p role="alert" class="md:col-span-2 text-sm text-red-700">{{ catalog.error() }}</p>
+          }
+
+          @if (canManageCatalog() && form.controls.assetType.value) {
+          <div class="md:col-span-2 -mt-2">
+            <button type="button" (click)="openNewModelDialog()"
+                    class="text-sm font-semibold text-[#006AB2] hover:underline">
+              + Hiányzik a típus? Új típus felvétele
+            </button>
+          </div>
+          }
 
           <label class="block md:col-span-2">
             <span class="text-sm font-semibold text-slate-700">Sorozatszám</span>

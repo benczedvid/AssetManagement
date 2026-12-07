@@ -1,0 +1,201 @@
+<div class="settings-page">
+  <header class="page-header">
+    <div>
+      <p class="page-eyebrow">Beállítások</p>
+      <h1>Eszközkatalógus</h1>
+      <p>A gyártók és típusok listája, amelyből az eszköz felvételekor választani lehet.</p>
+    </div>
+  </header>
+
+  <mat-card appearance="outlined" class="settings-card">
+    @if (loading() && manufacturers().length === 0) {
+      <div class="state-panel"><mat-spinner diameter="36" /></div>
+    } @else if (loadFailed()) {
+      <div class="state-panel">
+        <mat-icon>cloud_off</mat-icon>
+        <p>Az eszközkatalógus nem tölthető be.</p>
+        <button mat-stroked-button type="button" (click)="load()">
+          <mat-icon>refresh</mat-icon>
+          Újrapróbálás
+        </button>
+      </div>
+    } @else {
+      <mat-tab-group #tabs mat-stretch-tabs="false" animationDuration="0ms">
+
+        <mat-tab [label]="'Gyártók (' + activeManufacturerCount() + ')'">
+          <div class="card-header">
+            <mat-checkbox [ngModel]="showArchived()" (ngModelChange)="showArchived.set($event)">
+              Archiváltak is
+            </mat-checkbox>
+
+            @if (canManage()) {
+              <button mat-flat-button type="button" (click)="openManufacturerDialog()">
+                <mat-icon>add</mat-icon>
+                Új gyártó
+              </button>
+            }
+          </div>
+
+          <mat-divider />
+
+          @if (visibleManufacturers().length === 0) {
+            <div class="state-panel">
+              <mat-icon>factory</mat-icon>
+              <p>Még nincs gyártó a katalógusban.</p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table mat-table [dataSource]="visibleManufacturers()" class="settings-table">
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Gyártó</th>
+                  <td mat-cell *matCellDef="let item" class="name-cell">{{ item.name }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="modelCount">
+                  <th mat-header-cell *matHeaderCellDef>Típusok</th>
+                  <td mat-cell *matCellDef="let item">
+                    <button mat-button type="button" class="link-button" (click)="showModelsOf(item, tabs)">
+                      {{ item.modelCount }} típus
+                    </button>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="assetCount">
+                  <th mat-header-cell *matHeaderCellDef>Eszközök</th>
+                  <td mat-cell *matCellDef="let item">{{ item.assetCount }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Állapot</th>
+                  <td mat-cell *matCellDef="let item">
+                    <span class="status-pill" [class.archived]="!item.isActive">{{ item.isActive ? 'Aktív' : 'Archivált' }}</span>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Műveletek</span></th>
+                  <td mat-cell *matCellDef="let item" class="actions-cell">
+                    @if (canManage()) {
+                      <button mat-button type="button" (click)="openManufacturerDialog(item)">Átnevezés</button>
+                      <button mat-button type="button" [disabled]="busyId() === item.id"
+                              (click)="setManufacturerActive(item, !item.isActive)">
+                        {{ item.isActive ? 'Archiválás' : 'Visszaállítás' }}
+                      </button>
+                    }
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="manufacturerColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: manufacturerColumns" [class.archived-row]="!row.isActive"></tr>
+              </table>
+            </div>
+          }
+        </mat-tab>
+
+        <mat-tab [label]="'Típusok (' + activeModelCount() + ')'">
+          <div class="card-header filters">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+              <mat-label>Gyártó</mat-label>
+              <mat-select [ngModel]="manufacturerFilter()" (ngModelChange)="manufacturerFilter.set($event)">
+                <mat-option [value]="null">Összes</mat-option>
+                @for (manufacturer of manufacturers(); track manufacturer.id) {
+                  <mat-option [value]="manufacturer.id">{{ manufacturer.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+              <mat-label>Kategória</mat-label>
+              <mat-select [ngModel]="assetTypeFilter()" (ngModelChange)="assetTypeFilter.set($event)">
+                <mat-option [value]="null">Összes</mat-option>
+                @for (type of assetTypes; track type) {
+                  <mat-option [value]="type">{{ typeLabels[type] }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+              <mat-label>Keresés típusnévre</mat-label>
+              <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+              <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+
+            <mat-checkbox [ngModel]="showArchived()" (ngModelChange)="showArchived.set($event)">
+              Archiváltak is
+            </mat-checkbox>
+
+            <span class="spacer"></span>
+
+            @if (canManage()) {
+              <button mat-flat-button type="button" (click)="openModelDialog()">
+                <mat-icon>add</mat-icon>
+                Új típus
+              </button>
+            }
+          </div>
+
+          <mat-divider />
+
+          @if (visibleModels().length === 0) {
+            <div class="state-panel">
+              <mat-icon>devices</mat-icon>
+              <p>Nincs a szűrésnek megfelelő típus.</p>
+            </div>
+          } @else {
+            <div class="table-container">
+              <table mat-table [dataSource]="visibleModels()" class="settings-table">
+                <ng-container matColumnDef="manufacturer">
+                  <th mat-header-cell *matHeaderCellDef>Gyártó</th>
+                  <td mat-cell *matCellDef="let item">{{ item.manufacturerName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="assetType">
+                  <th mat-header-cell *matHeaderCellDef>Kategória</th>
+                  <td mat-cell *matCellDef="let item">{{ typeLabel(item) }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Típus</th>
+                  <td mat-cell *matCellDef="let item" class="name-cell">{{ item.name }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="assetCount">
+                  <th mat-header-cell *matHeaderCellDef>Eszközök</th>
+                  <td mat-cell *matCellDef="let item">{{ item.assetCount }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Állapot</th>
+                  <td mat-cell *matCellDef="let item">
+                    @if (!item.manufacturerIsActive) {
+                      <span class="status-pill archived">Gyártó archivált</span>
+                    } @else {
+                      <span class="status-pill" [class.archived]="!item.isActive">{{ item.isActive ? 'Aktív' : 'Archivált' }}</span>
+                    }
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Műveletek</span></th>
+                  <td mat-cell *matCellDef="let item" class="actions-cell">
+                    @if (canManage()) {
+                      <button mat-button type="button" (click)="openModelDialog(item)">Szerkesztés</button>
+                      <button mat-button type="button" [disabled]="busyId() === item.id"
+                              (click)="setModelActive(item, !item.isActive)">
+                        {{ item.isActive ? 'Archiválás' : 'Visszaállítás' }}
+                      </button>
+                    }
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="modelColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: modelColumns"
+                    [class.archived-row]="!row.isActive || !row.manufacturerIsActive"></tr>
+              </table>
+            </div>
+          }
+        </mat-tab>
+      </mat-tab-group>
+    }
+  </mat-card>
+</div>

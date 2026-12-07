@@ -21,7 +21,8 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.inventoriesManage,
       APPLICATION_PERMISSIONS.inventoriesReadAll,
       APPLICATION_PERMISSIONS.settingsRead,
-      APPLICATION_PERMISSIONS.settingsManage
+      APPLICATION_PERMISSIONS.settingsManage,
+      APPLICATION_PERMISSIONS.assetCatalogManage
     ],
 
     CentralUser: [

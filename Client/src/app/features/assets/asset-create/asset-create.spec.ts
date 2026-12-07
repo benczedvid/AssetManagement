@@ -7,6 +7,9 @@ import { ApplicationUsersApi } from '../../users/data-access/application-users-a
 import { ApplicationUserListItem } from '../../users/models/application-user-list-item';
 import { StoreApiService } from '../../stores/data-access/store-api';
 import { VendorApiService } from '../../vendors/data-access/vendor-api';
+import { CurrentUserApi } from '../../auth/current-user-api';
+import { CatalogApi } from '../../catalog/data-access/catalog-api';
+import { CatalogManufacturer, CatalogModel } from '../../catalog/data-access/catalog-models';
 import { AssetApi } from '../data-access/asset-api';
 import { AssetCreate } from './asset-create';
 
@@ -25,6 +28,18 @@ function user(overrides: Partial<ApplicationUserListItem>): ApplicationUserListI
     ...overrides,
   };
 }
+
+const manufacturer: CatalogManufacturer = { id: 'm1', name: 'Zebra', isActive: true, modelCount: 1, assetCount: 0 };
+const model: CatalogModel = {
+  id: 't1',
+  manufacturerId: 'm1',
+  manufacturerName: 'Zebra',
+  manufacturerIsActive: true,
+  assetType: 'PDT',
+  name: 'TC52',
+  isActive: true,
+  assetCount: 0,
+};
 
 describe('AssetCreate', () => {
   let component: AssetCreate;
@@ -50,6 +65,8 @@ describe('AssetCreate', () => {
         { provide: StoreApiService, useValue: { getAll: () => of([{ id: storeId, storeNumber: '1', name: 'Központ' }]) } },
         { provide: VendorApiService, useValue: { getAll: () => of([]) } },
         { provide: ApplicationUsersApi, useValue: { getAssignable: () => of(users) } },
+        { provide: CurrentUserApi, useValue: { currentUser: () => null, hasPermission: () => false } },
+        { provide: CatalogApi, useValue: { getManufacturers: () => of([manufacturer]), getModels: () => of([model]) } },
       ],
     })
     .compileComponents();
@@ -63,8 +80,6 @@ describe('AssetCreate', () => {
     component.form.patchValue({
       assetName: 'PDT 1',
       assetType: 'PDT',
-      manufacturer: 'Zebra',
-      model: 'TC52',
       serialNumber: 'SN-1',
       assignedStoreId: storeId,
     });
@@ -76,6 +91,17 @@ describe('AssetCreate', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('offers the single manufacturer and model of the category and sends the model id', () => {
+    fillRequiredFields();
+
+    expect(component.form.controls.manufacturerId.value).toBe('m1');
+    expect(component.form.controls.assetModelId.value).toBe('t1');
+
+    component.save();
+
+    expect(assetApi.create).toHaveBeenCalledWith(jasmine.objectContaining({ assetModelId: 't1' }));
   });
 
   it('lists every user sorted by name, inactive ones too', () => {

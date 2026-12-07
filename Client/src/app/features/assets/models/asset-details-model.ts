@@ -11,6 +11,10 @@ export interface AssetDetailsModel {
   readonly assetStatus: AssetStatus;
   readonly manufacturer: string;
   readonly model: string;
+  /** The catalog model; null for an old asset that could not be matched to the catalog. */
+  readonly assetModelId?: string | null;
+  /** The catalog manufacturer; null for an old asset that could not be matched to the catalog. */
+  readonly manufacturerId?: string | null;
   readonly serialNumber: string;
   readonly macAddress: string | null;
   readonly wifiMacAddress: string | null;

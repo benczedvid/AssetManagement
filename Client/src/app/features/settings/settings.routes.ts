@@ -47,6 +47,12 @@ export const settingsRoutes: Routes = [
         loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
       },
       {
+        path: 'asset-catalog',
+        canActivate: [permissionGuard],
+        data: viewSettings,
+        loadComponent: () => import('./asset-catalog/asset-catalog').then(component => component.AssetCatalog),
+      },
+      {
         path: 'changes',
         canActivate: [permissionGuard],
         data: viewSettings,
