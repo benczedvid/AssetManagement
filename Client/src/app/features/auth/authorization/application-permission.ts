@@ -26,7 +26,10 @@ export const APPLICATION_PERMISSIONS = {
   inventoriesManage: 'Inventories.Manage',
   inventoriesReadAll: 'Inventories.Read.All',
   inventoriesReadOwnStore: 'Inventories.Read.OwnStore',
-  inventoriesCountOwnStore: 'Inventories.Count.OwnStore'
+  inventoriesCountOwnStore: 'Inventories.Count.OwnStore',
+
+  settingsRead: 'Settings.Read',
+  settingsManage: 'Settings.Manage'
 } as const;
 
 export type ApplicationPermission =

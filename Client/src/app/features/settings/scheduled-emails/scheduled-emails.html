@@ -1,0 +1,83 @@
+<div class="mx-auto w-full max-w-[1600px] p-6">
+
+  <header class="mb-6">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#006AB2]">Beállítások</p>
+    <h1 class="text-2xl font-bold tracking-tight text-[#002B51] sm:text-3xl">Ütemezett e-mailek</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+      Az automatikusan kiküldött riportok és emlékeztetők. A módosítás mentés után azonnal érvényes, újraindítás nélkül.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="flex justify-center p-10"><mat-spinner diameter="40" /></div>
+  } @else if (loadFailed()) {
+    <div class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+      Az ütemezések nem tölthetők be.
+      <button mat-button type="button" (click)="load()">Újra</button>
+    </div>
+  } @else {
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="text-base font-bold text-[#002B51]">Ütemezések</h2>
+        <p class="mt-1 text-sm text-slate-500">{{ scheduledEmails().length }} ütemezés</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[900px] border-collapse text-sm">
+          <thead>
+            <tr class="bg-[#002B51] text-left text-xs font-bold uppercase tracking-wider text-white">
+              <th class="px-5 py-3">Riport</th>
+              <th class="px-5 py-3">Állapot</th>
+              <th class="px-5 py-3">Ütemezés</th>
+              <th class="px-5 py-3">Következő futás</th>
+              <th class="px-5 py-3">Utoljára módosította</th>
+              <th class="px-5 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (section of scheduledEmails(); track section.name) {
+              <tr class="border-b border-slate-100 align-middle">
+                <td class="px-5 py-4">
+                  <a class="font-semibold text-[#002B51] hover:underline" [routerLink]="['/settings/sections', section.name]">{{ section.title }}</a>
+                  <div class="mt-0.5 text-xs text-slate-500">{{ section.description }}</div>
+                </td>
+                <td class="px-5 py-4">
+                  @if (section.enabled) {
+                    <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-800">Aktív</span>
+                  } @else {
+                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Kikapcsolva</span>
+                  }
+                  @if (section.testMode) {
+                    <span class="ml-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-800">Teszt mód</span>
+                  }
+                </td>
+                <td class="px-5 py-4">{{ section.scheduleDescription }}</td>
+                <td class="px-5 py-4">
+                  {{ section.nextRunAtUtc ? (section.nextRunAtUtc | date: 'yyyy.MM.dd. HH:mm') : '—' }}
+                </td>
+                <td class="px-5 py-4">
+                  @if (section.lastModifiedBy) {
+                    {{ section.lastModifiedBy }}
+                    <div class="text-xs text-slate-500">{{ section.lastModifiedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</div>
+                  } @else {
+                    <span class="text-slate-500">kezdeti érték</span>
+                  }
+                </td>
+                <td class="whitespace-nowrap px-5 py-4 text-right">
+                  @if (canManage()) {
+                    <button mat-button type="button" [disabled]="runningSection() !== null" (click)="runNow(section)">
+                      Futtatás most
+                    </button>
+                  }
+                  <a mat-stroked-button [routerLink]="['/settings/sections', section.name]">
+                    {{ canManage() ? 'Szerkesztés' : 'Megtekintés' }}
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

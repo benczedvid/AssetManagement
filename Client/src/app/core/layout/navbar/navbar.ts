@@ -67,6 +67,7 @@ export class NavbarComponent {
     return currentUser?.isActive === true &&
       this.currentUserApi.hasAnyPermission([
         APPLICATION_PERMISSIONS.serviceCasesManageAll,
+        APPLICATION_PERMISSIONS.settingsRead,
       ]);
   });
 

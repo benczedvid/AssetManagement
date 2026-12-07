@@ -57,6 +57,82 @@
 
           </a>
 
+          @if (canViewApplicationSettings()) {
+          <!-- Scheduled e-mails -->
+          <a routerLink="/settings/scheduled-emails"
+            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+            #scheduledEmailsLink="routerLinkActive"
+            [attr.aria-current]="scheduledEmailsLink.isActive ? 'page' : null"
+            class="group flex min-h-11 shrink-0 items-center gap-3
+                   rounded-lg px-3.5 py-2.5
+                   text-sm font-semibold text-[#002B51]
+                   transition-colors
+                   hover:bg-blue-50
+                   focus-visible:outline-none
+                   focus-visible:ring-2
+                   focus-visible:ring-[#006AB2]
+                   focus-visible:ring-offset-2
+                   lg:w-full">
+
+            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
+              schedule_send
+            </span>
+
+            <span>Ütemezett e-mailek</span>
+
+          </a>
+
+          <!-- User synchronization -->
+          <a routerLink="/settings/user-synchronization"
+            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+            #userSyncLink="routerLinkActive"
+            [attr.aria-current]="userSyncLink.isActive ? 'page' : null"
+            class="group flex min-h-11 shrink-0 items-center gap-3
+                   rounded-lg px-3.5 py-2.5
+                   text-sm font-semibold text-[#002B51]
+                   transition-colors
+                   hover:bg-blue-50
+                   focus-visible:outline-none
+                   focus-visible:ring-2
+                   focus-visible:ring-[#006AB2]
+                   focus-visible:ring-offset-2
+                   lg:w-full">
+
+            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
+              sync
+            </span>
+
+            <span>Felhasználó-szinkron</span>
+
+          </a>
+
+          <!-- Change log -->
+          <a routerLink="/settings/changes"
+            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+            #changeLogLink="routerLinkActive"
+            [attr.aria-current]="changeLogLink.isActive ? 'page' : null"
+            class="group flex min-h-11 shrink-0 items-center gap-3
+                   rounded-lg px-3.5 py-2.5
+                   text-sm font-semibold text-[#002B51]
+                   transition-colors
+                   hover:bg-blue-50
+                   focus-visible:outline-none
+                   focus-visible:ring-2
+                   focus-visible:ring-[#006AB2]
+                   focus-visible:ring-offset-2
+                   lg:w-full">
+
+            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
+              history
+            </span>
+
+            <span>Változásnapló</span>
+
+          </a>
+
+          }
+
+          @if (canViewServiceDesk()) {
           <!-- ServiceDesk Plus -->
           <a routerLink="/settings/service-desk"
             routerLinkActive="bg-[#006AB2] text-white shadow-sm"
@@ -80,6 +156,7 @@
             <span>ServiceDesk Plus</span>
 
           </a>
+          }
 
         </nav>
 

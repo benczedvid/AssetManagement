@@ -1,0 +1,75 @@
+<div class="mx-auto w-full max-w-[1600px] p-6">
+
+  <header class="mb-6">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#006AB2]">Beállítások</p>
+    <h1 class="text-2xl font-bold tracking-tight text-[#002B51] sm:text-3xl">Változásnapló</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+      A beállítások minden módosítása, régi és új értékkel. A bejegyzések nem törölhetők és nem szerkeszthetők.
+    </p>
+  </header>
+
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+      <div>
+        <h2 class="text-base font-bold text-[#002B51]">Módosítások</h2>
+        <p class="mt-1 text-sm text-slate-500">{{ totalCount() }} bejegyzés</p>
+      </div>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-72">
+        <mat-label>Beállítás</mat-label>
+        <mat-select [ngModel]="sectionFilter()" (ngModelChange)="setSection($event)">
+          <mat-option [value]="null">Összes</mat-option>
+          @for (section of sections(); track section.name) {
+            <mat-option [value]="section.name">{{ section.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (loading()) {
+      <div class="flex justify-center p-10"><mat-spinner diameter="40" /></div>
+    } @else if (loadFailed()) {
+      <div class="p-5 text-sm text-red-800">
+        A változásnapló nem tölthető be.
+        <button mat-button type="button" (click)="load()">Újra</button>
+      </div>
+    } @else if (isEmpty()) {
+      <div class="p-8 text-center text-sm text-slate-500">Még nincs módosítás.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[900px] border-collapse text-sm">
+          <thead>
+            <tr class="bg-[#002B51] text-left text-xs font-bold uppercase tracking-wider text-white">
+              <th class="px-5 py-3">Időpont</th>
+              <th class="px-5 py-3">Felhasználó</th>
+              <th class="px-5 py-3">Beállítás</th>
+              <th class="px-5 py-3">Régi érték</th>
+              <th class="px-5 py-3">Új érték</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (change of changes(); track change.id) {
+              <tr class="border-b border-slate-100 align-top">
+                <td class="whitespace-nowrap px-5 py-3">{{ change.changedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</td>
+                <td class="px-5 py-3">{{ change.changedBy }}</td>
+                <td class="px-5 py-3">
+                  <div class="font-semibold text-[#002B51]">{{ change.fieldLabel }}</div>
+                  <div class="text-xs text-slate-500">{{ change.sectionTitle }}</div>
+                </td>
+                <td class="px-5 py-3"><span class="rounded bg-red-50 px-1.5 py-0.5 text-red-800 line-through decoration-red-300">{{ change.oldValue }}</span></td>
+                <td class="px-5 py-3"><span class="rounded bg-green-50 px-1.5 py-0.5 text-green-800">{{ change.newValue }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageIndex]="page() - 1"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[25, 50, 100]"
+        (page)="onPage($event)" />
+    }
+  </section>
+</div>

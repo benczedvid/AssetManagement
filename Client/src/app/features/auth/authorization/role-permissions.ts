@@ -19,7 +19,9 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.packagesManageAll,
       APPLICATION_PERMISSIONS.packagesReadAll,
       APPLICATION_PERMISSIONS.inventoriesManage,
-      APPLICATION_PERMISSIONS.inventoriesReadAll
+      APPLICATION_PERMISSIONS.inventoriesReadAll,
+      APPLICATION_PERMISSIONS.settingsRead,
+      APPLICATION_PERMISSIONS.settingsManage
     ],
 
     CentralUser: [
@@ -60,7 +62,8 @@ const ROLE_PERMISSIONS:
       APPLICATION_PERMISSIONS.packagesManageAll,
       APPLICATION_PERMISSIONS.packagesReadAll,
       APPLICATION_PERMISSIONS.inventoriesManage,
-      APPLICATION_PERMISSIONS.inventoriesReadAll
+      APPLICATION_PERMISSIONS.inventoriesReadAll,
+      APPLICATION_PERMISSIONS.settingsRead
     ]
   };
 
