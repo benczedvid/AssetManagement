@@ -55,6 +55,16 @@ public static class ApplicationPermissions
     /// </summary>
     public const string InventoriesCountOwnStore = "Inventories.Count.OwnStore";
 
+    /// <summary>
+    /// Allows viewing the runtime-editable application settings and their change log.
+    /// </summary>
+    public const string SettingsRead = "Settings.Read";
+
+    /// <summary>
+    /// Allows changing the runtime-editable application settings and running scheduled jobs manually.
+    /// </summary>
+    public const string SettingsManage = "Settings.Manage";
+
     public static readonly IReadOnlySet<string> All =  new HashSet<string>(StringComparer.Ordinal)
         {
             DashboardReadAll,
@@ -75,6 +85,8 @@ public static class ApplicationPermissions
             InventoriesManage,
             InventoriesReadAll,
             InventoriesReadOwnStore,
-            InventoriesCountOwnStore
+            InventoriesCountOwnStore,
+            SettingsRead,
+            SettingsManage
         };
 }

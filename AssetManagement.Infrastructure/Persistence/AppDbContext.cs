@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using AssetManagement.Domain.Entities.Settings;
+using Microsoft.EntityFrameworkCore;
 using AssetManagement.Domain.Entities.Employees;
 using AssetManagement.Domain.Entities.Users;
 using AssetManagement.Domain.Entities.Stores;
@@ -43,6 +44,8 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<Inventory> Inventories => Set<Inventory>();
         public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
         public DbSet<EntraUserSyncState> EntraUserSyncStates => Set<EntraUserSyncState>();
+        public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
+        public DbSet<ApplicationSettingChange> ApplicationSettingChanges => Set<ApplicationSettingChange>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

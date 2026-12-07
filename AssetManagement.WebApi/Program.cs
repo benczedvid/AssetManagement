@@ -12,6 +12,7 @@ using Microsoft.Identity.Web;
 using System.Text.Json.Serialization;
 using AssetManagement.WebApi.BackgroundJobs;
 using Quartz;
+using AssetManagement.Application.Common.Interfaces.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -114,53 +115,19 @@ builder.Services
     });
 
 builder.Services.AddOpenApi();
-var startOfDayReportOptions = builder.Configuration.GetSection(StartOfDayAssetReportOptions.SectionName).Get<StartOfDayAssetReportOptions>();
-var endOfDayReportOptions = builder.Configuration.GetSection(EndOfDayAssetReportOptions.SectionName).Get<EndOfDayAssetReportOptions>();
-var overdueAssetReportOptions = builder.Configuration.GetSection(OverdueAssetReportOptions.SectionName).Get<OverdueAssetReportOptions>();
-var isStartOfDayReportEnabled = startOfDayReportOptions?.Enabled == true;
-var isEndOfDayReportEnabled = endOfDayReportOptions?.Enabled == true;
-var isOverdueAssetReportEnabled = overdueAssetReportOptions?.Enabled == true;
-var storeAssetDiscrepancyReportOptions = builder.Configuration.GetSection(StoreAssetDiscrepancyReportOptions.SectionName).Get<StoreAssetDiscrepancyReportOptions>();
-var isStoreAssetDiscrepancyReportEnabled = storeAssetDiscrepancyReportOptions?.Enabled == true;
-var inventoryOptions = builder.Configuration.GetSection(InventoryOptions.SectionName).Get<InventoryOptions>();
-var isInventoryReminderEnabled = inventoryOptions?.NotificationsEnabled == true;
 
-if (isStartOfDayReportEnabled || isEndOfDayReportEnabled || isOverdueAssetReportEnabled || isStoreAssetDiscrepancyReportEnabled || isInventoryReminderEnabled)
-{
-    builder.Services.AddQuartz(quartz =>
-        {
-            if (isStartOfDayReportEnabled)
-            {
-                AddReportJob<StartOfDayAssetReportJob>(quartz, "start-of-day-asset-report", startOfDayReportOptions!.CronExpression, startOfDayReportOptions.TimeZoneId);
-            }
-
-            if (isEndOfDayReportEnabled)
-            {
-                AddReportJob<EndOfDayAssetReportJob>(quartz, "end-of-day-asset-report", endOfDayReportOptions!.CronExpression, endOfDayReportOptions.TimeZoneId);
-            }
-
-            if (isOverdueAssetReportEnabled)
-            {
-                AddReportJob<OverdueAssetReportJob>(quartz, "overdue-asset-report", overdueAssetReportOptions!.CronExpression, overdueAssetReportOptions.TimeZoneId);
-            }
-
-            if (isStoreAssetDiscrepancyReportEnabled)
-            {
-                AddReportJob<StoreAssetDiscrepancyReportJob>(quartz, "store-asset-discrepancy-report", storeAssetDiscrepancyReportOptions!.CronExpression, storeAssetDiscrepancyReportOptions.TimeZoneId);
-            }
-
-            if (isInventoryReminderEnabled)
-            {
-                AddReportJob<InventoryReminderJob>(quartz, "inventory-reminder", inventoryOptions!.ReminderCronExpression, inventoryOptions.TimeZoneId);
-            }
-        });
-
-    builder.Services.AddQuartzHostedService(
-        options =>
-        {
-            options.WaitForJobsToComplete = true;
-        });
-}
+// Every job is registered, enabled or not. The triggers are created from the current
+// settings (stored in the database and editable in the app) and are rebuilt on every change.
+builder.Services.AddQuartz(quartz => quartz.AddScheduledJobs());
+builder.Services.AddSingleton<QuartzScheduledJobService>();
+builder.Services.AddSingleton<IScheduledJobService>(serviceProvider => serviceProvider.GetRequiredService<QuartzScheduledJobService>());
+builder.Services.AddSingleton<IScheduleSynchronizer>(serviceProvider => serviceProvider.GetRequiredService<QuartzScheduledJobService>());
+builder.Services.AddHostedService<ScheduledJobSynchronizationService>();
+builder.Services.AddQuartzHostedService(
+    options =>
+    {
+        options.WaitForJobsToComplete = true;
+    });
 
 var app = builder.Build();
 
@@ -198,21 +165,6 @@ static void AddDailyAssetReportOptions<TOptions>(IServiceCollection services, IC
         .Validate(options => !options.Enabled || !options.TestMode || options.TestRecipientAddressesTemplate is { Length: > 0 },
             $"{sectionName}:TestRecipientAddressesTemplate must contain at least one address when test mode is enabled.")
         .ValidateOnStart();
-}
-
-static void AddReportJob<TJob>(IQuartzBuilder quartz, string name, string cronExpression, string timeZoneId)
-    where TJob : IJob
-{
-    var jobKey = new JobKey($"{name}-job");
-
-    quartz.AddJob<TJob>(options => options.WithIdentity(jobKey));
-    quartz.AddTrigger(trigger => trigger
-        .ForJob(jobKey)
-        .WithIdentity($"{name}-trigger")
-        .WithCronSchedule(cronExpression,
-            schedule => schedule
-                .InTimeZone(TimeZoneInfo.FindSystemTimeZoneById(timeZoneId))
-                .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed)));
 }
 
 public partial class Program;

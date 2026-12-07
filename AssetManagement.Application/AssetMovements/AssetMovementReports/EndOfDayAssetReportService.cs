@@ -12,7 +12,7 @@ public sealed class EndOfDayAssetReportService
     public EndOfDayAssetReportService(
         IUnreturnedEmployeeAssetReportRepository reportRepository,
         IEmailSender emailSender,
-        IOptions<EndOfDayAssetReportOptions> options,
+        IOptionsMonitor<EndOfDayAssetReportOptions> options,
         TimeProvider timeProvider,
         ILogger<EndOfDayAssetReportService> logger,
         IStoreRepository storeRepository)

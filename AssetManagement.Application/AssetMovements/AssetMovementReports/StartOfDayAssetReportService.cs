@@ -12,7 +12,7 @@ public sealed class StartOfDayAssetReportService
     public StartOfDayAssetReportService(
         IUnreturnedEmployeeAssetReportRepository reportRepository,
         IEmailSender emailSender,
-        IOptions<StartOfDayAssetReportOptions> options,
+        IOptionsMonitor<StartOfDayAssetReportOptions> options,
         TimeProvider timeProvider,
         ILogger<StartOfDayAssetReportService> logger,
         IStoreRepository storeRepository)

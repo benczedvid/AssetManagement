@@ -21,7 +21,7 @@ public sealed class OverdueAssetReportService : IOverdueAssetReportService
     public OverdueAssetReportService(
         IUnreturnedEmployeeAssetReportRepository reportRepository,
         IEmailSender emailSender,
-        IOptions<OverdueAssetReportOptions> options,
+        IOptionsMonitor<OverdueAssetReportOptions> options,
         TimeProvider timeProvider,
         ILogger<OverdueAssetReportService> logger)
     {
@@ -33,7 +33,7 @@ public sealed class OverdueAssetReportService : IOverdueAssetReportService
 
         _reportRepository = reportRepository;
         _emailSender = emailSender;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _timeProvider = timeProvider;
         _logger = logger;
     }

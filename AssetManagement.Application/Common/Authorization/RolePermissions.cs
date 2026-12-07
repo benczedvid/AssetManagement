@@ -19,7 +19,9 @@ public static class RolePermissions
                         ApplicationPermissions.PackagesReadAll,
                         ApplicationPermissions.PackagesManageAll,
                         ApplicationPermissions.InventoriesManage,
-                        ApplicationPermissions.InventoriesReadAll
+                        ApplicationPermissions.InventoriesReadAll,
+                        ApplicationPermissions.SettingsRead,
+                        ApplicationPermissions.SettingsManage
                     },
 
                 [ApplicationRoleNames.HotlineAgent] =
@@ -32,7 +34,8 @@ public static class RolePermissions
                         ApplicationPermissions.PackagesReadAll,
                         ApplicationPermissions.PackagesManageAll,
                         ApplicationPermissions.InventoriesManage,
-                        ApplicationPermissions.InventoriesReadAll
+                        ApplicationPermissions.InventoriesReadAll,
+                        ApplicationPermissions.SettingsRead
                     },
 
                 [ApplicationRoleNames.CentralUser] =

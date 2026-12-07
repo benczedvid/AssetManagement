@@ -31,7 +31,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
         IStoreRepository storeRepository,
         IStoreAssetTargetRepository targetRepository,
         IEmailSender emailSender,
-        IOptions<StoreAssetDiscrepancyReportOptions> options,
+        IOptionsMonitor<StoreAssetDiscrepancyReportOptions> options,
         TimeProvider timeProvider,
         ILogger<StoreAssetDiscrepancyReportService> logger)
     {
@@ -45,7 +45,7 @@ public sealed class StoreAssetDiscrepancyReportService : IStoreAssetDiscrepancyR
         _storeRepository = storeRepository;
         _targetRepository = targetRepository;
         _emailSender = emailSender;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _timeProvider = timeProvider;
         _logger = logger;
     }

@@ -48,7 +48,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
     public InventoryNotificationService(
         IEmailSender emailSender,
         IInventoryRepository inventoryRepository,
-        IOptions<InventoryOptions> options,
+        IOptionsMonitor<InventoryOptions> options,
         TimeProvider timeProvider,
         ILogger<InventoryNotificationService> logger)
     {
@@ -60,7 +60,7 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
 
         _emailSender = emailSender;
         _inventoryRepository = inventoryRepository;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _timeProvider = timeProvider;
         _logger = logger;
     }

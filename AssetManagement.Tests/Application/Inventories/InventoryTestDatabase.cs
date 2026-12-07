@@ -47,7 +47,7 @@ internal sealed class InventoryTestDatabase : IAsyncDisposable
     public FixedTimeProvider TimeProvider { get; }
     public FakeCurrentApplicationUserResolver CurrentUser { get; } = new();
     public RecordingNotificationService Notifications { get; } = new();
-    public IOptions<InventoryOptions> Options { get; } = Microsoft.Extensions.Options.Options.Create(new InventoryOptions());
+    public IOptionsMonitor<InventoryOptions> Options { get; } = new TestOptionsMonitor<InventoryOptions>(new InventoryOptions());
 
     public static async Task<InventoryTestDatabase> CreateAsync()
     {

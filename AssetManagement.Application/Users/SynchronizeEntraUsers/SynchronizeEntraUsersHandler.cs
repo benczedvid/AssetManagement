@@ -46,7 +46,7 @@ public sealed class SynchronizeEntraUsersHandler
         IEmployeeRepository employeeRepository,
         IStoreRepository storeRepository,
         TimeProvider timeProvider,
-        IOptions<SynchronizeEntraUsersOptions> options,
+        IOptionsMonitor<SynchronizeEntraUsersOptions> options,
         ILogger<SynchronizeEntraUsersHandler> logger)
     {
         ArgumentNullException.ThrowIfNull(directory);
@@ -68,7 +68,7 @@ public sealed class SynchronizeEntraUsersHandler
         _employeeRepository = employeeRepository;
         _storeRepository = storeRepository;
         _timeProvider = timeProvider;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _logger = logger;
     }
 
