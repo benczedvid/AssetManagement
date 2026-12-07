@@ -27,12 +27,6 @@
         <p class="page-eyebrow">{{ section.kind === 'ScheduledEmail' ? 'Ütemezett e-mailek' : 'Beállítások' }}</p>
         <h1>{{ section.title }}</h1>
         <p>{{ section.description }}</p>
-        @if (!canManage()) {
-          <p class="read-only-hint">
-            <mat-icon>visibility</mat-icon>
-            Csak megtekintés: módosítani az alkalmazásadminisztrátor tud.
-          </p>
-        }
       </div>
 
       <div class="next-run">
@@ -193,7 +187,7 @@
             @if (section.canRunNow) {
               <button mat-button type="button"
                 [disabled]="isDirty() || running()"
-                [matTooltip]="isDirty() ? 'Előbb mentsd a módosításokat' : 'A riport kiküldése most, a mentett beállításokkal'"
+                [matTooltip]="isDirty() ? 'Előbb mentsd a módosításokat' : 'A riport kiküldése a mentett beállításokkal'"
                 (click)="runNow()">
                 <mat-icon>send</mat-icon>
                 Futtatás most
