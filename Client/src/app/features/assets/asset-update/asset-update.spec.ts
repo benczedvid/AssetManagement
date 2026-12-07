@@ -6,6 +6,7 @@ import { NotificationService } from '../../../core/notifications/notification-se
 import { CurrentUserApi } from '../../auth/current-user-api';
 import { StoreApiService } from '../../stores/data-access/store-api';
 import { VendorApiService } from '../../vendors/data-access/vendor-api';
+import { CatalogApi } from '../../catalog/data-access/catalog-api';
 import { AssetApi } from '../data-access/asset-api';
 import { AssetDetailsModel } from '../models/asset-details-model';
 import { AssetUpdate } from './asset-update';
@@ -23,6 +24,8 @@ describe('AssetUpdate', () => {
     assetStatus: 'In_HQ',
     manufacturer: 'Lenovo',
     model: 'E14',
+    manufacturerId: 'm1',
+    assetModelId: 't1',
     serialNumber: 'PF4KVG84',
     macAddress: null,
     wifiMacAddress: null,
@@ -56,6 +59,16 @@ describe('AssetUpdate', () => {
         { provide: AssetApi, useValue: assetApi },
         { provide: StoreApiService, useValue: { getAll: () => of([]) } },
         { provide: VendorApiService, useValue: { getAll: () => of([]) } },
+        {
+          provide: CatalogApi,
+          useValue: {
+            getManufacturers: () => of([{ id: 'm1', name: 'Lenovo', isActive: true, modelCount: 1, assetCount: 1 }]),
+            getModels: () => of([{
+              id: 't1', manufacturerId: 'm1', manufacturerName: 'Lenovo', manufacturerIsActive: true,
+              assetType: 'Notebook', name: 'E14', isActive: true, assetCount: 1,
+            }]),
+          },
+        },
         { provide: CurrentUserApi, useValue: { canManageAssets: () => true } },
         { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error', 'warning']) },
       ],
@@ -73,6 +86,6 @@ describe('AssetUpdate', () => {
   it('keeps the user assignment when the form is saved', () => {
     component.save();
 
-    expect(assetApi.update).toHaveBeenCalledWith('asset-1', jasmine.objectContaining({ assignedUserId: 'user-1' }));
+    expect(assetApi.update).toHaveBeenCalledWith('asset-1', jasmine.objectContaining({ assignedUserId: 'user-1', assetModelId: 't1' }));
   });
 });

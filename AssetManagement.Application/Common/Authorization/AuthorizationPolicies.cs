@@ -48,5 +48,10 @@
         /// Policy for changing the runtime-editable application settings.
         /// </summary>
         public const string ManageSettings = nameof(ManageSettings);
+
+        /// <summary>
+        /// Policy for changing the manufacturers and models of the asset catalog.
+        /// </summary>
+        public const string ManageAssetCatalog = nameof(ManageAssetCatalog);
             }
 }

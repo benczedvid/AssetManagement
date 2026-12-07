@@ -1,0 +1,20 @@
+.dialog-field {
+  display: block;
+  width: 100%;
+}
+
+.dialog-hint {
+  margin: 0 0 16px;
+  color: #475569;
+  font-size: 14px;
+}
+
+.dialog-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+mat-dialog-content {
+  min-width: min(440px, 80vw);
+}

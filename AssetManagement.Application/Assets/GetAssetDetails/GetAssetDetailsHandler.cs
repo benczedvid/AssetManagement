@@ -177,7 +177,9 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
                 RfidTagId: asset.RfidTagId,
                 WarrantyEndDate: asset.WarrantyEndDate,
                 AssignedUserId: asset.AssignedUserId,
-                AssignedUserName: asset.AssignedUser?.DisplayName);
+                AssignedUserName: asset.AssignedUser?.DisplayName,
+                AssetModelId: asset.AssetModelId,
+                ManufacturerId: asset.AssetModel?.ManufacturerId);
         }
 
         private static string GetEmployeeName(string employeeNumber,IReadOnlyDictionary<string, string>employeeNamesByNumber)

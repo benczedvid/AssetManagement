@@ -5,8 +5,8 @@ export interface CreateAssetRequest {
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly assetStatus: AssetStatus;
-  readonly manufacturer: string;
-  readonly model: string;
+  /** The catalog model; the server takes the manufacturer and model names from it. */
+  readonly assetModelId: string;
   readonly serialNumber: string;
   readonly macAddress: string | null;
   readonly wifiMacAddress: string | null;

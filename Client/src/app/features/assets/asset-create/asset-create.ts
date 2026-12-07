@@ -1,4 +1,6 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { AssetApi } from '../data-access/asset-api';
 import { ASSET_TYPE, ASSET_TYPE_LABELS, AssetType } from '../models/asset-type';
@@ -13,6 +15,12 @@ import { GetVendorsResponse } from '../../vendors/data-access/models/get-vendors
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { ApplicationUsersApi } from '../../users/data-access/application-users-api';
 import { ApplicationUserListItem } from '../../users/models/application-user-list-item';
+import { CatalogApi } from '../../catalog/data-access/catalog-api';
+import { CatalogModel } from '../../catalog/data-access/catalog-models';
+import { CatalogCascade } from '../../catalog/asset-model-picker/catalog-cascade';
+import { AssetModelDialog, AssetModelDialogData } from '../../catalog/asset-model-dialog/asset-model-dialog';
+import { CurrentUserApi } from '../../auth/current-user-api';
+import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
 
 /** Maximum number of suggestions shown in the user dropdown. */
 const MAX_USER_SUGGESTIONS = 50;
@@ -95,18 +103,9 @@ export class AssetCreate implements OnInit {
         nonNullable: true,
         validators: [Validators.required]
       }),
-    manufacturer: new FormControl('',
-      {
-        nonNullable: true,
-        validators: [
-          Validators.required, Validators.maxLength(200)
-        ]
-      }),
-    model: new FormControl('',
-      {
-        nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(200)]
-      }),
+    // Picked from the catalog: the manufacturers of the chosen category, then their models.
+    manufacturerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    assetModelId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     serialNumber: new FormControl('',
       {
         nonNullable: true,
@@ -155,6 +154,72 @@ export class AssetCreate implements OnInit {
       }),
   });
 
+  private readonly dialog = inject(MatDialog);
+  private readonly currentUserApi = inject(CurrentUserApi);
+
+  readonly catalog = new CatalogCascade(
+    inject(CatalogApi),
+    this.form.controls.assetType,
+    this.form.controls.manufacturerId,
+    this.form.controls.assetModelId,
+    inject(DestroyRef));
+
+  readonly canManageCatalog = computed(() =>
+    this.currentUserApi.currentUser() !== null &&
+    this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.assetCatalogManage));
+
+  private readonly assetTypeValue = toSignal(this.form.controls.assetType.valueChanges, {
+    initialValue: this.form.controls.assetType.value,
+  });
+
+  readonly manufacturerPlaceholder = computed(() => {
+    if (this.catalog.manufacturersLoading()) {
+      return 'Betöltés…';
+    }
+
+    if (!this.assetTypeValue()) {
+      return 'Előbb válassz kategóriát';
+    }
+
+    return this.catalog.manufacturers().length === 0 ? 'Ebben a kategóriában még nincs gyártó' : 'Válassz gyártót';
+  });
+
+  readonly modelPlaceholder = computed(() => {
+    if (this.catalog.modelsLoading()) {
+      return 'Betöltés…';
+    }
+
+    return this.catalog.manufacturers().length > 0 && this.catalog.models().length > 0
+      ? 'Válassz típust'
+      : 'Előbb válassz gyártót';
+  });
+
+  /** Admin only: adds a missing model to the catalog and selects it. */
+  openNewModelDialog(): void {
+    const assetType = this.form.controls.assetType.value;
+
+    if (!assetType) {
+      return;
+    }
+
+    this.dialog
+      .open<AssetModelDialog, AssetModelDialogData, CatalogModel>(AssetModelDialog, {
+        data: {
+          assetType,
+          lockAssetType: true,
+          manufacturerId: this.form.controls.manufacturerId.value || null,
+        },
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe(model => {
+        if (model) {
+          this.catalog.select(model.manufacturerId, model.id);
+          this.notificationService.success(`${model.manufacturerName} ${model.name} felvéve a katalógusba.`);
+        }
+      });
+  }
+
   ngOnInit(): void {
     this.loadStores();
     this.loadVendors();
@@ -162,14 +227,14 @@ export class AssetCreate implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.userSelectionInvalid() || this.isSaving()) {
+    if (this.form.invalid || !this.form.controls.assetModelId.value || this.userSelectionInvalid() || this.isSaving()) {
       this.form.markAllAsTouched();
       this.notificationService.error('Az eszköz mentése sikertelen. Kérlek ellenőrizd az adatokat.');
       return;
     }
     const value = this.form.getRawValue();
 
-    if (!value.assetType) {
+    if (!value.assetType || !value.assetModelId) {
       return;
     }
 
@@ -177,8 +242,7 @@ export class AssetCreate implements OnInit {
       assetName: value.assetName.trim(),
       assetType: value.assetType,
       assetStatus: value.assetStatus,
-      manufacturer: value.manufacturer,
-      model: value.model,
+      assetModelId: value.assetModelId,
       serialNumber: value.serialNumber,
       macAddress: this.toNullable(value.macAddress),
       wifiMacAddress: this.toNullable(value.wifiMacAddress),

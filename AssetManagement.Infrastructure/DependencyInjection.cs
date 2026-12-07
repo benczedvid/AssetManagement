@@ -14,6 +14,7 @@ using AssetManagement.Application.Common.Interfaces.Contacts;
 using AssetManagement.Application.Common.Interfaces.Settings;
 using AssetManagement.Infrastructure.Settings;
 using AssetManagement.Application.Common.Interfaces.Vendors;
+using AssetManagement.Application.Common.Interfaces.Catalog;
 using AssetManagement.Infrastructure.CaseNumbers;
 using AssetManagement.Infrastructure.Email;
 using AssetManagement.Infrastructure.Identity;
@@ -80,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IAssetMovementRepository, AssetMovementRepository>();
         services.AddScoped<IUnreturnedEmployeeAssetReportRepository, UnreturnedEmployeeAssetReportRepository>();
         services.AddScoped<IVendorRepository, VendorRepository>();
+        services.AddScoped<IAssetCatalogRepository, AssetCatalogRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
         services.AddScoped<IAssetHistoryRepository, AssetHistoryRepository>();
         services.AddScoped<IServiceCaseRepository, ServiceCaseRepository>();

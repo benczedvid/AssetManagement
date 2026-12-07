@@ -106,6 +106,30 @@
 
           </a>
 
+          <!-- Asset catalog -->
+          <a routerLink="/settings/asset-catalog"
+            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+            #assetCatalogLink="routerLinkActive"
+            [attr.aria-current]="assetCatalogLink.isActive ? 'page' : null"
+            class="group flex min-h-11 shrink-0 items-center gap-3
+                   rounded-lg px-3.5 py-2.5
+                   text-sm font-semibold text-[#002B51]
+                   transition-colors
+                   hover:bg-blue-50
+                   focus-visible:outline-none
+                   focus-visible:ring-2
+                   focus-visible:ring-[#006AB2]
+                   focus-visible:ring-offset-2
+                   lg:w-full">
+
+            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
+              category
+            </span>
+
+            <span>Eszközkatalógus</span>
+
+          </a>
+
           <!-- Change log -->
           <a routerLink="/settings/changes"
             routerLinkActive="bg-[#006AB2] text-white shadow-sm"

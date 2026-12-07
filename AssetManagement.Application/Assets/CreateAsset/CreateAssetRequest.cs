@@ -8,8 +8,10 @@ namespace AssetManagement.Application.Assets.CreateAsset
     /// <param name="AssetName">The name of the asset.</param>
     /// <param name="AssetType">The type of the asset.</param>
     /// <param name="AssetStatus">The initial status of the asset.</param>
-    /// <param name="Manufacturer">The manufacturer of the asset.</param>
-    /// <param name="Model">The model of the asset.</param>
+    /// <param name="AssetModelId">
+    /// The catalog model of the asset. It must be active and belong to <paramref name="AssetType"/>;
+    /// the manufacturer and model names are taken from it.
+    /// </param>
     /// <param name="SerialNumber">The unique serial number of the asset.</param>
     /// <param name="MacAddress">The MAC address of the asset, when available.</param>
     /// <param name="WifimacAddress">The Wi-Fi MAC address of the asset, when available.</param>
@@ -26,8 +28,7 @@ namespace AssetManagement.Application.Assets.CreateAsset
         string AssetName,
         AssetType AssetType,
         AssetStatus AssetStatus,
-        string Manufacturer,
-        string Model,
+        Guid AssetModelId,
         string SerialNumber,
         string? MacAddress,
         string? WifimacAddress,

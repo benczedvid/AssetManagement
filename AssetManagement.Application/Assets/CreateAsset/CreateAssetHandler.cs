@@ -1,4 +1,5 @@
-﻿using AssetManagement.Application.Common.Interfaces.Assets;
+﻿using AssetManagement.Application.Catalog;
+using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Common.Interfaces.Vendors;
@@ -15,13 +16,18 @@ namespace AssetManagement.Application.Assets.CreateAsset
         private readonly IStoreRepository _storeRepository;
         private readonly IApplicationUserRepository _userRepository;
         private readonly IVendorRepository _vendorRepository;
+        private readonly AssetModelResolver _modelResolver;
 
         public CreateAssetHandler(
             IAssetRepository assetRepository,
             IStoreRepository storeRepository,
             IApplicationUserRepository userRepository,
-            IVendorRepository vendorRepository)
+            IVendorRepository vendorRepository,
+            AssetModelResolver modelResolver)
         {
+            ArgumentNullException.ThrowIfNull(modelResolver);
+            _modelResolver = modelResolver;
+
             ArgumentNullException.ThrowIfNull(assetRepository);
             ArgumentNullException.ThrowIfNull(storeRepository);
             ArgumentNullException.ThrowIfNull(userRepository);
@@ -51,12 +57,18 @@ namespace AssetManagement.Application.Assets.CreateAsset
 
             await EnsureSerialNumberIsUniqueAsync(serialNumber: request.SerialNumber, cancellationToken: cancellationToken);
 
+            var model = await _modelResolver.ResolveAsync(
+                request.AssetModelId,
+                request.AssetType,
+                currentModelId: null,
+                cancellationToken);
+
             var newAsset = Asset.Create(
                 assetName: request.AssetName,
                 assetType: request.AssetType,
                 assetStatus: request.AssetStatus,
-                manufacturer: request.Manufacturer,
-                model: request.Model,
+                manufacturer: model.Manufacturer.Name,
+                model: model.Name,
                 serialNumber: request.SerialNumber,
                 assignedStoreId: request.AssignedStoreId,
                 rfidTagId: request.RfidTagId,
@@ -69,6 +81,8 @@ namespace AssetManagement.Application.Assets.CreateAsset
                 operatingSystem: request.OperatingSystem,
                 operatingSystemVersion: request.OperatingSystemVersion,
                 warrantyEndDate: request.WarrantyEndDate);
+
+            newAsset.ApplyModel(model);
 
             await _assetRepository.AddAsync(newAsset, cancellationToken);
             await _assetRepository.SaveChangesAsync(cancellationToken);

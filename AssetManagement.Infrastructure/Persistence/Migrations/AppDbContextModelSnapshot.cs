@@ -112,6 +112,9 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AssetModelId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("AssetName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -191,6 +194,9 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssetModelId")
+                        .HasDatabaseName("IX_Assets_AssetModelId");
+
                     b.HasIndex("AssignedStoreId")
                         .HasDatabaseName("IX_Assets_AssignedStoreId");
 
@@ -232,6 +238,61 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.HasKey("Prefix", "Year");
 
                     b.ToTable("CaseNumberSequences", (string)null);
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Catalog.AssetModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssetType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ManufacturerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetType", "ManufacturerId")
+                        .HasDatabaseName("IX_AssetModels_AssetType_ManufacturerId");
+
+                    b.HasIndex("ManufacturerId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AssetModels_ManufacturerId_Name");
+
+                    b.ToTable("AssetModels", (string)null);
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Catalog.Manufacturer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Manufacturers_Name");
+
+                    b.ToTable("Manufacturers", (string)null);
                 });
 
             modelBuilder.Entity("AssetManagement.Domain.Entities.Contacts.Contact", b =>
@@ -1403,6 +1464,11 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AssetManagement.Domain.Entities.Assets.Asset", b =>
                 {
+                    b.HasOne("AssetManagement.Domain.Entities.Catalog.AssetModel", "AssetModel")
+                        .WithMany()
+                        .HasForeignKey("AssetModelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AssetManagement.Domain.Entities.Stores.Store", "AssignedStore")
                         .WithMany()
                         .HasForeignKey("AssignedStoreId")
@@ -1419,11 +1485,24 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AssignedVendorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.Navigation("AssetModel");
+
                     b.Navigation("AssignedStore");
 
                     b.Navigation("AssignedUser");
 
                     b.Navigation("AssignedVendor");
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Catalog.AssetModel", b =>
+                {
+                    b.HasOne("AssetManagement.Domain.Entities.Catalog.Manufacturer", "Manufacturer")
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Manufacturer");
                 });
 
             modelBuilder.Entity("AssetManagement.Domain.Entities.Contacts.Contact", b =>

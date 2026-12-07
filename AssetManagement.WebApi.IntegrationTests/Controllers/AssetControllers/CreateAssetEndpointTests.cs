@@ -22,14 +22,16 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         private AssetManagementWebApplicationFactory _applicationFactory = null!;
         private HttpClient _httpClient = null!;
         private JsonSerializerOptions _jsonOptions = null!;
+        private Guid _modelId;
 
         [TestInitialize]
-        public void Initialize()
+        public async Task Initialize()
         {
             _applicationFactory = new AssetManagementWebApplicationFactory();
             _httpClient = _applicationFactory.CreateClient();
             _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
             _jsonOptions.Converters.Add(new JsonStringEnumConverter());
+            _modelId = (await CatalogSeeder.SeedModelAsync(_applicationFactory, "Lenovo", "21JN0008HV", AssetType.Notebook)).Id;
         }
         [TestCleanup]
         public void Cleanup()
@@ -53,8 +55,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -78,8 +79,8 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
             Assert.AreEqual(request.AssetName, responseBody!.AssetName);
             Assert.AreEqual(request.AssetType, responseBody.AssetType);
             Assert.AreEqual(request.AssetStatus, responseBody.AssetStatus);
-            Assert.AreEqual(request.Manufacturer, responseBody.Manufacturer);
-            Assert.AreEqual(request.Model, responseBody.Model);
+            Assert.AreEqual("Lenovo", responseBody.Manufacturer);
+            Assert.AreEqual("21JN0008HV", responseBody.Model);
             Assert.AreEqual(request.SerialNumber, responseBody.SerialNumber);
             Assert.AreEqual(request.MacAddress, responseBody.MacAddress);
             Assert.AreEqual(request.WifimacAddress, responseBody.WifimacAddress);
@@ -111,8 +112,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                     AssetName: $"Asset {serialNumber}",
                     AssetType: AssetType.Notebook,
                     AssetStatus: AssetStatus.In_HQ,
-                    Manufacturer: "Lenovo",
-                    Model: "21JN0008HV",
+                    AssetModelId: _modelId,
                     SerialNumber: serialNumber,
                     MacAddress: null,
                     WifimacAddress: null,
@@ -151,8 +151,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -187,8 +186,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -208,8 +206,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -245,8 +242,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: string.Empty,
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -281,8 +277,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: string.Empty,
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -317,8 +312,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Unknown,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -353,8 +347,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Unknown,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _modelId,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -374,7 +367,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
             Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
         }
         [TestMethod]
-        public async Task CreateAsset_Should_Return_400_When_Manufacturer_Is_Empty()
+        public async Task CreateAsset_Should_Return_400_When_AssetModelId_Is_Empty()
         {
 
             var store = new StoreBuilder().Build();
@@ -389,8 +382,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: string.Empty,
-                Model: "21JN0008HV",
+                AssetModelId: Guid.Empty,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",
@@ -410,7 +402,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
             Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
         }
         [TestMethod]
-        public async Task CreateAsset_Should_Return_400_When_Model_Is_Empty()
+        public async Task CreateAsset_Should_Return_400_When_Model_Belongs_To_Another_Category()
         {
 
             var store = new StoreBuilder().Build();
@@ -425,8 +417,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: string.Empty,
+                AssetModelId: (await CatalogSeeder.SeedModelAsync(_applicationFactory, "Dell", "P2422H", AssetType.Monitor)).Id,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",

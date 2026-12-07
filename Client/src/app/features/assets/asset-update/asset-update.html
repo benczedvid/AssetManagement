@@ -217,7 +217,7 @@
 
               <!-- Asset type -->
               <div>
-                <label for="assetType" class="block text-sm font-semibold text-slate-700">Eszköztípus</label>
+                <label for="assetType" class="block text-sm font-semibold text-slate-700">Kategória</label>
                 <select id="assetType" formControlName="assetType" 
                         class="mt-2 block w-full rounded-lg
                                 border border-slate-300
@@ -246,51 +246,60 @@
                 </div>
               </div>
 
-              <!-- Manufacturer -->
+              <!-- Manufacturer (catalog, filtered by category) -->
               <div>
-                <label for="manufacturer" class="block text-sm font-semibold text-slate-700">Gyártó</label>
-                <input id="manufacturer" type="text" formControlName="manufacturer" autocomplete="organization" maxlength="100" 
-                      class="mt-2 block w-full rounded-lg
+                <label for="manufacturerId" class="block text-sm font-semibold text-slate-700">Gyártó</label>
+                <select id="manufacturerId" formControlName="manufacturerId"
+                        class="mt-2 block w-full rounded-lg
                               border border-slate-300
                               bg-white px-3 py-2.5
                               text-sm text-slate-900
                               shadow-sm outline-none
                               transition-colors
-                              placeholder:text-slate-400
                               hover:border-slate-400
                               focus:border-[#006AB2]
                               focus:ring-4
-                              focus:ring-[#006AB2]/15" 
-                              [class.border-red-500]="assetForm.controls.manufacturer.touched && assetForm.controls.manufacturer.invalid" 
-                              aria-describedby="manufacturer-error">
+                              focus:ring-[#006AB2]/15
+                              disabled:bg-slate-100 disabled:text-slate-400"
+                        aria-describedby="manufacturer-error">
+                  <option value="" disabled>{{ catalog.manufacturersLoading() ? 'Betöltés…' : 'Válassz gyártót' }}</option>
+                  @for (manufacturer of catalog.manufacturers(); track manufacturer.id) {
+                  <option [value]="manufacturer.id">{{ manufacturer.name }}</option>
+                  }
+                </select>
                 <div id="manufacturer-error" class="mt-1 min-h-5">
-                  @if (hasError('manufacturer', 'maxlength')) {
-                  <p class="text-sm text-red-700">The manufacturer cannot exceed 100 characters.</p>
+                  @if (legacyCatalogText()) {
+                  <p class="text-sm text-amber-700">Eddig: {{ legacyCatalogText() }}. Válaszd ki a katalógusból.</p>
                   }
                 </div>
               </div>
 
-              <!-- Model -->
+              <!-- Model (catalog, filtered by category and manufacturer) -->
               <div>
-                <label for="model" class="block text-sm font-semibold text-slate-700">Modell</label>
-                <input id="model" type="text" formControlName="model" autocomplete="off" maxlength="100" 
+                <label for="assetModelId" class="block text-sm font-semibold text-slate-700">Típus</label>
+                <select id="assetModelId" formControlName="assetModelId"
                         class="mt-2 block w-full rounded-lg
-                                border border-slate-300
-                                bg-white px-3 py-2.5
-                                text-sm text-slate-900
-                                shadow-sm outline-none
-                                transition-colors
-                                placeholder:text-slate-400
-                                hover:border-slate-400
-                                focus:border-[#006AB2]
-                                focus:ring-4
-                                focus:ring-[#006AB2]/15" 
-                                [class.border-red-500]="assetForm.controls.model.touched && assetForm.controls.model.invalid" 
-                                aria-describedby="model-error">
-
+                              border border-slate-300
+                              bg-white px-3 py-2.5
+                              text-sm text-slate-900
+                              shadow-sm outline-none
+                              transition-colors
+                              hover:border-slate-400
+                              focus:border-[#006AB2]
+                              focus:ring-4
+                              focus:ring-[#006AB2]/15
+                              disabled:bg-slate-100 disabled:text-slate-400"
+                        aria-describedby="model-error">
+                  <option value="" disabled>{{ catalog.modelsLoading() ? 'Betöltés…' : 'Válassz típust' }}</option>
+                  @for (model of catalog.models(); track model.id) {
+                  <option [value]="model.id">{{ model.name }}</option>
+                  }
+                </select>
                 <div id="model-error" class="mt-1 min-h-5">
-                  @if (hasError('model', 'maxlength')) {
-                  <p class="text-sm text-red-700">The model cannot exceed 100 characters.</p>
+                  @if (catalog.error()) {
+                  <p class="text-sm text-red-700">{{ catalog.error() }}</p>
+                  } @else if (assetForm.controls.assetModelId.touched && !assetForm.controls.assetModelId.value) {
+                  <p class="text-sm text-red-700">Válassz típust.</p>
                   }
                 </div>
               </div>
