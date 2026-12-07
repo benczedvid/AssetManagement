@@ -31,12 +31,6 @@
       </div>
     </header>
 
-    @if (!canManage()) {
-      <div class="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-[#002B51]">
-        A beállításokat csak megtekintheted, módosítani az alkalmazásadminisztrátor tudja.
-      </div>
-    }
-
     @if (conflict()) {
       <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
         A beállításokat közben más módosította. Töltsd be újra az oldalt, és ismételd meg a módosítást.
