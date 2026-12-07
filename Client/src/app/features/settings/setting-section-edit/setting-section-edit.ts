@@ -1,11 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { filter, finalize, switchMap } from 'rxjs';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,7 +19,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { SettingsApi } from '../data-access/settings-api';
 import {
   CRON_DAYS,
@@ -26,6 +31,8 @@ import {
 } from '../data-access/settings-models';
 import { CurrentUserApi } from '../../auth/current-user-api';
 import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
+import { SettingsNotifications } from '../shared/settings-notifications';
+import { RunNowConfirmDialog, RunNowConfirmDialogData } from '../shared/run-now-confirm-dialog';
 
 const ALL_DAYS: CronDay[] = CRON_DAYS.map(day => day.value);
 const WEEKDAYS: CronDay[] = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
@@ -49,23 +56,29 @@ interface FieldGroup {
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
+    MatButtonToggleModule,
+    MatCardModule,
     MatChipsModule,
+    MatDialogModule,
+    MatDividerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatSnackBarModule,
+    MatTooltipModule,
   ],
   templateUrl: './setting-section-edit.html',
-  styleUrl: './setting-section-edit.css',
+  styleUrls: ['../shared/settings-page.css', './setting-section-edit.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingSectionEdit implements OnInit {
   private readonly api = inject(SettingsApi);
   private readonly route = inject(ActivatedRoute);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly notifications = inject(SettingsNotifications);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly currentUserApi = inject(CurrentUserApi);
 
   readonly separatorKeys = [ENTER, COMMA] as const;
@@ -107,7 +120,6 @@ export class SettingSectionEdit implements OnInit {
 
   readonly isDirty = computed(() => JSON.stringify(this.values()) !== this.originalValues());
 
-  readonly generalErrors = computed(() => this.errors()[''] ?? []);
 
   readonly backLink = computed(() =>
     this.section()?.kind === 'ScheduledEmail' ? '/settings/scheduled-emails' : '/settings');
@@ -126,10 +138,15 @@ export class SettingSectionEdit implements OnInit {
     this.errors.set({});
 
     this.api.getSection(this.sectionName)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: section => this.applySection(section),
-        error: () => this.loadFailed.set(true),
+        error: () => {
+          this.loadFailed.set(true);
+          this.notifications.error('A beállítások nem tölthetők be.');
+        },
       });
   }
 
@@ -182,17 +199,10 @@ export class SettingSectionEdit implements OnInit {
     return !!schedule && schedule.time === null;
   }
 
-  hasDay(field: SettingField, day: CronDay): boolean {
-    return this.value<ScheduleValue>(field)?.days.includes(day) ?? false;
-  }
+  setScheduleDays(field: SettingField, selected: CronDay[]): void {
+    const days = ALL_DAYS.filter(day => selected.includes(day));
 
-  toggleDay(field: SettingField, day: CronDay): void {
-    const schedule = this.value<ScheduleValue>(field);
-    const days = schedule.days.includes(day)
-      ? schedule.days.filter(item => item !== day)
-      : ALL_DAYS.filter(item => item === day || schedule.days.includes(item));
-
-    this.setValue(field, { ...schedule, days });
+    this.setValue(field, { ...this.value<ScheduleValue>(field), days });
   }
 
   setDays(field: SettingField, preset: 'all' | 'weekdays'): void {
@@ -268,11 +278,13 @@ export class SettingSectionEdit implements OnInit {
     this.errors.set({});
 
     this.api.updateSection(section.name, request)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: updated => {
           this.applySection(updated);
-          this.snackBar.open('A beállítások mentve, és már érvényesek.', 'Bezárás', { duration: 4000 });
+          this.notifications.success('A beállítások mentve, és már érvényesek.');
         },
         error: (error: HttpErrorResponse) => this.handleSaveError(error),
       });
@@ -286,19 +298,25 @@ export class SettingSectionEdit implements OnInit {
     }
 
     const testMode = section.fields.some(field => field.key.endsWith(':TestMode') && field.value === true);
-    const target = testMode ? 'a teszt címzetteknek' : 'az éles címzetteknek';
 
-    if (!confirm(`Biztosan elindítod most? A levél ${target} megy ki.`)) {
-      return;
-    }
-
-    this.running.set(true);
-
-    this.api.runNow(section.name)
-      .pipe(finalize(() => this.running.set(false)))
+    this.dialog
+      .open<RunNowConfirmDialog, RunNowConfirmDialogData, boolean>(RunNowConfirmDialog, {
+        data: { title: section.title, testMode },
+        width: '480px',
+        maxWidth: '94vw',
+        ariaLabelledBy: 'run-now-confirmation-title',
+      })
+      .afterClosed()
+      .pipe(
+        filter(confirmed => confirmed === true),
+        switchMap(() => {
+          this.running.set(true);
+          return this.api.runNow(section.name).pipe(finalize(() => this.running.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.snackBar.open('A futtatás elindult.', 'Bezárás', { duration: 4000 }),
-        error: () => this.snackBar.open('A futtatás nem indult el.', 'Bezárás', { duration: 5000 }),
+        next: () => this.notifications.success(`A(z) „${section.title}” futtatása elindult.`),
+        error: () => this.notifications.error('A futtatás nem indult el.'),
       });
   }
 
@@ -317,16 +335,23 @@ export class SettingSectionEdit implements OnInit {
   private handleSaveError(error: HttpErrorResponse): void {
     if (error.status === 409) {
       this.conflict.set(true);
+      this.notifications.warning('A beállításokat közben más módosította. Töltsd be újra az oldalt, és ismételd meg a módosítást.');
       return;
     }
 
     if (error.status === 400 && error.error?.errors) {
-      this.errors.set(error.error.errors as Record<string, string[]>);
-      this.snackBar.open('Egy vagy több érték hibás. Javítsd a pirossal jelölt mezőket.', 'Bezárás', { duration: 5000 });
+      const errors = error.error.errors as Record<string, string[]>;
+      this.errors.set(errors);
+
+      // Errors that belong to no field (for example a rule that spans several settings) are shown in the snackbar.
+      const general = errors[''] ?? [];
+      this.notifications.error(general.length > 0
+        ? general.join(' ')
+        : 'Egy vagy több érték hibás. Javítsd a pirossal jelölt mezőket.');
       return;
     }
 
-    this.snackBar.open('A mentés nem sikerült.', 'Bezárás', { duration: 5000 });
+    this.notifications.error('A mentés nem sikerült.');
   }
 
   private clearError(key: string): void {

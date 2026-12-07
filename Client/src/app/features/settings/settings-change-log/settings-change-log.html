@@ -1,18 +1,20 @@
-<div class="mx-auto w-full max-w-[1600px] p-6">
-
-  <header class="mb-6">
-    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#006AB2]">Beállítások</p>
-    <h1 class="text-2xl font-bold tracking-tight text-[#002B51] sm:text-3xl">Változásnapló</h1>
+<div class="settings-page">
+  <header class="page-header">
+    <div>
+      <p class="page-eyebrow">Beállítások</p>
+      <h1>Változásnapló</h1>
+      <p>A beállítások minden módosítása, régi és új értékkel. A bejegyzések nem törölhetők és nem szerkeszthetők.</p>
+    </div>
   </header>
 
-  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+  <mat-card appearance="outlined" class="settings-card">
+    <div class="card-header">
       <div>
-        <h2 class="text-base font-bold text-[#002B51]">Módosítások</h2>
-        <p class="mt-1 text-sm text-slate-500">{{ totalCount() }} bejegyzés</p>
+        <h2>Módosítások</h2>
+        <p class="secondary-text">{{ totalCount() }} bejegyzés</p>
       </div>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-72">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="section-filter">
         <mat-label>Beállítás</mat-label>
         <mat-select [ngModel]="sectionFilter()" (ngModelChange)="setSection($event)">
           <mat-option [value]="null">Összes</mat-option>
@@ -23,41 +25,58 @@
       </mat-form-field>
     </div>
 
+    <mat-divider />
+
     @if (loading()) {
-      <div class="flex justify-center p-10"><mat-spinner diameter="40" /></div>
+      <div class="state-panel"><mat-spinner diameter="36" /></div>
     } @else if (loadFailed()) {
-      <div class="p-5 text-sm text-red-800">
-        A változásnapló nem tölthető be.
-        <button mat-button type="button" (click)="load()">Újra</button>
+      <div class="state-panel">
+        <mat-icon>cloud_off</mat-icon>
+        <p>A változásnapló nem tölthető be.</p>
+        <button mat-stroked-button type="button" (click)="load()">
+          <mat-icon>refresh</mat-icon>
+          Újrapróbálás
+        </button>
       </div>
     } @else if (isEmpty()) {
-      <div class="p-8 text-center text-sm text-slate-500">Még nincs módosítás.</div>
+      <div class="state-panel">
+        <mat-icon>history</mat-icon>
+        <p>Még nincs módosítás.</p>
+      </div>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[900px] border-collapse text-sm">
-          <thead>
-            <tr class="bg-[#002B51] text-left text-xs font-bold uppercase tracking-wider text-white">
-              <th class="px-5 py-3">Időpont</th>
-              <th class="px-5 py-3">Felhasználó</th>
-              <th class="px-5 py-3">Beállítás</th>
-              <th class="px-5 py-3">Régi érték</th>
-              <th class="px-5 py-3">Új érték</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (change of changes(); track change.id) {
-              <tr class="border-b border-slate-100 align-top">
-                <td class="whitespace-nowrap px-5 py-3">{{ change.changedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</td>
-                <td class="px-5 py-3">{{ change.changedBy }}</td>
-                <td class="px-5 py-3">
-                  <div class="font-semibold text-[#002B51]">{{ change.fieldLabel }}</div>
-                  <div class="text-xs text-slate-500">{{ change.sectionTitle }}</div>
-                </td>
-                <td class="px-5 py-3"><span class="rounded bg-red-50 px-1.5 py-0.5 text-red-800 line-through decoration-red-300">{{ change.oldValue }}</span></td>
-                <td class="px-5 py-3"><span class="rounded bg-green-50 px-1.5 py-0.5 text-green-800">{{ change.newValue }}</span></td>
-              </tr>
-            }
-          </tbody>
+      <div class="table-container">
+        <table mat-table [dataSource]="changes()" class="settings-table">
+
+          <ng-container matColumnDef="changedAt">
+            <th mat-header-cell *matHeaderCellDef>Időpont</th>
+            <td mat-cell *matCellDef="let change">{{ change.changedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="changedBy">
+            <th mat-header-cell *matHeaderCellDef>Felhasználó</th>
+            <td mat-cell *matCellDef="let change">{{ change.changedBy }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="setting">
+            <th mat-header-cell *matHeaderCellDef>Beállítás</th>
+            <td mat-cell *matCellDef="let change">
+              <div class="field-label">{{ change.fieldLabel }}</div>
+              <div class="muted">{{ change.sectionTitle }}</div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="oldValue">
+            <th mat-header-cell *matHeaderCellDef>Régi érték</th>
+            <td mat-cell *matCellDef="let change"><span class="old-value">{{ change.oldValue }}</span></td>
+          </ng-container>
+
+          <ng-container matColumnDef="newValue">
+            <th mat-header-cell *matHeaderCellDef>Új érték</th>
+            <td mat-cell *matCellDef="let change"><span class="new-value">{{ change.newValue }}</span></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
         </table>
       </div>
 
@@ -68,5 +87,5 @@
         [pageSizeOptions]="[25, 50, 100]"
         (page)="onPage($event)" />
     }
-  </section>
+  </mat-card>
 </div>
