@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { MsalService } from '@azure/msal-angular';
+import { of } from 'rxjs';
+
 import { Login } from './login';
 
 describe('Login', () => {
@@ -8,7 +11,8 @@ describe('Login', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Login]
+      imports: [Login],
+      providers: [{ provide: MsalService, useValue: { loginRedirect: () => of(undefined) } }],
     })
     .compileComponents();
 
