@@ -1,54 +1,59 @@
-<div class="mx-auto w-full max-w-[1200px] p-6">
+<div class="settings-page">
 
-  <a class="mb-3 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-[#006AB2]" [routerLink]="backLink()">
-    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+  <a mat-button class="back-link" [routerLink]="backLink()">
+    <mat-icon>arrow_back</mat-icon>
     Vissza
   </a>
 
   @if (loading()) {
-    <div class="flex justify-center p-10"><mat-spinner diameter="40" /></div>
+    <mat-card appearance="outlined" class="settings-card">
+      <div class="state-panel"><mat-spinner diameter="36" /></div>
+    </mat-card>
   } @else if (loadFailed()) {
-    <div class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
-      A beállítások nem tölthetők be.
-      <button mat-button type="button" (click)="load()">Újra</button>
-    </div>
+    <mat-card appearance="outlined" class="settings-card">
+      <div class="state-panel">
+        <mat-icon>cloud_off</mat-icon>
+        <p>A beállítások nem tölthetők be.</p>
+        <button mat-stroked-button type="button" (click)="load()">
+          <mat-icon>refresh</mat-icon>
+          Újrapróbálás
+        </button>
+      </div>
+    </mat-card>
   } @else if (section(); as section) {
 
-    <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <header class="page-header">
       <div>
-        <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#006AB2]">
-          {{ section.kind === 'ScheduledEmail' ? 'Ütemezett e-mailek' : 'Beállítások' }}
-        </p>
-        <h1 class="text-2xl font-bold tracking-tight text-[#002B51] sm:text-3xl">{{ section.title }}</h1>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{{ section.description }}</p>
+        <p class="page-eyebrow">{{ section.kind === 'ScheduledEmail' ? 'Ütemezett e-mailek' : 'Beállítások' }}</p>
+        <h1>{{ section.title }}</h1>
+        <p>{{ section.description }}</p>
+        @if (!canManage()) {
+          <p class="read-only-hint">
+            <mat-icon>visibility</mat-icon>
+            Csak megtekintés: módosítani az alkalmazásadminisztrátor tud.
+          </p>
+        }
       </div>
 
-      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
-        <div class="text-slate-500">{{ section.enabled ? section.scheduleDescription : 'Kikapcsolva' }}</div>
+      <div class="next-run">
+        <span>{{ section.enabled ? section.scheduleDescription : 'Kikapcsolva' }}</span>
         @if (section.nextRunAtUtc) {
-          <div class="font-semibold text-[#002B51]">Következő futás: {{ section.nextRunAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</div>
+          <strong>Következő futás: {{ section.nextRunAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</strong>
         }
       </div>
     </header>
 
-    @if (conflict()) {
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
-        A beállításokat közben más módosította. Töltsd be újra az oldalt, és ismételd meg a módosítást.
-        <button mat-stroked-button type="button" (click)="load()">Újratöltés</button>
-      </div>
-    }
-
-    @for (message of generalErrors(); track message) {
-      <div class="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ message }}</div>
-    }
-
     @for (group of groups(); track group.name) {
-      <section class="mb-5 rounded-2xl border border-slate-200 bg-white">
-        <h2 class="border-b border-slate-100 px-5 py-4 text-base font-bold text-[#002B51]">{{ group.name }}</h2>
+      <mat-card appearance="outlined" class="settings-card">
+        <div class="card-header">
+          <h2>{{ group.name }}</h2>
+        </div>
 
-        <div class="grid grid-cols-1 gap-x-6 gap-y-5 p-5 md:grid-cols-2">
+        <mat-divider />
+
+        <div class="fields-grid">
           @for (field of group.fields; track field.key) {
-            <div [class.md:col-span-2]="field.type === 'EmailAddressList' || field.type === 'TextList' || field.type === 'Schedule' || field.type === 'Text' || field.type === 'Url'">
+            <div [class.field-wide]="field.type === 'EmailAddressList' || field.type === 'TextList' || field.type === 'Schedule' || field.type === 'Text' || field.type === 'Url'">
 
               @switch (field.type) {
 
@@ -60,26 +65,26 @@
                     {{ field.label }}
                   </mat-slide-toggle>
                   @if (field.description) {
-                    <p class="ml-[52px] mt-1 text-xs text-slate-500">{{ field.description }}</p>
+                    <p class="field-hint toggle-hint">{{ field.description }}</p>
                   }
                 }
 
                 @case ('Schedule') {
-                  <label class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">{{ field.label }}</label>
+                  <span class="field-label">{{ field.label }}</span>
 
                   @if (isCustomSchedule(field)) {
-                    <div class="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
-                      Egyedi ütemezés van beállítva: <code class="font-mono">{{ scheduleValue(field).customCron }}</code>.
-                      Ez nem jeleníthető meg egyszerűsítve; amíg nem állítod át, változatlan marad.
+                    <div class="custom-schedule">
+                      <mat-icon>schedule</mat-icon>
+                      <span>Egyedi ütemezés: <code>{{ scheduleValue(field).customCron }}</code> – amíg nem állítod át, változatlan marad.</span>
                       @if (canManage()) {
-                        <div class="mt-3">
-                          <button mat-stroked-button type="button" (click)="convertToSimpleSchedule(field)">Átállítás egyszerűsített ütemezésre</button>
-                        </div>
+                        <button mat-stroked-button type="button" (click)="convertToSimpleSchedule(field)">
+                          Átállítás egyszerűsített ütemezésre
+                        </button>
                       }
                     </div>
                   } @else {
-                    <div class="flex flex-wrap items-center gap-4">
-                      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-36">
+                    <div class="schedule-row">
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="time-field">
                         <mat-label>Időpont</mat-label>
                         <input matInput type="time"
                           [ngModel]="scheduleValue(field).time"
@@ -87,35 +92,29 @@
                           [disabled]="!canManage()" />
                       </mat-form-field>
 
-                      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Napok">
+                      <mat-button-toggle-group
+                        multiple
+                        hideMultipleSelectionIndicator
+                        aria-label="Napok"
+                        [disabled]="!canManage()"
+                        [value]="scheduleValue(field).days"
+                        (change)="setScheduleDays(field, $event.value)">
                         @for (day of days; track day.value) {
-                          <button type="button"
-                            class="h-10 min-w-11 rounded-lg border px-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed"
-                            [class]="hasDay(field, day.value)
-                              ? 'border-[#006AB2] bg-[#006AB2] text-white'
-                              : 'border-slate-300 bg-white text-slate-700 hover:border-[#006AB2]'"
-                            [attr.aria-pressed]="hasDay(field, day.value)"
-                            [attr.title]="day.label"
-                            [disabled]="!canManage()"
-                            (click)="toggleDay(field, day.value)">
-                            {{ day.shortLabel }}
-                          </button>
+                          <mat-button-toggle [value]="day.value" [matTooltip]="day.label">{{ day.shortLabel }}</mat-button-toggle>
                         }
-                      </div>
+                      </mat-button-toggle-group>
 
                       @if (canManage()) {
-                        <div class="flex gap-1">
-                          <button mat-button type="button" (click)="setDays(field, 'all')">Minden nap</button>
-                          <button mat-button type="button" (click)="setDays(field, 'weekdays')">Hétköznap</button>
-                        </div>
+                        <button mat-button type="button" (click)="setDays(field, 'all')">Minden nap</button>
+                        <button mat-button type="button" (click)="setDays(field, 'weekdays')">Hétköznap</button>
                       }
                     </div>
-                    <p class="mt-2 text-sm text-slate-600">{{ describeSchedule(field) }}</p>
+                    <p class="schedule-summary">{{ describeSchedule(field) }}</p>
                   }
                 }
 
                 @case ('TimeZone') {
-                  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                  <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
                     <mat-label>{{ field.label }}</mat-label>
                     <mat-select [ngModel]="value(field)" (ngModelChange)="setValue(field, $event)" [disabled]="!canManage()">
                       @for (zone of timeZoneOptions(field); track zone) {
@@ -134,7 +133,7 @@
                 }
 
                 @case ('Integer') {
-                  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                  <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
                     <mat-label>{{ field.label }}</mat-label>
                     <input matInput type="number" step="1"
                       [ngModel]="value(field)"
@@ -144,7 +143,7 @@
                 }
 
                 @case ('IntervalMinutes') {
-                  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                  <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
                     <mat-label>{{ field.label }}</mat-label>
                     <input matInput type="number" min="1" step="1"
                       [ngModel]="value(field)"
@@ -155,7 +154,7 @@
                 }
 
                 @default {
-                  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+                  <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
                     <mat-label>{{ field.label }}</mat-label>
                     <input matInput
                       [type]="field.type === 'EmailAddress' ? 'email' : field.type === 'Url' ? 'url' : 'text'"
@@ -167,47 +166,61 @@
               }
 
               @if (field.description && field.type !== 'Boolean') {
-                <p class="mt-1 text-xs text-slate-500">{{ field.description }}</p>
+                <p class="field-hint">{{ field.description }}</p>
               }
 
               @for (message of fieldErrors(field); track message) {
-                <p class="mt-1 text-xs font-semibold text-red-700" role="alert">{{ message }}</p>
+                <p class="field-error" role="alert">{{ message }}</p>
               }
             </div>
           }
         </div>
-      </section>
+      </mat-card>
     }
 
-    <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/95 px-5 py-4 backdrop-blur">
-      <span class="text-sm text-slate-500">
-        @if (section.lastModifiedBy) {
-          Utoljára módosította: {{ section.lastModifiedBy }}, {{ section.lastModifiedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}
-        } @else {
-          Kezdeti érték (az appsettings fájlból átvéve)
-        }
-      </span>
-
-      @if (canManage()) {
-        <div class="flex flex-wrap gap-2">
-          @if (section.canRunNow) {
-            <button mat-button type="button" [disabled]="isDirty() || running()" (click)="runNow()"
-              [attr.title]="isDirty() ? 'Előbb mentsd a módosításokat' : null">
-              Futtatás most
-            </button>
+    <mat-card appearance="outlined" class="settings-card actions-card">
+      <div class="actions-bar">
+        <span class="muted">
+          @if (section.lastModifiedBy) {
+            Utoljára módosította: {{ section.lastModifiedBy }}, {{ section.lastModifiedAtUtc | date: 'yyyy.MM.dd. HH:mm' }}
+          } @else {
+            Kezdeti érték (az appsettings fájlból átvéve)
           }
-          <button mat-stroked-button type="button" [disabled]="!isDirty() || saving()" (click)="load()">Mégse</button>
-          <button mat-flat-button type="button" class="save-button" [disabled]="!isDirty() || saving()" (click)="save()">
-            {{ saving() ? 'Mentés…' : 'Mentés' }}
-          </button>
-        </div>
-      }
-    </div>
+        </span>
+
+        @if (canManage()) {
+          <div class="actions">
+            @if (section.canRunNow) {
+              <button mat-button type="button"
+                [disabled]="isDirty() || running()"
+                [matTooltip]="isDirty() ? 'Előbb mentsd a módosításokat' : 'A riport kiküldése most, a mentett beállításokkal'"
+                (click)="runNow()">
+                <mat-icon>send</mat-icon>
+                Futtatás most
+              </button>
+            }
+
+            @if (conflict()) {
+              <button mat-flat-button type="button" (click)="load()">
+                <mat-icon>refresh</mat-icon>
+                Újratöltés
+              </button>
+            } @else {
+              <button mat-stroked-button type="button" [disabled]="!isDirty() || saving()" (click)="load()">Mégse</button>
+              <button mat-flat-button type="button" class="save-button" [disabled]="!isDirty() || saving()" (click)="save()">
+                <mat-icon>save</mat-icon>
+                {{ saving() ? 'Mentés…' : 'Mentés' }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </mat-card>
   }
 </div>
 
 <ng-template #listEditor let-field let-placeholder="placeholder">
-  <mat-form-field appearance="outline" class="w-full" subscriptSizing="dynamic">
+  <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
     <mat-label>{{ field.label }}</mat-label>
     <mat-chip-grid #chipGrid [disabled]="!canManage()" [attr.aria-label]="field.label">
       @for (item of listValue(field); track item) {

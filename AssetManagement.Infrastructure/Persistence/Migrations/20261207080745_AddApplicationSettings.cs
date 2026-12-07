@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace AssetManagement.Infrastructure.Persistence.Migrations
+namespace DeathStar.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class AddApplicationSettings : Migration

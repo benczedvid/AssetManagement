@@ -1,6 +1,137 @@
-:host {
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.next-run {
+  min-width: 220px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+}
+
+.next-run strong {
   display: block;
-  min-width: 0;
+  color: #ffffff;
+}
+
+.read-only-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px !important;
+}
+
+.read-only-hint mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  padding: 20px 24px 24px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 768px) {
+  .fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.full-width {
+  width: 100%;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.field-hint {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.toggle-hint {
+  margin-left: 52px;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.schedule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.time-field {
+  width: 150px;
+}
+
+.schedule-summary {
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 14px;
+}
+
+.custom-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.custom-schedule code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: #f1f5f9;
+  font-family: Consolas, monospace;
+}
+
+.actions-card {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 20px;
+}
+
+.actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .save-button:not([disabled]) {
