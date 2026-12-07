@@ -11,6 +11,8 @@ using AssetManagement.Application.Common.Interfaces.ServiceDesk;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Common.Interfaces.Contacts;
+using AssetManagement.Application.Common.Interfaces.Settings;
+using AssetManagement.Infrastructure.Settings;
 using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Infrastructure.CaseNumbers;
 using AssetManagement.Infrastructure.Email;
@@ -48,6 +50,9 @@ public static class DependencyInjection
             options => options.UseSqlServer(connectionString),
             ServiceLifetime.Scoped);
 
+        // Must be the first hosted service: the others read the settings it loads.
+        services.AddHostedService<ApplicationSettingsInitializationService>();
+
         services.AddScoped<ICaseNumberGenerator, CaseNumberGenerator>();
 
         RegisterRepositories(services); 
@@ -83,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceDeskRequestOutboxRepository, ServiceDeskRequestOutboxRepository>();
         services.AddScoped<IServiceDeskSyncOperationsRepository, ServiceDeskSyncOperationsRepository>();
         services.AddScoped<IServiceDeskNoteOutboxRepository, ServiceDeskNoteOutboxRepository>();
+        services.AddScoped<IApplicationSettingRepository, ApplicationSettingRepository>();
     }
 
     private static void RegisterMicrosoftGraph(IServiceCollection services, IConfiguration configuration)

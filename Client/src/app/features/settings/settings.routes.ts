@@ -2,6 +2,13 @@ import { Routes } from '@angular/router';
 
 import { permissionGuard } from '../auth/guards/permission.guard';
 import { APPLICATION_PERMISSIONS } from '../auth/authorization/application-permission';
+import { USER_SYNCHRONIZATION_SECTION } from './data-access/settings-models';
+
+const viewSettings = {
+  permissions: [
+    APPLICATION_PERMISSIONS.settingsRead,
+  ],
+};
 
 export const settingsRoutes: Routes = [
   {
@@ -15,10 +22,35 @@ export const settingsRoutes: Routes = [
         data: {
           permissions: [
             APPLICATION_PERMISSIONS.serviceCasesManageAll,
+            APPLICATION_PERMISSIONS.settingsRead,
           ],
         },
         loadComponent: () => import('./settings-dashboard/settings-dashboard')
             .then(component => component.SettingsDashboard),
+      },
+      {
+        path: 'scheduled-emails',
+        canActivate: [permissionGuard],
+        data: viewSettings,
+        loadComponent: () => import('./scheduled-emails/scheduled-emails').then(component => component.ScheduledEmails),
+      },
+      {
+        path: 'sections/:section',
+        canActivate: [permissionGuard],
+        data: viewSettings,
+        loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
+      },
+      {
+        path: 'user-synchronization',
+        canActivate: [permissionGuard],
+        data: { ...viewSettings, section: USER_SYNCHRONIZATION_SECTION },
+        loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
+      },
+      {
+        path: 'changes',
+        canActivate: [permissionGuard],
+        data: viewSettings,
+        loadComponent: () => import('./settings-change-log/settings-change-log').then(component => component.SettingsChangeLog),
       },
       {
         path: 'service-desk',

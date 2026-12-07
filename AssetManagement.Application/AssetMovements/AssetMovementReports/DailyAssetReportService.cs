@@ -28,7 +28,7 @@ public abstract class DailyAssetReportService<TOptions> : IDailyAssetReportServi
     protected DailyAssetReportService(
         IUnreturnedEmployeeAssetReportRepository reportRepository,
         IEmailSender emailSender,
-        IOptions<TOptions> options,
+        IOptionsMonitor<TOptions> options,
         TimeProvider timeProvider,
         ILogger logger,
         IStoreRepository storeRepository,
@@ -44,7 +44,7 @@ public abstract class DailyAssetReportService<TOptions> : IDailyAssetReportServi
 
         _reportRepository = reportRepository;
         _emailSender = emailSender;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _timeProvider = timeProvider;
         _logger = logger;
         _storeRepository = storeRepository;

@@ -47,7 +47,7 @@ namespace AssetManagement.Tests.Application.Users
                 _employeeRepository,
                 _storeRepository,
                 TimeProvider.System,
-                Options.Create(_options),
+                new TestOptionsMonitor<SynchronizeEntraUsersOptions>(_options),
                 NullLogger<SynchronizeEntraUsersHandler>.Instance);
         }
 

@@ -180,6 +180,28 @@ public static class AuthorizationServiceCollectionExtensions
                             new PermissionRequirement(
                                 ApplicationPermissions.InventoriesManage));
                     });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.ViewSettings,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.SettingsRead));
+                    });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.ManageSettings,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.SettingsManage));
+                    });
         });
 
         services.AddScoped<

@@ -134,7 +134,7 @@ public sealed class StartInventoryHandler
         ICurrentApplicationUserResolver currentUserResolver,
         IInventoryNotificationService notificationService,
         InventoryDetailsBuilder detailsBuilder,
-        IOptions<InventoryOptions> options,
+        IOptionsMonitor<InventoryOptions> options,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(storeRepository);
@@ -154,7 +154,7 @@ public sealed class StartInventoryHandler
         _currentUserResolver = currentUserResolver;
         _notificationService = notificationService;
         _detailsBuilder = detailsBuilder;
-        _options = options.Value;
+        _options = options.CurrentValue;
         _timeProvider = timeProvider;
     }
 

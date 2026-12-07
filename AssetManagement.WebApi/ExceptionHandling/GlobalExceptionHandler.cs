@@ -1,4 +1,5 @@
-﻿using AssetManagement.Application.AssetMovements.Exceptions;
+﻿using AssetManagement.Application.Settings.Exceptions;
+using AssetManagement.Application.AssetMovements.Exceptions;
 using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Contacts;
@@ -201,6 +202,24 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     "The outbox state or processing operation identifier has changed."),
 
             AssetMovementStateConflictException => CreateAssetMovementConflictProblemDetails(context, exception.Message),
+
+            SettingSectionNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "The requested setting section was not found.",
+                    exception.Message),
+
+            SettingSectionHasNoJobException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status400BadRequest,
+                    "The setting section has no scheduled job.",
+                    exception.Message),
+
+            SettingsVersionConflictException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status409Conflict,
+                    "A beállításokat közben más módosította.",
+                    "Töltsd be újra az oldalt, és ismételd meg a módosítást."),
 
             _ =>
                 CreateInternalServerErrorProblemDetails(context)

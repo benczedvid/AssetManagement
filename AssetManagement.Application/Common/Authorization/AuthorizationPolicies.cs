@@ -38,5 +38,15 @@
         /// Policy for starting, approving, sending back and cancelling inventories.
         /// </summary>
         public const string ManageInventories = nameof(ManageInventories);
+
+        /// <summary>
+        /// Policy for viewing the runtime-editable application settings and their change log.
+        /// </summary>
+        public const string ViewSettings = nameof(ViewSettings);
+
+        /// <summary>
+        /// Policy for changing the runtime-editable application settings.
+        /// </summary>
+        public const string ManageSettings = nameof(ManageSettings);
             }
 }

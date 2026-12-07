@@ -1,3 +1,4 @@
+using AssetManagement.Tests.Fakes;
 using AssetManagement.Application.Common.Email;
 using AssetManagement.Application.Common.Interfaces.Email;
 using AssetManagement.Application.Inventories;
@@ -125,7 +126,7 @@ public sealed class InventoryNotificationServiceTests
     private InventoryNotificationService CreateService(bool enabled = true) => new(
         _emailSender,
         _database.InventoryRepository,
-        Options.Create(new InventoryOptions
+        new TestOptionsMonitor<InventoryOptions>(new InventoryOptions
         {
             NotificationsEnabled = enabled,
             StoreRecipientAddressesTemplate = ["Prak_{0}_RT@praktiker.hu", "Prak_{0}_AT@praktiker.hu"],

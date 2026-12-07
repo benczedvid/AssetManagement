@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.save-button:not([disabled]) {
+  --mat-button-filled-container-color: #facc15;
+  --mat-button-filled-label-text-color: #002b51;
+}

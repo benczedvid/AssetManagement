@@ -1,3 +1,4 @@
+using AssetManagement.Tests.Fakes;
 using AssetManagement.Application.Common.Email;
 using AssetManagement.Application.Common.Interfaces.Email;
 using AssetManagement.Application.Stores.AssetDiscrepancyReport;
@@ -111,7 +112,7 @@ public sealed class StoreAssetDiscrepancyReportServiceTests
 
     private StoreAssetDiscrepancyReportService CreateService(bool enabled = true, bool testMode = false)
     {
-        var options = Options.Create(new StoreAssetDiscrepancyReportOptions
+        var options = new TestOptionsMonitor<StoreAssetDiscrepancyReportOptions>(new StoreAssetDiscrepancyReportOptions
         {
             Enabled = enabled,
             CronExpression = "0 0 7 ? * MON",

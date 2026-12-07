@@ -1,4 +1,5 @@
-﻿using AssetManagement.Application.AssetHistories.GetAssetHistory;
+﻿using AssetManagement.Application.Settings;
+using AssetManagement.Application.AssetHistories.GetAssetHistory;
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
 using AssetManagement.Application.AssetMovements.CreateAssetMovement;
 using AssetManagement.Application.Assets.AssignAssetUser;
@@ -158,6 +159,8 @@ namespace AssetManagement.Application
 
             services.AddScoped<ResolveServiceDeskReconciliationHandler>();
             services.AddScoped<RequestServiceDeskNoteRetryHandler>();
+
+            services.AddApplicationSettings();
 
             return services;
         }
