@@ -62,9 +62,27 @@ public sealed record GetInventoriesResponse(IReadOnlyList<InventoryListItemRespo
 /// <summary>
 /// One item of an inventory.
 /// </summary>
+/// <param name="Id">The ID of the inventory item.</param>
+/// <param name="AssetId">The ID of the asset.</param>
+/// <param name="InventoryNumber">The inventory number.</param>
+/// <param name="AssetName">The name of the asset.</param>
+/// <param name="AssetType">The type of the asset.</param>
+/// <param name="Manufacturer">The manufacturer of the asset.</param>
+/// <param name="Model">The model of the asset.</param>
+/// <param name="SerialNumber">The serial number of the asset.</param>
+/// <param name="RfidTagId">The RFID tag ID of the asset.</param>
+/// <param name="AssetStatusAtStart">The status of the asset at the start of the inventory.</param>
+/// <param name="IsExpected">True if the asset is expected in the inventory.</param>
+/// <param name="Result">The result of the inventory item.</param>
 /// <param name="MissingBySubmission">True when the item became missing because it was still pending when the counting was submitted.</param>
+/// <param name="CheckedByUserName">The username of the user who checked the item.</param>
+/// <param name="CheckedAtUtc">The UTC timestamp when the item was checked.</param>
+/// <param name="Note">A note about the inventory item.</param>
 /// <param name="ResponsibleStoreNumber">The responsible store of the asset when the item was created, when it differs from the inventory's store.</param>
+/// <param name="ResponsibleStoreName">The name of the responsible store.</param>
 /// <param name="CurrentAssetStatus">The current status of the asset.</param>
+/// <param name="CurrentStoreNumber">The number of the current store.</param>
+/// <param name="CurrentStoreName">The name of the current store.</param>
 /// <param name="ChangedSinceStart">True when the status or the responsible store of the asset changed since the item was created.</param>
 public sealed record InventoryItemResponse(
     Guid Id,
@@ -143,6 +161,9 @@ public sealed record InventoryPreviewRowResponse(
 /// <summary>
 /// What the launch screen shows for a store.
 /// </summary>
+/// <param name="StoreId">The ID of the store.</param>
+/// <param name="StoreNumber">The number of the store.</param>
+/// <param name="StoreName">The name of the store.</param>
 /// <param name="Rows">One row per countable asset type. ExpectedCount: active assets (In_Store, Used_In_Store). OtherCount: other non-disposed assets, for information.</param>
 /// <param name="OpenInventory">The open inventory of the store, if there is one; a new one cannot be started until it is closed.</param>
 public sealed record InventoryPreviewResponse(
