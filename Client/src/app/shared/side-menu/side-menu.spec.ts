@@ -34,21 +34,21 @@ describe('SideMenuComponent', () => {
 
   it('összecsukja és kinyitja a menüpontokat', () => {
     const button: HTMLButtonElement =
-      fixture.nativeElement.querySelector('.side-menu-heading');
+      fixture.nativeElement.querySelector('button[aria-expanded]');
 
-    expect(fixture.nativeElement.querySelector('.side-menu-items'))
-      .not.toBeNull();
-
-    button.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.side-menu-items'))
-      .toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]').length).toBe(1);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
 
     button.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.side-menu-items'))
-      .not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]').length).toBe(1);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 });

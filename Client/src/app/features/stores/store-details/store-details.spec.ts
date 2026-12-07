@@ -56,7 +56,8 @@ describe('StoreDetails', () => {
     expect(text).toContain('101 – Budaörs');
     expect(component.rows().map(row => row.assetType)).toEqual(['Notebook', 'Monitor', 'PDT']);
     expect(text).toContain('nincs meghatározva');
-    expect(text).toContain('-3');
+    // The discrepancy uses a real minus sign (U+2212), not a hyphen.
+    expect(text).toContain('−3');
     expect(text).toContain('+1');
   });
 
