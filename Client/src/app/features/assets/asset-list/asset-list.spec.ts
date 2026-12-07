@@ -8,7 +8,7 @@ import { NotificationService } from '../../../core/notifications/notification-se
 import { CurrentUserApi } from '../../auth/current-user-api';
 import { AssetApi } from '../data-access/asset-api';
 import { GetAssetsResponse } from '../models/get-assets-response';
-import { AssetList } from './asset-list';
+import { ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY, AssetList, MAX_ASSET_COLUMN_WIDTH, MIN_ASSET_COLUMN_WIDTH } from './asset-list';
 import { FileDownloader } from '../../../shared/export/csv-export';
 
 const ASSET_TABLE_COLUMNS_STORAGE_KEY = 'asset-management.asset-list.visible-columns';
@@ -89,6 +89,7 @@ describe('AssetList', () => {
 
   afterEach(() => {
     localStorage.removeItem(ASSET_TABLE_COLUMNS_STORAGE_KEY);
+    localStorage.removeItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY);
   });
 
   it('should create', async () => {
@@ -147,6 +148,76 @@ describe('AssetList', () => {
     const sorted = component.dataSource.sortData([largeNumberAsset, smallNumberAsset], sort);
 
     expect(sorted.map(asset => asset.inventoryNumber)).toEqual([7, 1042]);
+  });
+
+  describe('column widths', () => {
+    function headerCell(column: string): HTMLElement {
+      return fixture.nativeElement.querySelector(`mat-header-cell.mat-column-${column}`);
+    }
+
+    it('should render a resize handle in every visible header cell', async () => {
+      await createComponent();
+
+      const headers: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('mat-header-cell'));
+      expect(headers.length).toBeGreaterThan(0);
+      expect(headers.every(header => header.querySelector('.asset-column-resize-handle') !== null)).toBeTrue();
+    });
+
+    it('should apply and save a column width', async () => {
+      await createComponent();
+
+      component.setColumnWidth('assetName', 320);
+      fixture.detectChanges();
+
+      expect(headerCell('assetName').getBoundingClientRect().width).toBe(320);
+      expect(JSON.parse(localStorage.getItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY)!)).toEqual({ assetName: 320 });
+    });
+
+    it('should restore the saved widths and ignore unknown columns', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY, JSON.stringify({ assetName: 300, unknown: 500, model: 'wide' }));
+      await createComponent();
+
+      expect(component.columnWidths()).toEqual({ assetName: 300 });
+      expect(headerCell('assetName').getBoundingClientRect().width).toBe(300);
+    });
+
+    it('should keep the width between the minimum and the maximum', async () => {
+      await createComponent();
+
+      component.setColumnWidth('assetName', 5);
+      expect(component.columnWidths().assetName).toBe(MIN_ASSET_COLUMN_WIDTH);
+
+      component.setColumnWidth('assetName', 99999);
+      expect(component.columnWidths().assetName).toBe(MAX_ASSET_COLUMN_WIDTH);
+    });
+
+    it('should widen the column with the arrow keys and not sort the table', async () => {
+      await createComponent();
+      component.setColumnWidth('assetName', 200);
+      fixture.detectChanges();
+      const sortBefore = component.dataSource.sort?.direction;
+
+      const handle: HTMLElement = headerCell('assetName').querySelector('.asset-column-resize-handle')!;
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      fixture.detectChanges();
+
+      expect(component.columnWidths().assetName).toBe(216);
+      expect(component.dataSource.sort?.direction).toBe(sortBefore!);
+    });
+
+    it('should reset one column on double click and all columns from the menu action', async () => {
+      await createComponent();
+      component.setColumnWidth('assetName', 300);
+      component.setColumnWidth('model', 250);
+
+      component.resetColumnWidth('assetName');
+      expect(component.columnWidths()).toEqual({ model: 250 });
+
+      component.resetColumnWidths();
+      expect(component.columnWidths()).toEqual({});
+      expect(localStorage.getItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY)).toBeNull();
+    });
   });
 
   describe('exportCsv', () => {

@@ -276,6 +276,13 @@
                     [disabled]="isDefaultColumnSelection()"
                     (click)="resetVisibleColumns()">Alapértelmezett nézet
             </button>
+            <button type="button"
+                    mat-button
+                    class="w-full"
+                    [disabled]="!hasCustomColumnWidths()"
+                    (click)="resetColumnWidths()">Oszlopszélességek visszaállítása
+            </button>
+            <p class="mt-1 px-2 text-xs text-slate-500">Az oszlopok szélessége a fejléc jobb szélén húzással állítható.</p>
           </div>
         </div>
       </mat-menu>
@@ -287,23 +294,42 @@
                    matSortActive="assetName"
                    matSortDirection="asc"
                    [matSortDisableClear]="true"
-                   class="asset-table">
+                   class="asset-table"
+                   [style]="columnWidthStyles()">
 
           <!-- Asset name -->
           <!-- Inventory number -->
           <ng-container matColumnDef="inventoryNumber">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés leltári szám szerint">Leltári szám</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés leltári szám szerint">Leltári szám<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'inventoryNumber'"
+                  (pointerdown)="startColumnResize('inventoryNumber', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('inventoryNumber')"
+                  (keydown)="onColumnResizeKeydown('inventoryNumber', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.inventoryNumber }}</mat-cell>
           </ng-container>
 
           <ng-container matColumnDef="assetName">
-            <mat-header-cell *matHeaderCellDef  mat-sort-header sortActionDescription="Rendezés név szerint">Név</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef  mat-sort-header sortActionDescription="Rendezés név szerint">Név<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assetName'"
+                  (pointerdown)="startColumnResize('assetName', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assetName')"
+                  (keydown)="onColumnResizeKeydown('assetName', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-semibold text-[#002B51]">{{ asset.assetName }}</mat-cell>
           </ng-container>
 
           <!-- Asset status -->
           <ng-container matColumnDef="assetStatus">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés állapot szerint">Állapot</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés állapot szerint">Állapot<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assetStatus'"
+                  (pointerdown)="startColumnResize('assetStatus', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assetStatus')"
+                  (keydown)="onColumnResizeKeydown('assetStatus', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap">
               <span [class]="'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ' +  getStatusClass(asset.assetStatus)">
                 {{getAssetStatusLabel(asset.assetStatus)}}
@@ -313,55 +339,109 @@
 
           <!-- Asset type -->
           <ng-container matColumnDef="assetType">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés típus szerint">Típus</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés típus szerint">Típus<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assetType'"
+                  (pointerdown)="startColumnResize('assetType', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assetType')"
+                  (keydown)="onColumnResizeKeydown('assetType', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">{{getAssetTypeLabel(asset.assetType)}}</mat-cell>
           </ng-container>
 
           <!-- StoreNumber -->
           <ng-container matColumnDef="assignedStoreNumber">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés áruház szerint">Áruház</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés áruház szerint">Áruház<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assignedStoreNumber'"
+                  (pointerdown)="startColumnResize('assignedStoreNumber', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assignedStoreNumber')"
+                  (keydown)="onColumnResizeKeydown('assignedStoreNumber', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">{{asset.assignedStoreNumber || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- Manufacturer -->
           <ng-container matColumnDef="manufacturer">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés gyártó szerint">Gyártó</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés gyártó szerint">Gyártó<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'manufacturer'"
+                  (pointerdown)="startColumnResize('manufacturer', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('manufacturer')"
+                  (keydown)="onColumnResizeKeydown('manufacturer', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">{{asset.manufacturer || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- Model -->
           <ng-container matColumnDef="model">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés modell szerint">Modell</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés modell szerint">Modell<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'model'"
+                  (pointerdown)="startColumnResize('model', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('model')"
+                  (keydown)="onColumnResizeKeydown('model', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">{{asset.model || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- Serial number -->
           <ng-container matColumnDef="serialNumber">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés sorozatszám szerint">Gyáriszám</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés sorozatszám szerint">Gyáriszám<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'serialNumber'"
+                  (pointerdown)="startColumnResize('serialNumber', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('serialNumber')"
+                  (keydown)="onColumnResizeKeydown('serialNumber', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{asset.serialNumber || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- MAC address -->
           <ng-container matColumnDef="macAddress">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés MAC-cím szerint">MAC-cím</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés MAC-cím szerint">MAC-cím<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'macAddress'"
+                  (pointerdown)="startColumnResize('macAddress', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('macAddress')"
+                  (keydown)="onColumnResizeKeydown('macAddress', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{asset.macAddress || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- Wi-Fi MAC address -->
           <ng-container matColumnDef="wifiMacAddress">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés Wi-Fi MAC-cím szerint">Wi-Fi MAC-cím</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés Wi-Fi MAC-cím szerint">Wi-Fi MAC-cím<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'wifiMacAddress'"
+                  (pointerdown)="startColumnResize('wifiMacAddress', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('wifiMacAddress')"
+                  (keydown)="onColumnResizeKeydown('wifiMacAddress', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{asset.wifiMacAddress || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- IMEI -->
           <ng-container matColumnDef="imei">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés IMEI szerint">IMEI</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés IMEI szerint">IMEI<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'imei'"
+                  (pointerdown)="startColumnResize('imei', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('imei')"
+                  (keydown)="onColumnResizeKeydown('imei', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{asset.imei || 'Nincs megadva'}}</mat-cell>
           </ng-container>
 
           <!-- Assigned employee -->
           <ng-container matColumnDef="assignedEmployeeName">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés használó szerint">Jelenleg használja</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés használó szerint">Jelenleg használja<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assignedEmployeeName'"
+                  (pointerdown)="startColumnResize('assignedEmployeeName', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assignedEmployeeName')"
+                  (keydown)="onColumnResizeKeydown('assignedEmployeeName', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">
                 @if (asset.assignedEmployeeName) {
                   <span class="inline-flex rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{{ asset.assignedEmployeeName }} </span>
@@ -373,25 +453,49 @@
 
           <!-- CreatedAtUtc -->
           <ng-container matColumnDef="createdAtUtc">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">Létrehozva</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">Létrehozva<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'createdAtUtc'"
+                  (pointerdown)="startColumnResize('createdAtUtc', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('createdAtUtc')"
+                  (keydown)="onColumnResizeKeydown('createdAtUtc', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.createdAtUtc + 'Z'| date:'yyyy.MM.dd. HH:mm' }}</mat-cell>
           </ng-container>
 
           <!-- Vendor -->
           <ng-container matColumnDef="assignedVendorName">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">Beszállító</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">Beszállító<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assignedVendorName'"
+                  (pointerdown)="startColumnResize('assignedVendorName', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assignedVendorName')"
+                  (keydown)="onColumnResizeKeydown('assignedVendorName', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.assignedVendorName }}</mat-cell>
           </ng-container>
 
                     <!-- RfidTagId -->
           <ng-container matColumnDef="rfidTagId">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">RFID címke ID</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">RFID címke ID<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'rfidTagId'"
+                  (pointerdown)="startColumnResize('rfidTagId', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('rfidTagId')"
+                  (keydown)="onColumnResizeKeydown('rfidTagId', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.rfidTagId }}</mat-cell>
           </ng-container>
 
           <!-- WarrantyEndDate -->
           <ng-container matColumnDef="warrantyEndDate">
-            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés garancia vége szerint">Garancia vége</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés garancia vége szerint">Garancia vége<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'warrantyEndDate'"
+                  (pointerdown)="startColumnResize('warrantyEndDate', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('warrantyEndDate')"
+                  (keydown)="onColumnResizeKeydown('warrantyEndDate', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.warrantyEndDate }}</mat-cell>
           </ng-container>
           <!-- Header row -->

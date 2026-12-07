@@ -222,3 +222,12 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 .mdc-notched-outline__notch {
   border-right-style: none !important;
 }
+
+/*
+ * Eszközlista oszlop-átméretezés: húzás közben az egész oldalon
+ * átméretező kurzor, szövegkijelölés nélkül.
+ */
+body.asset-column-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
