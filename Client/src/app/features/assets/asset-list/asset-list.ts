@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import { GetAssetsResponse } from '../models/get-assets-response';
 import { ASSET_STATUS_LABELS, AssetStatus } from '../models/asset-status';
 import { ASSET_TYPE_LABELS, AssetType } from '../models/asset-type';
 import { SideMenuComponent, SideMenuItem } from '../../../shared/side-menu/side-menu';
+import { buildCsv, CsvColumn, FileDownloader } from '../../../shared/export/csv-export';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, finalize, Subject } from 'rxjs';
 
@@ -67,6 +68,7 @@ export class AssetList implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fileDownloader = inject(FileDownloader);
 
   private readonly searchChanged = new Subject<string>();
   readonly storeMenuItems = signal<SideMenuItem[]>([]);
@@ -483,6 +485,44 @@ export class AssetList implements OnInit {
 
     this.visibleColumns.set(orderedColumns);
     this.saveVisibleColumns(orderedColumns);
+  }
+
+  /**
+   * Downloads the assets currently shown in the table as a CSV file: every row that
+   * matches the filters and the search (not only the current page), in the table's
+   * sort order, with the visible columns.
+   */
+  exportCsv(): void {
+    const sort = this.dataSource.sort;
+    const rows = sort
+      ? this.dataSource.sortData([...this.dataSource.filteredData], sort)
+      : this.dataSource.filteredData;
+    const labels = new Map(this.availableColumns.map(column => [column.id, column.label]));
+    const columns: CsvColumn<GetAssetsResponse>[] = this.displayedColumns().map(columnId => ({
+      header: labels.get(columnId) ?? columnId,
+      value: asset => this.getExportValue(asset, columnId),
+    }));
+    const fileName = `eszkozlista_${formatDate(new Date(), 'yyyy-MM-dd', 'en-US')}.csv`;
+
+    this.fileDownloader.downloadCsv(buildCsv(rows, columns), fileName);
+  }
+
+  private getExportValue(asset: GetAssetsResponse, columnId: AssetTableColumn): string | number | null {
+    switch (columnId) {
+      case 'assetStatus':
+        return this.getAssetStatusLabel(asset.assetStatus);
+      case 'assetType':
+        return this.getAssetTypeLabel(asset.assetType);
+      case 'createdAtUtc':
+        return asset.createdAtUtc ? formatDate(this.asUtc(asset.createdAtUtc), 'yyyy.MM.dd. HH:mm', 'en-US') : null;
+      default:
+        return asset[columnId];
+    }
+  }
+
+  /** The API sends UTC times without a zone designator; the table appends 'Z' the same way. */
+  private asUtc(value: string): string {
+    return /(Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`;
   }
 
   private getErrorMessage(error: HttpErrorResponse): string {

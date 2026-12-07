@@ -9,6 +9,7 @@ import { CurrentUserApi } from '../../auth/current-user-api';
 import { AssetApi } from '../data-access/asset-api';
 import { GetAssetsResponse } from '../models/get-assets-response';
 import { AssetList } from './asset-list';
+import { FileDownloader } from '../../../shared/export/csv-export';
 
 const ASSET_TABLE_COLUMNS_STORAGE_KEY = 'asset-management.asset-list.visible-columns';
 
@@ -48,6 +49,12 @@ describe('AssetList', () => {
   const smallNumberAsset = createAsset({ inventoryNumber: 7, assetName: 'Alpha', serialNumber: 'AAA-111' });
   const largeNumberAsset = createAsset({ inventoryNumber: 1042, assetName: 'Bravo', serialNumber: 'BBB-222' });
 
+  let fileDownloader: jasmine.SpyObj<FileDownloader>;
+
+  beforeEach(() => {
+    fileDownloader = jasmine.createSpyObj<FileDownloader>('FileDownloader', ['downloadCsv']);
+  });
+
   async function createComponent(): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [AssetList],
@@ -63,6 +70,7 @@ describe('AssetList', () => {
           },
         },
         { provide: NotificationService, useValue: { error: () => undefined, success: () => undefined } },
+        { provide: FileDownloader, useValue: fileDownloader },
       ],
     }).compileComponents();
 
@@ -139,5 +147,53 @@ describe('AssetList', () => {
     const sorted = component.dataSource.sortData([largeNumberAsset, smallNumberAsset], sort);
 
     expect(sorted.map(asset => asset.inventoryNumber)).toEqual([7, 1042]);
+  });
+
+  describe('exportCsv', () => {
+    function exportRows(): string[] {
+      component.exportCsv();
+
+      return fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n').filter(line => line.length > 0);
+    }
+
+    it('should export the visible columns with their Hungarian headers', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['inventoryNumber', 'assetName', 'assetStatus', 'assetType']));
+      await createComponent();
+
+      expect(exportRows()[0]).toBe('Leltári szám;Név;Állapot;Típus');
+    });
+
+    it('should export labels instead of status and type codes', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['inventoryNumber', 'assetName', 'assetStatus', 'assetType']));
+      await createComponent();
+
+      expect(exportRows()).toContain('7;Alpha;Áruházban;PDT');
+    });
+
+    it('should export only the assets that match the search, in the table sort order', async () => {
+      await createComponent();
+      component.dataSource.sort!.sort({ id: 'inventoryNumber', start: 'desc', disableClear: true });
+
+      expect(exportRows().slice(1).map(line => line.split(';')[0])).toEqual(['1042', '7']);
+
+      search('Alpha');
+
+      expect(exportRows().slice(1).map(line => line.split(';')[0])).toEqual(['7']);
+    });
+
+    it('should export every filtered asset, not only the current page', async () => {
+      await createComponent();
+      component.dataSource.paginator!.pageSize = 1;
+      component.dataSource.paginator!.page.emit();
+
+      expect(exportRows().length).toBe(3);
+    });
+
+    it('should name the file after the asset list and the current date', async () => {
+      await createComponent();
+      component.exportCsv();
+
+      expect(fileDownloader.downloadCsv.calls.mostRecent().args[1]).toMatch(/^eszkozlista_\d{4}-\d{2}-\d{2}\.csv$/);
+    });
   });
 });
