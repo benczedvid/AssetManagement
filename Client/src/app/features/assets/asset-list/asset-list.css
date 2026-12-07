@@ -10,8 +10,9 @@
    ========================================================== */
 
 .asset-table {
-  width: 100%;
-  min-width: 1320px;
+  /* A táblázat a látható oszlopok összszélességéhez igazodik, de legalább kitölti a konténert. */
+  width: max-content;
+  min-width: 100%;
   background-color: rgb(255 255 255);
 }
 
@@ -20,7 +21,6 @@
    ========================================================== */
 
 .asset-table .mat-mdc-header-row {
-  min-width: 1320px;
   background-color: rgb(0 43 81);
 }
 
@@ -42,10 +42,6 @@
    Data rows and cells
    ========================================================== */
 
-.asset-table .mat-mdc-row {
-  min-width: 1320px;
-}
-
 .asset-table .mat-mdc-cell {
   box-sizing: border-box;
   min-width: 8rem;
@@ -59,72 +55,105 @@
 
 /* ==========================================================
    Column widths
+   Minden oszlopnak fix alapszélessége van; a maradék hely
+   egyenletesen oszlik el, így egy oszlop kikapcsolása után
+   nem marad üres mező a helyén.
    ========================================================== */
 
 .asset-table .mat-column-inventoryNumber {
-  flex: 0 0 7rem;
-  width: 7rem;
-  min-width: 7rem;
+  flex: 1 0 10rem;
+  width: 10rem;
+  min-width: 10rem;
 }
 
 .asset-table .mat-column-assetName {
-  flex: 0 0 9rem;
+  flex: 1 0 9rem;
   width: 9rem;
   min-width: 9rem;
 }
 
 .asset-table .mat-column-assetStatus {
-  flex: 0 0 12rem;
+  flex: 1 0 12rem;
   width: 12rem;
   min-width: 12rem;
 }
 
 .asset-table .mat-column-assetType {
-  flex: 0 0 9rem;
+  flex: 1 0 9rem;
   width: 9rem;
   min-width: 9rem;
 }
 
 .asset-table .mat-column-manufacturer {
-  flex: 0 0 8rem;
+  flex: 1 0 8rem;
   width: 8rem;
   min-width: 8rem;
 }
 
 .asset-table .mat-column-model {
-  flex: 0 0 8rem;
+  flex: 1 0 8rem;
   width: 8rem;
   min-width: 8rem;
 }
 
 .asset-table .mat-column-serialNumber {
-  flex: 0 0 12rem;
+  flex: 1 0 12rem;
   width: 12rem;
   min-width: 12rem;
 }
 
 .asset-table .mat-column-macAddress {
-  flex: 0 0 12rem;
+  flex: 1 0 12rem;
   width: 12rem;
   min-width: 12rem;
 }
 
 .asset-table .mat-column-wifiMacAddress {
-  flex: 0 0 12rem;
+  flex: 1 0 12rem;
   width: 12rem;
   min-width: 12rem;
 }
 
 .asset-table .mat-column-imei {
-  flex: 0 0 11rem;
+  flex: 1 0 11rem;
   width: 11rem;
   min-width: 11rem;
 }
 
 .asset-table .mat-column-assignedEmployeeName {
-  flex: 0 0 14rem;
+  flex: 1 0 14rem;
   width: 14rem;
   min-width: 14rem;
+}
+
+.asset-table .mat-column-assignedStoreNumber {
+  flex: 1 0 8rem;
+  width: 8rem;
+  min-width: 8rem;
+}
+
+.asset-table .mat-column-createdAtUtc {
+  flex: 1 0 12rem;
+  width: 12rem;
+  min-width: 12rem;
+}
+
+.asset-table .mat-column-assignedVendorName {
+  flex: 1 0 10rem;
+  width: 10rem;
+  min-width: 10rem;
+}
+
+.asset-table .mat-column-rfidTagId {
+  flex: 1 0 14rem;
+  width: 14rem;
+  min-width: 14rem;
+}
+
+.asset-table .mat-column-warrantyEndDate {
+  flex: 1 0 10rem;
+  width: 10rem;
+  min-width: 10rem;
 }
 
 /* ==========================================================
