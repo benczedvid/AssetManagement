@@ -202,6 +202,17 @@ public static class AuthorizationServiceCollectionExtensions
                             new PermissionRequirement(
                                 ApplicationPermissions.SettingsManage));
                     });
+
+                options.AddPolicy(
+                    AuthorizationPolicies.ManageAssetCatalog,
+                    policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+
+                        policy.AddRequirements(
+                            new PermissionRequirement(
+                                ApplicationPermissions.AssetCatalogManage));
+                    });
         });
 
         services.AddScoped<

@@ -1,5 +1,7 @@
 ﻿using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.UpdateAsset;
+using AssetManagement.Application.Catalog;
+using AssetManagement.Domain.Entities.Catalog;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
@@ -21,6 +23,9 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
         private FakeUserAccessScopeResolver _userAccessScopeResolver = null!;
         private FakeCurrentApplicationUserResolver _currentApplicationUserResolver = null!;
         private FakeVendorRepository _vendorRepository = null!;
+        private FakeAssetCatalogRepository _catalogRepository = null!;
+        private AssetModelResolver _modelResolver = null!;
+        private AssetModel _defaultModel = null!;
         private UpdateAssetHandler _handler = null!;
 
         [TestInitialize]
@@ -33,6 +38,9 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             _userAccessScopeResolver = new FakeUserAccessScopeResolver();
             _currentApplicationUserResolver = new FakeCurrentApplicationUserResolver();
             _vendorRepository = new FakeVendorRepository();
+            _catalogRepository = new FakeAssetCatalogRepository();
+            _modelResolver = new AssetModelResolver(_catalogRepository);
+            _defaultModel = SeedModel("Lenovo", "ThinkPad T14", AssetType.Notebook);
 
             var currentUser = new ApplicationUserBuilder().Build();
 
@@ -45,7 +53,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                 _userRepository,
                 _userAccessScopeResolver,
                 _currentApplicationUserResolver,
-                _vendorRepository);
+                _vendorRepository,
+                _modelResolver);
         }
 
         [TestMethod]
@@ -60,7 +69,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _userRepository,
                         _userAccessScopeResolver,
                         _currentApplicationUserResolver,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("assetRepository", exception.ParamName);
         }
@@ -76,7 +86,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _userRepository,
                         _userAccessScopeResolver,
                         _currentApplicationUserResolver,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("assetHistoryRepository", exception.ParamName);
         }
@@ -92,7 +103,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _userRepository,
                         _userAccessScopeResolver,
                         _currentApplicationUserResolver,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("storeRepository", exception.ParamName);
         }
@@ -108,7 +120,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         null!,
                         _userAccessScopeResolver,
                         _currentApplicationUserResolver,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("userRepository", exception.ParamName);
         }
@@ -124,7 +137,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _userRepository,
                         null!,
                         _currentApplicationUserResolver,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("userAccessScopeResolver", exception.ParamName);
         }
@@ -140,7 +154,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                         _userRepository,
                         _userAccessScopeResolver,
                         null!,
-                        _vendorRepository));
+                        _vendorRepository,
+                        _modelResolver));
 
             Assert.AreEqual("currentApplicationUserResolver", exception.ParamName);
         }
@@ -232,8 +247,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             Assert.AreEqual(request.AssetName, response.AssetName);
             Assert.AreEqual(request.AssetType, response.AssetType);
             Assert.AreEqual(request.AssetStatus, response.AssetStatus);
-            Assert.AreEqual(request.Manufacturer, response.Manufacturer);
-            Assert.AreEqual(request.Model, response.Model);
+            Assert.AreEqual("Lenovo", response.Manufacturer);
+            Assert.AreEqual("ThinkPad T14", response.Model);
             Assert.AreEqual("IMMUTABLE-SERIAL", response.SerialNumber);
             Assert.AreEqual(request.MacAddress, response.MacAddress);
             Assert.AreEqual(request.WifiMacAddress, response.WifiMacAddress);
@@ -342,8 +357,6 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             var request = CreateValidRequest(assignedStoreId: store.Id) with
                 {
                     AssetName = "  Updated asset  ",
-                    Manufacturer = "  Lenovo  ",
-                    Model = "  ThinkPad T14  ",
                     MacAddress = "  A1:B2:C3:D4:E5:F6  ",
                     WifiMacAddress = "  F6:E5:D4:C3:B2:A1  ",
                     Imei = "  123456789123456  ",
@@ -546,8 +559,7 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,
-                Manufacturer: asset.Manufacturer,
-                Model: asset.Model,
+                AssetModelId: SeedModel(asset.Manufacturer, asset.Model, asset.AssetType).Id,
                 MacAddress: asset.MacAddress,
                 WifiMacAddress: asset.WiFiMacAddress,
                 Imei: asset.Imei,
@@ -829,7 +841,15 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             Assert.AreEqual(cancellationToken, _assetRepository.LastSaveChangesCancellationToken);
         }
 
-        private static UpdateAssetRequest CreateValidRequest(
+        private AssetModel SeedModel(string manufacturerName, string modelName, AssetType assetType)
+        {
+            var manufacturer = _catalogRepository.Manufacturers.SingleOrDefault(item => item.Name == manufacturerName)
+                ?? _catalogRepository.SeedManufacturer(manufacturerName);
+
+            return _catalogRepository.SeedModel(manufacturer, assetType, modelName);
+        }
+
+        private UpdateAssetRequest CreateValidRequest(
             Guid assignedStoreId,
             Guid? assignedUserId = null,
             Guid? assignedVendorId = null)
@@ -838,8 +858,7 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                 AssetName: "HUHQLAP9999",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "ThinkPad T14",
+                AssetModelId: _defaultModel.Id,
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifiMacAddress: "00:00:00:00:00:00",
                 Imei: "123456789123456",

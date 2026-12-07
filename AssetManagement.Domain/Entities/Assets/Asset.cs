@@ -1,4 +1,5 @@
 ﻿using AssetManagement.Domain.Entities.Assets.Exceptions;
+using AssetManagement.Domain.Entities.Catalog;
 using AssetManagement.Domain.Entities.Stores;
 using AssetManagement.Domain.Entities.Users;
 using AssetManagement.Domain.Entities.Vendors;
@@ -23,6 +24,17 @@ public sealed class Asset
     public AssetStatus AssetStatus { get; private set; }
     public string Manufacturer { get; private set; } = null!;
     public string Model { get; private set; } = null!;
+
+    /// <summary>
+    /// Gets the catalog model of the asset.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Manufacturer"/> and <see cref="Model"/> keep the names copied from the catalog,
+    /// so lists, reports and documents can read them without a join. The value is null only for
+    /// assets created before the catalog that could not be matched to a catalog model.
+    /// </remarks>
+    public Guid? AssetModelId { get; private set; }
+    public AssetModel? AssetModel { get; private set; }
     public string SerialNumber { get; private set; } = null!;
     public string? RfidTagId { get; private set; }
     public string? AssignedEmployeeNumber { get; private set; }
@@ -391,6 +403,28 @@ public sealed class Asset
         AssignedUserId = assignedUserId;
         WarrantyEndDate = warrantyEndDate;
     }
+    /// <summary>
+    /// Sets the catalog model of the asset and copies the manufacturer and model names from it.
+    /// </summary>
+    /// <remarks>The <see cref="AssetModel.Manufacturer"/> navigation must be loaded.</remarks>
+    /// <exception cref="ArgumentException">The model belongs to another asset category.</exception>
+    public void ApplyModel(AssetModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(model.Manufacturer, nameof(model));
+
+        if (model.AssetType != AssetType)
+        {
+            throw new ArgumentException(
+                $"The model belongs to the {model.AssetType} category, but the asset is a {AssetType}.",
+                nameof(model));
+        }
+
+        AssetModelId = model.Id;
+        Manufacturer = model.Manufacturer.Name;
+        Model = model.Name;
+    }
+
     public void AssignVendor(Guid vendorId)
     {
         if (vendorId == Guid.Empty)

@@ -1,5 +1,7 @@
 ﻿using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.CreateAsset;
+using AssetManagement.Application.Catalog;
+using AssetManagement.Domain.Entities.Catalog;
 using AssetManagement.Application.Stores;
 using AssetManagement.Application.Users;
 using AssetManagement.Application.Vendors;
@@ -16,6 +18,9 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
         private FakeStoreRepository _storeRepository = null!;
         private FakeApplicationUserRepository _userRepository = null!;
         private FakeVendorRepository _vendorRepository = null!;
+        private FakeAssetCatalogRepository _catalogRepository = null!;
+        private AssetModelResolver _modelResolver = null!;
+        private AssetModel _model = null!;
         private CreateAssetHandler _handler = null!;
 
         [TestInitialize]
@@ -25,28 +30,31 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
             _storeRepository = new FakeStoreRepository();
             _userRepository = new FakeApplicationUserRepository();
             _vendorRepository = new FakeVendorRepository();
-            _handler = new CreateAssetHandler(_assetRepository, _storeRepository, _userRepository, _vendorRepository);
+            _catalogRepository = new FakeAssetCatalogRepository();
+            _modelResolver = new AssetModelResolver(_catalogRepository);
+            _model = _catalogRepository.SeedModel(_catalogRepository.SeedManufacturer("Lenovo"), AssetType.Notebook, "21JN0008HV");
+            _handler = new CreateAssetHandler(_assetRepository, _storeRepository, _userRepository, _vendorRepository, _modelResolver);
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_AssetRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(null!, _storeRepository, _userRepository, _vendorRepository));
+                () => new CreateAssetHandler(null!, _storeRepository, _userRepository, _vendorRepository, _modelResolver));
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_StoreRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(_assetRepository, null!, _userRepository, _vendorRepository));
+                () => new CreateAssetHandler(_assetRepository, null!, _userRepository, _vendorRepository, _modelResolver));
         }
 
         [TestMethod]
         public void Constructor_Should_Throw_When_UserRepository_Is_Null()
         {
             Assert.ThrowsExactly<ArgumentNullException>(
-                () => new CreateAssetHandler(_assetRepository, _storeRepository, null!, _vendorRepository));
+                () => new CreateAssetHandler(_assetRepository, _storeRepository, null!, _vendorRepository, _modelResolver));
         }
 
         [TestMethod]
@@ -91,8 +99,9 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
             Assert.AreEqual(request.AssetName, response.AssetName);
             Assert.AreEqual(request.AssetType, response.AssetType);
             Assert.AreEqual(request.AssetStatus, response.AssetStatus);
-            Assert.AreEqual(request.Manufacturer, response.Manufacturer);
-            Assert.AreEqual(request.Model, response.Model);
+            Assert.AreEqual("Lenovo", response.Manufacturer);
+            Assert.AreEqual("21JN0008HV", response.Model);
+            Assert.AreEqual(_model.Id, _assetRepository.Assets.Single().AssetModelId);
             Assert.AreEqual(request.SerialNumber, response.SerialNumber);
             Assert.AreEqual(request.AssignedStoreId, response.AssignedStoreId);
             Assert.AreEqual(request.AssignedUserId, response.AssignedUserId);
@@ -289,7 +298,7 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
             Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
         }
 
-        private static CreateAssetRequest CreateValidRequest(
+        private CreateAssetRequest CreateValidRequest(
             Guid assignedStoreId,
             Guid? assignedUserId,
             Guid? assignedVendorId = null)
@@ -298,8 +307,7 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
                 AssetName: "HUHQLAP0287",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0008HV",
+                AssetModelId: _model.Id,
                 SerialNumber: "PF4KVG84",
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifimacAddress: "00:00:00:00:00:00",

@@ -22,14 +22,16 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         private AssetManagementWebApplicationFactory? _applicationFactory = null!;
         private HttpClient? _httpClient = null!;
         private JsonSerializerOptions _jsonOptions = null!;
+        private Guid _modelId;
 
         [TestInitialize]
-        public void Initialize()
+        public async Task Initialize()
         {
             _applicationFactory = new AssetManagementWebApplicationFactory();
             _httpClient = _applicationFactory.CreateClient();
             _jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
             _jsonOptions.Converters.Add(new JsonStringEnumConverter());
+            _modelId = (await CatalogSeeder.SeedModelAsync(_applicationFactory, "Lenovo", "21JN0009HV", AssetType.Notebook)).Id;
         }
 
         [TestCleanup]
@@ -70,8 +72,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0288",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0009HV",
+                AssetModelId: _modelId,
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifiMacAddress: "00:00:00:00:00:00",
                 Imei: "123456789123457",
@@ -91,8 +92,8 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
             Assert.AreEqual(updateAsset.AssetName, responseBody!.AssetName);
             Assert.AreEqual(updateAsset.AssetType, responseBody.AssetType);
             Assert.AreEqual(updateAsset.AssetStatus, responseBody.AssetStatus);
-            Assert.AreEqual(updateAsset.Manufacturer, responseBody.Manufacturer);
-            Assert.AreEqual(updateAsset.Model, responseBody.Model);
+            Assert.AreEqual("Lenovo", responseBody.Manufacturer);
+            Assert.AreEqual("21JN0009HV", responseBody.Model);
             Assert.AreEqual(asset.SerialNumber, responseBody.SerialNumber);
             Assert.AreEqual(updateAsset.MacAddress, responseBody.MacAddress);
             Assert.AreEqual(updateAsset.WifiMacAddress, responseBody.WifiMacAddress);
@@ -120,8 +121,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0288",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0009HV",
+                AssetModelId: _modelId,
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifiMacAddress: "00:00:00:00:00:00",
                 Imei: "123456789123457",
@@ -201,8 +201,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
                 AssetName: "HUHQLAP0288",
                 AssetType: AssetType.Notebook,
                 AssetStatus: AssetStatus.Used_In_HQ,
-                Manufacturer: "Lenovo",
-                Model: "21JN0009HV",
+                AssetModelId: _modelId,
                 MacAddress: "74:5D:22:3A:76:C7",
                 WifiMacAddress: "00:00:00:00:00:00",
                 Imei: "123456789123457",

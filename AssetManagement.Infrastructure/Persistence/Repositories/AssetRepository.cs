@@ -33,6 +33,7 @@ public sealed class AssetRepository : IAssetRepository
             .AsNoTracking()
             .Include(asset => asset.AssignedVendor)
             .Include(asset => asset.AssignedUser)
+            .Include(asset => asset.AssetModel)
             .SingleOrDefaultAsync(asset => asset.Id == id, cancellationToken);
     }
 
@@ -99,6 +100,7 @@ public sealed class AssetRepository : IAssetRepository
         return _dbContext.Assets
             .Include(asset => asset.AssignedVendor)
             .Include(asset => asset.AssignedUser)
+            .Include(asset => asset.AssetModel)
             .SingleOrDefaultAsync(
                 asset => asset.Id == id && asset.AssignedStoreId == storeId,
                 cancellationToken);

@@ -65,6 +65,11 @@ public static class ApplicationPermissions
     /// </summary>
     public const string SettingsManage = "Settings.Manage";
 
+    /// <summary>
+    /// Allows creating, renaming, archiving and restoring the manufacturers and models of the asset catalog.
+    /// </summary>
+    public const string AssetCatalogManage = "AssetCatalog.Manage";
+
     public static readonly IReadOnlySet<string> All =  new HashSet<string>(StringComparer.Ordinal)
         {
             DashboardReadAll,
@@ -87,6 +92,7 @@ public static class ApplicationPermissions
             InventoriesReadOwnStore,
             InventoriesCountOwnStore,
             SettingsRead,
-            SettingsManage
+            SettingsManage,
+            AssetCatalogManage
         };
 }

@@ -8,8 +8,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
     /// <param name="AssetName">The updated name of the asset.</param>
     /// <param name="AssetType">The updated type of the asset.</param>
     /// <param name="AssetStatus">The updated status of the asset.</param>
-    /// <param name="Manufacturer">The updated manufacturer of the asset.</param>
-    /// <param name="Model">The updated model of the asset.</param>
+    /// <param name="AssetModelId">The catalog model of the asset. An archived model can only be kept, not newly chosen.</param>
     /// <param name="MacAddress">The MAC address of the asset, when available.</param>
     /// <param name="WifiMacAddress">The Wi-Fi MAC address of the asset, when available.</param>
     /// <param name="Imei">The IMEI number of the asset, when available.</param>
@@ -24,8 +23,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         string AssetName,
         AssetType AssetType,
         AssetStatus AssetStatus,
-        string Manufacturer,
-        string Model,
+        Guid AssetModelId,
         string? MacAddress,
         string? WifiMacAddress,
         string? Imei,

@@ -1,4 +1,5 @@
 ﻿using AssetManagement.Application.Settings.Exceptions;
+using AssetManagement.Application.Catalog;
 using AssetManagement.Application.AssetMovements.Exceptions;
 using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.DisposeAsset;
@@ -202,6 +203,30 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     "The outbox state or processing operation identifier has changed."),
 
             AssetMovementStateConflictException => CreateAssetMovementConflictProblemDetails(context, exception.Message),
+
+            ManufacturerNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "A gyártó nem található.",
+                    exception.Message),
+
+            AssetModelNotFoundException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status404NotFound,
+                    "A típus nem található.",
+                    exception.Message),
+
+            AssetCatalogConflictException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status409Conflict,
+                    "Az eszközkatalógus módosítása ütközik a meglévő adatokkal.",
+                    exception.Message),
+
+            AssetModelNotSelectableException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status400BadRequest,
+                    "A kiválasztott típus nem használható.",
+                    exception.Message),
 
             SettingSectionNotFoundException => CreatePackageProblemDetails(
                     context,

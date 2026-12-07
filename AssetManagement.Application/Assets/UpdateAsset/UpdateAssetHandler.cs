@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using AssetManagement.Application.Catalog;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.AssetHistories;
@@ -25,6 +26,7 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         private readonly IVendorRepository _vendorRepository;
         private readonly IUserAccessScopeResolver _userAccessScopeResolver;
         private readonly ICurrentApplicationUserResolver  _currentApplicationUserResolver;
+        private readonly AssetModelResolver _modelResolver;
 
         public UpdateAssetHandler(
             IAssetRepository assetRepository,
@@ -33,8 +35,12 @@ namespace AssetManagement.Application.Assets.UpdateAsset
             IApplicationUserRepository userRepository,
             IUserAccessScopeResolver userAccessScopeResolver,
             ICurrentApplicationUserResolver currentApplicationUserResolver,
-            IVendorRepository vendorRepository)
+            IVendorRepository vendorRepository,
+            AssetModelResolver modelResolver)
         {
+            ArgumentNullException.ThrowIfNull(modelResolver);
+            _modelResolver = modelResolver;
+
             ArgumentNullException.ThrowIfNull(assetRepository);
             ArgumentNullException.ThrowIfNull(assetHistoryRepository);
             ArgumentNullException.ThrowIfNull(storeRepository);
@@ -80,14 +86,20 @@ namespace AssetManagement.Application.Assets.UpdateAsset
                 await EnsureVendorExistsAsync(request.AssignedVendorId.Value, cancellationToken);
             }
 
+            var model = await _modelResolver.ResolveAsync(
+                request.AssetModelId,
+                request.AssetType,
+                existingAsset.AssetModelId,
+                cancellationToken);
+
             var originalState = AssetAuditState.From(existingAsset);
 
             existingAsset.UpdateDetails(
                 assetName: request.AssetName,
                 assetType: request.AssetType,
                 assetStatus: request.AssetStatus,
-                manufacturer: request.Manufacturer,
-                model: request.Model,
+                manufacturer: model.Manufacturer.Name,
+                model: model.Name,
                 assignedStoreId: request.AssignedStoreId,
                 rfidTagId: request.RfIdTagId,
                 assignedUserId: request.AssignedUserId,
@@ -97,6 +109,8 @@ namespace AssetManagement.Application.Assets.UpdateAsset
                 operatingSystem: request.OperatingSystem,
                 operatingSystemVersion: request.OperatingSystemVersion,
                 warrantyEndDate: request.WarrantyEndDate);
+
+            existingAsset.ApplyModel(model);
 
             UpdateVendorAssignment(existingAsset, request.AssignedVendorId);
 

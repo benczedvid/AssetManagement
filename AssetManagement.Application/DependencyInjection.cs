@@ -63,6 +63,7 @@ using AssetManagement.Application.Vendors.DetachContactFromVendor;
 using AssetManagement.Application.Vendors.GetVendorById;
 using AssetManagement.Application.Vendors.GetVendors;
 using AssetManagement.Application.Vendors.UpdateVendor;
+using AssetManagement.Application.Catalog;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AssetManagement.Application
@@ -71,6 +72,10 @@ namespace AssetManagement.Application
     {
         public static IServiceCollection AddApplication( this IServiceCollection services)
         {
+            services.AddScoped<AssetCatalogQueryHandler>();
+            services.AddScoped<AssetCatalogCommandHandler>();
+            services.AddScoped<AssetModelResolver>();
+
             services.AddScoped<GetOrCreateCurrentUserHandler>();
             services.AddScoped<GetApplicationUsersHandler>();
             services.AddScoped<GetApplicationUserDetailsHandler>();

@@ -13,6 +13,7 @@ using AssetManagement.Domain.Entities.CaseNumbers;
 using AssetManagement.Domain.Entities.Packages;
 using AssetManagement.Domain.Entities.ServiceDesk;
 using AssetManagement.Domain.Entities.Inventories;
+using AssetManagement.Domain.Entities.Catalog;
 
 namespace AssetManagement.Infrastructure.Persistence
 {
@@ -29,6 +30,8 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<Employee> Employees => Set<Employee>();
         public DbSet<AssetMovement> AssetMovement => Set<AssetMovement>();
         public DbSet<Vendor> Vendors => Set<Vendor>();
+        public DbSet<Manufacturer> Manufacturers => Set<Manufacturer>();
+        public DbSet<AssetModel> AssetModels => Set<AssetModel>();
         public DbSet<Contact> Contacts => Set<Contact>();
         public DbSet<AssetHistory> AssetHistory => Set<AssetHistory>();
         public DbSet<ServiceCase> ServiceCases => Set<ServiceCase>();

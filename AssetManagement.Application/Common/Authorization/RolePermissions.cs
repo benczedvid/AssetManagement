@@ -21,7 +21,8 @@ public static class RolePermissions
                         ApplicationPermissions.InventoriesManage,
                         ApplicationPermissions.InventoriesReadAll,
                         ApplicationPermissions.SettingsRead,
-                        ApplicationPermissions.SettingsManage
+                        ApplicationPermissions.SettingsManage,
+                        ApplicationPermissions.AssetCatalogManage
                     },
 
                 [ApplicationRoleNames.HotlineAgent] =

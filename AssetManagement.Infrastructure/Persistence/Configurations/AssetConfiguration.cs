@@ -52,6 +52,7 @@ internal sealed class AssetConfiguration
         builder.Property(asset => asset.AssignedVendorId).IsRequired(false);
         builder.Property(asset => asset.RfidTagId).IsRequired(false);
         builder.Property(asset => asset.WarrantyEndDate).IsRequired(false);
+        builder.Property(asset => asset.AssetModelId).IsRequired(false);
 
         // Assigned by the database on insert (see AssetInventoryNumberSequence) and never changed afterwards.
         var inventoryNumber = builder.Property(asset => asset.InventoryNumber)
@@ -80,6 +81,9 @@ internal sealed class AssetConfiguration
 
         builder.HasIndex(asset => asset.AssignedVendorId)
             .HasDatabaseName("IX_Assets_AssignedVendorId");
+
+        builder.HasIndex(asset => asset.AssetModelId)
+            .HasDatabaseName("IX_Assets_AssetModelId");
     }
 
     private static void ConfigureRelationships(
@@ -101,6 +105,12 @@ internal sealed class AssetConfiguration
             .WithMany()
             .HasForeignKey(Asset => Asset.AssignedVendorId)
             .OnDelete(DeleteBehavior.SetNull)
+            .IsRequired(false);
+
+        builder.HasOne(asset => asset.AssetModel)
+            .WithMany()
+            .HasForeignKey(asset => asset.AssetModelId)
+            .OnDelete(DeleteBehavior.Restrict)
             .IsRequired(false);
     }
 }
