@@ -55,106 +55,154 @@
 
 /* ==========================================================
    Column widths
-   Minden oszlopnak fix alapszélessége van; a maradék hely
+   Minden oszlopnak van alapszélessége; a maradék hely
    egyenletesen oszlik el, így egy oszlop kikapcsolása után
    nem marad üres mező a helyén.
+   A felhasználó a fejléc jobb szélén húzva átméretezheti az
+   oszlopot: ilyenkor a komponens a táblázaton beállítja a
+   --asset-col-<oszlop>-flex/-width változókat, és az oszlop
+   pontosan a megadott szélességű lesz.
    ========================================================== */
 
 .asset-table .mat-column-inventoryNumber {
-  flex: 1 0 10rem;
-  width: 10rem;
-  min-width: 10rem;
+  flex: var(--asset-col-inventoryNumber-flex, 1 0 10rem);
+  width: var(--asset-col-inventoryNumber-width, 10rem);
+  min-width: var(--asset-col-inventoryNumber-width, 10rem);
 }
 
 .asset-table .mat-column-assetName {
-  flex: 1 0 9rem;
-  width: 9rem;
-  min-width: 9rem;
+  flex: var(--asset-col-assetName-flex, 1 0 9rem);
+  width: var(--asset-col-assetName-width, 9rem);
+  min-width: var(--asset-col-assetName-width, 9rem);
 }
 
 .asset-table .mat-column-assetStatus {
-  flex: 1 0 12rem;
-  width: 12rem;
-  min-width: 12rem;
+  flex: var(--asset-col-assetStatus-flex, 1 0 12rem);
+  width: var(--asset-col-assetStatus-width, 12rem);
+  min-width: var(--asset-col-assetStatus-width, 12rem);
 }
 
 .asset-table .mat-column-assetType {
-  flex: 1 0 9rem;
-  width: 9rem;
-  min-width: 9rem;
+  flex: var(--asset-col-assetType-flex, 1 0 9rem);
+  width: var(--asset-col-assetType-width, 9rem);
+  min-width: var(--asset-col-assetType-width, 9rem);
 }
 
 .asset-table .mat-column-manufacturer {
-  flex: 1 0 8rem;
-  width: 8rem;
-  min-width: 8rem;
+  flex: var(--asset-col-manufacturer-flex, 1 0 8rem);
+  width: var(--asset-col-manufacturer-width, 8rem);
+  min-width: var(--asset-col-manufacturer-width, 8rem);
 }
 
 .asset-table .mat-column-model {
-  flex: 1 0 8rem;
-  width: 8rem;
-  min-width: 8rem;
+  flex: var(--asset-col-model-flex, 1 0 8rem);
+  width: var(--asset-col-model-width, 8rem);
+  min-width: var(--asset-col-model-width, 8rem);
 }
 
 .asset-table .mat-column-serialNumber {
-  flex: 1 0 12rem;
-  width: 12rem;
-  min-width: 12rem;
+  flex: var(--asset-col-serialNumber-flex, 1 0 12rem);
+  width: var(--asset-col-serialNumber-width, 12rem);
+  min-width: var(--asset-col-serialNumber-width, 12rem);
 }
 
 .asset-table .mat-column-macAddress {
-  flex: 1 0 12rem;
-  width: 12rem;
-  min-width: 12rem;
+  flex: var(--asset-col-macAddress-flex, 1 0 12rem);
+  width: var(--asset-col-macAddress-width, 12rem);
+  min-width: var(--asset-col-macAddress-width, 12rem);
 }
 
 .asset-table .mat-column-wifiMacAddress {
-  flex: 1 0 12rem;
-  width: 12rem;
-  min-width: 12rem;
+  flex: var(--asset-col-wifiMacAddress-flex, 1 0 12rem);
+  width: var(--asset-col-wifiMacAddress-width, 12rem);
+  min-width: var(--asset-col-wifiMacAddress-width, 12rem);
 }
 
 .asset-table .mat-column-imei {
-  flex: 1 0 11rem;
-  width: 11rem;
-  min-width: 11rem;
+  flex: var(--asset-col-imei-flex, 1 0 11rem);
+  width: var(--asset-col-imei-width, 11rem);
+  min-width: var(--asset-col-imei-width, 11rem);
 }
 
 .asset-table .mat-column-assignedEmployeeName {
-  flex: 1 0 14rem;
-  width: 14rem;
-  min-width: 14rem;
+  flex: var(--asset-col-assignedEmployeeName-flex, 1 0 14rem);
+  width: var(--asset-col-assignedEmployeeName-width, 14rem);
+  min-width: var(--asset-col-assignedEmployeeName-width, 14rem);
 }
 
 .asset-table .mat-column-assignedStoreNumber {
-  flex: 1 0 8rem;
-  width: 8rem;
-  min-width: 8rem;
+  flex: var(--asset-col-assignedStoreNumber-flex, 1 0 8rem);
+  width: var(--asset-col-assignedStoreNumber-width, 8rem);
+  min-width: var(--asset-col-assignedStoreNumber-width, 8rem);
 }
 
 .asset-table .mat-column-createdAtUtc {
-  flex: 1 0 12rem;
-  width: 12rem;
-  min-width: 12rem;
+  flex: var(--asset-col-createdAtUtc-flex, 1 0 12rem);
+  width: var(--asset-col-createdAtUtc-width, 12rem);
+  min-width: var(--asset-col-createdAtUtc-width, 12rem);
 }
 
 .asset-table .mat-column-assignedVendorName {
-  flex: 1 0 10rem;
-  width: 10rem;
-  min-width: 10rem;
+  flex: var(--asset-col-assignedVendorName-flex, 1 0 10rem);
+  width: var(--asset-col-assignedVendorName-width, 10rem);
+  min-width: var(--asset-col-assignedVendorName-width, 10rem);
 }
 
 .asset-table .mat-column-rfidTagId {
-  flex: 1 0 14rem;
-  width: 14rem;
-  min-width: 14rem;
+  flex: var(--asset-col-rfidTagId-flex, 1 0 14rem);
+  width: var(--asset-col-rfidTagId-width, 14rem);
+  min-width: var(--asset-col-rfidTagId-width, 14rem);
 }
 
 .asset-table .mat-column-warrantyEndDate {
-  flex: 1 0 10rem;
-  width: 10rem;
-  min-width: 10rem;
+  flex: var(--asset-col-warrantyEndDate-flex, 1 0 10rem);
+  width: var(--asset-col-warrantyEndDate-width, 10rem);
+  min-width: var(--asset-col-warrantyEndDate-width, 10rem);
 }
+
+/* ==========================================================
+   Column resize handle
+   ========================================================== */
+
+.asset-table .mat-mdc-header-cell {
+  position: relative;
+}
+
+.asset-column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 0.75rem;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.asset-column-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  right: 0.3rem;
+  bottom: 25%;
+  width: 2px;
+  border-radius: 1px;
+  background-color: rgb(255 255 255 / 0.35);
+  transition: background-color 150ms ease;
+}
+
+.asset-column-resize-handle:hover::after,
+.asset-column-resize-handle.is-resizing::after,
+.asset-column-resize-handle:focus-visible::after {
+  top: 0;
+  bottom: 0;
+  background-color: rgb(255 237 0);
+}
+
+.asset-column-resize-handle:focus-visible {
+  outline: none;
+}
+
 
 /* ==========================================================
    Row interactions
