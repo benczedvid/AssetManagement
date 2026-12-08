@@ -34,6 +34,7 @@ function createAsset(overrides: Partial<GetAssetsResponse>): GetAssetsResponse {
     assignedStoreId: 'store-1',
     assignedStoreNumber: '001',
     assignedUserId: null,
+    assignedUserDisplayName: null,
     assignedEmployeeName: null,
     assignedVendorId: null,
     assignedVendorName: null,
@@ -56,17 +57,23 @@ describe('AssetList', () => {
     fileDownloader = jasmine.createSpyObj<FileDownloader>('FileDownloader', ['downloadCsv']);
   });
 
-  async function createComponent(initialUrl?: string): Promise<void> {
+  async function createComponent(
+    initialUrl?: string,
+    options: { roles?: readonly string[]; assets?: readonly GetAssetsResponse[] } = {},
+  ): Promise<void> {
+    const roles = options.roles ?? [];
+    const assets = options.assets ?? [largeNumberAsset, smallNumberAsset];
+
     await TestBed.configureTestingModule({
       imports: [AssetList],
       providers: [
         provideRouter([]),
-        { provide: AssetApi, useValue: { getAll: () => of([largeNumberAsset, smallNumberAsset]) } },
+        { provide: AssetApi, useValue: { getAll: () => of(assets) } },
         {
           provide: CurrentUserApi,
           useValue: {
             isInitialized: signal(true),
-            hasAnyRole: () => false,
+            hasAnyRole: (...requested: string[]) => requested.some(role => roles.includes(role)),
             canManageAssets: () => false,
           },
         },
@@ -358,6 +365,76 @@ describe('AssetList', () => {
       component.exportCsv();
 
       expect(fileDownloader.downloadCsv.calls.mostRecent().args[1]).toMatch(/^eszkozlista_\d{4}-\d{2}-\d{2}\.csv$/);
+    });
+  });
+
+  describe('assigned user (Felhasználó) column', () => {
+    const userAsset = createAsset({
+      inventoryNumber: 11,
+      assetName: 'Charlie',
+      serialNumber: 'CCC-333',
+      assignedUserId: 'user-1',
+      assignedUserDisplayName: 'Kovács Anna',
+    });
+    const otherAsset = createAsset({ inventoryNumber: 12, assetName: 'Delta', serialNumber: 'DDD-444' });
+
+    function selectableColumnIds(): string[] {
+      return component.selectTableColumns().map(column => column.id);
+    }
+
+    for (const role of ['ApplicationAdministrator', 'HotlineAgent', 'CentralUser']) {
+      it(`should show the column, offer it in the column chooser and allow searching by it for ${role}`, async () => {
+        await createComponent(undefined, { roles: [role], assets: [userAsset, otherAsset] });
+
+        expect(selectableColumnIds()).toContain('assignedUserDisplayName');
+        expect(component.displayedColumns()).toContain('assignedUserDisplayName');
+        expect(component.availableColumns.find(column => column.id === 'assignedUserDisplayName')?.label).toBe('Felhasználó');
+
+        search('kovacs anna');
+
+        expect(component.dataSource.filteredData.map(asset => asset.assetName)).toEqual(['Charlie']);
+      });
+    }
+
+    for (const role of ['StoreManagement', 'StoreAdministrator']) {
+      it(`should hide the column and not search by it for ${role}`, async () => {
+        localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['inventoryNumber', 'assetName', 'assetStatus', 'assignedUserDisplayName']));
+        await createComponent(undefined, { roles: [role], assets: [userAsset, otherAsset] });
+
+        expect(selectableColumnIds()).not.toContain('assignedUserDisplayName');
+        expect(component.displayedColumns()).not.toContain('assignedUserDisplayName');
+        expect(fixture.nativeElement.querySelector('.mat-column-assignedUserDisplayName')).toBeNull();
+
+        search('Kovács');
+
+        expect(component.dataSource.filteredData).toEqual([]);
+      });
+    }
+
+    it('should render the display name in the table for central users', async () => {
+      await createComponent(undefined, { roles: ['CentralUser'], assets: [userAsset] });
+      const cell: HTMLElement | null = fixture.nativeElement.querySelector('mat-cell.mat-column-assignedUserDisplayName');
+      expect(cell?.textContent).toContain('Kovács Anna');
+    });
+
+    it('should export the column only for central users', async () => {
+      const columns = ['inventoryNumber', 'assetName', 'assetStatus', 'assignedUserDisplayName'];
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(columns));
+      await createComponent(undefined, { roles: ['CentralUser'], assets: [userAsset] });
+      component.exportCsv();
+      const centralRows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
+
+      expect(centralRows[0]).toBe('Leltári szám;Név;Állapot;Felhasználó');
+      expect(centralRows[1]).toBe('11;Charlie;Áruházban;Kovács Anna');
+    });
+
+    it('should not export the column for store users', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['inventoryNumber', 'assetName', 'assetStatus', 'assignedUserDisplayName']));
+      await createComponent(undefined, { roles: ['StoreManagement'], assets: [userAsset] });
+      component.exportCsv();
+      const storeRows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
+
+      expect(storeRows[0]).toBe('Leltári szám;Név;Állapot');
     });
   });
 });

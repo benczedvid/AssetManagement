@@ -137,6 +137,73 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         }
 
         [TestMethod]
+        public async Task GetAssets_Should_Return_Assigned_User_DisplayName_To_Central_User()
+        {
+            var store = new StoreBuilder().Build();
+            var centralUser = new ApplicationUserBuilder().AsCentralUser().Build();
+            var assignedUser = new ApplicationUserBuilder()
+                .WithEntraObjectId(Guid.NewGuid())
+                .WithDisplayName("Kovács Anna")
+                .Build();
+
+            await SeedStore(store);
+            await SeedUser(centralUser);
+            await SeedUser(assignedUser);
+
+            AddAuthenticatedHeaders(centralUser);
+            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.ApplicationRoleHeader, nameof(ApplicationRole.CentralUser));
+
+            var asset = new AssetBuilder()
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(assignedUser.Id)
+                .Build();
+            await SeedAsset(asset);
+
+            using var response = await _httpClient!.GetAsync("/api/assets", CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+
+            var responseBody = await response.Content.ReadFromJsonAsync<IReadOnlyList<GetAssetsResponse>>(_jsonOptions, CancellationToken.None);
+            Assert.IsNotNull(responseBody);
+            Assert.AreEqual("Kovács Anna", responseBody.Single().AssignedUserDisplayName);
+        }
+
+        [TestMethod]
+        public async Task GetAssets_Should_Not_Return_Assigned_User_DisplayName_To_Store_User()
+        {
+            var store = new StoreBuilder().Build();
+            var storeUser = new ApplicationUserBuilder().AsStoreManagement(store.Id).Build();
+            var assignedUser = new ApplicationUserBuilder()
+                .WithEntraObjectId(Guid.NewGuid())
+                .WithDisplayName("Kovács Anna")
+                .Build();
+
+            await SeedStore(store);
+            await SeedUser(storeUser);
+            await SeedUser(assignedUser);
+
+            AddAuthenticatedHeaders(storeUser);
+            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.ApplicationRoleHeader, nameof(ApplicationRole.StoreManagement));
+
+            var asset = new AssetBuilder()
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(assignedUser.Id)
+                .Build();
+            await SeedAsset(asset);
+
+            using var response = await _httpClient!.GetAsync("/api/assets", CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+
+            var json = await response.Content.ReadAsStringAsync(CancellationToken.None);
+            Assert.DoesNotContain("Kovács Anna", json);
+
+            var responseBody = JsonSerializer.Deserialize<IReadOnlyList<GetAssetsResponse>>(json, _jsonOptions);
+            Assert.IsNotNull(responseBody);
+            Assert.IsNull(responseBody.Single().AssignedUserDisplayName);
+        }
+
+        [TestMethod]
         public async Task GetAssets_Should_Return_401_When_Request_Is_Not_Authenticated()
         {
             using var response = await _httpClient!.GetAsync("/api/assets", CancellationToken.None);

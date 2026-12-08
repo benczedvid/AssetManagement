@@ -21,6 +21,7 @@ namespace AssetManagement.Application.Assets.GetAssets
     /// <param name="AssignedStoreId">The unique identifier of the store to which the asset is assigned.</param>
     /// <param name="AssignedStoreNumber">The store number of the store to which the asset is assigned.</param>
     /// <param name="AssignedUserId">The unique identifier of the application user assigned to the asset, when applicable.</param>
+    /// <param name="AssignedUserDisplayName">The display name of the application user assigned to the asset; returned only to central (all-store) users, otherwise null.</param>
     /// <param name="AssignedEmployeeName">The name of the employee assigned to the asset, when available.</param>
     /// <param name="CreatedAtUtc">The date and time when the asset was created, in UTC.</param>
     /// <param name="AssignedVendorId">The unique identifier of the vendor associated with the asset, when applicable.</param>
@@ -45,6 +46,7 @@ namespace AssetManagement.Application.Assets.GetAssets
         Guid AssignedStoreId,
         string AssignedStoreNumber,
         Guid? AssignedUserId,
+        string? AssignedUserDisplayName,
         string? AssignedEmployeeName,
         DateTime CreatedAtUtc,
         Guid? AssignedVendorId,

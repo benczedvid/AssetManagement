@@ -142,6 +142,12 @@
   min-width: var(--asset-col-createdAtUtc-width, 12rem);
 }
 
+.asset-table .mat-column-assignedUserDisplayName {
+  flex: var(--asset-col-assignedUserDisplayName-flex, 1 0 14rem);
+  width: var(--asset-col-assignedUserDisplayName-width, 14rem);
+  min-width: var(--asset-col-assignedUserDisplayName-width, 14rem);
+}
+
 .asset-table .mat-column-assignedVendorName {
   flex: var(--asset-col-assignedVendorName-flex, 1 0 10rem);
   width: var(--asset-col-assignedVendorName-width, 10rem);

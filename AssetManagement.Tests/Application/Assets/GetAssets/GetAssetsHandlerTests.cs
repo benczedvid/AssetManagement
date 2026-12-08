@@ -14,6 +14,7 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
         private FakeUserAccessScopeResolver _userAccessScopeResolver = null!;
         private GetAssetsHandler _handler = null!;
         private FakeStoreRepository _storeRepository = null!;
+        private FakeApplicationUserRepository _applicationUserRepository = null!;
 
         [TestInitialize]
         public void Initialize()
@@ -22,8 +23,9 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
             _employeeRepository = new FakeEmployeeRepository();
             _userAccessScopeResolver = new FakeUserAccessScopeResolver();
             _storeRepository = new FakeStoreRepository();
-            
-            _handler = new GetAssetsHandler(_assetRepository, _employeeRepository,_storeRepository, _userAccessScopeResolver);
+            _applicationUserRepository = new FakeApplicationUserRepository();
+
+            _handler = new GetAssetsHandler(_assetRepository, _employeeRepository, _storeRepository, _userAccessScopeResolver, _applicationUserRepository);
         }
 
         [TestMethod]
@@ -33,7 +35,8 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
                         null!,
                         _employeeRepository,
                         _storeRepository,
-                        _userAccessScopeResolver)
+                        _userAccessScopeResolver,
+                        _applicationUserRepository)
                         );
 
             Assert.AreEqual("assetRepository", exception.ParamName);
@@ -46,7 +49,8 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
                     _assetRepository,
                     null!,
                     _storeRepository,
-                    _userAccessScopeResolver)
+                    _userAccessScopeResolver,
+                    _applicationUserRepository)
                     );
 
             Assert.AreEqual("employeeRepository", exception.ParamName);
@@ -59,7 +63,8 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
                     _assetRepository,
                     _employeeRepository,
                     _storeRepository,
-                    null!));
+                    null!,
+                    _applicationUserRepository));
 
             Assert.AreEqual("userAccessScopeResolver", exception.ParamName);
         }
@@ -71,10 +76,108 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
                         _assetRepository,
                         _employeeRepository,
                         null!,
-                        _userAccessScopeResolver)
+                        _userAccessScopeResolver,
+                        _applicationUserRepository)
                         );
 
             Assert.AreEqual("storeRepository", exception.ParamName);
+        }
+
+        [TestMethod]
+        public void Constructor_Should_Throw_When_ApplicationUserRepository_Is_Null()
+        {
+            var exception = Assert.ThrowsExactly<ArgumentNullException>(() => new GetAssetsHandler(
+                        _assetRepository,
+                        _employeeRepository,
+                        _storeRepository,
+                        _userAccessScopeResolver,
+                        null!)
+                        );
+
+            Assert.AreEqual("applicationUserRepository", exception.ParamName);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Return_Assigned_User_DisplayName_For_Global_Scope()
+        {
+            var activeUser = new ApplicationUserBuilder().WithDisplayName("Kovács Anna").AsActive().Build();
+            var inactiveUser = new ApplicationUserBuilder().WithDisplayName("Nagy Béla").AsInactive().Build();
+            _applicationUserRepository.Seed(activeUser, inactiveUser);
+
+            var activeUserAsset = new AssetBuilder()
+                .WithSerialNumber("USER-SERIAL-001")
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedUserId(activeUser.Id)
+                .Build();
+
+            var inactiveUserAsset = new AssetBuilder()
+                .WithSerialNumber("USER-SERIAL-002")
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedUserId(inactiveUser.Id)
+                .Build();
+
+            var unassignedAsset = new AssetBuilder()
+                .WithSerialNumber("USER-SERIAL-003")
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedUserId(null)
+                .Build();
+
+            _assetRepository.Seed(activeUserAsset);
+            _assetRepository.Seed(inactiveUserAsset);
+            _assetRepository.Seed(unassignedAsset);
+
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var response = await _handler.HandleAsync(CancellationToken.None);
+
+            Assert.AreEqual("Kovács Anna", response.Single(item => item.AssetId == activeUserAsset.Id).AssignedUserDisplayName);
+            Assert.AreEqual("Nagy Béla", response.Single(item => item.AssetId == inactiveUserAsset.Id).AssignedUserDisplayName);
+            Assert.IsNull(response.Single(item => item.AssetId == unassignedAsset.Id).AssignedUserDisplayName);
+            Assert.AreEqual(1, _applicationUserRepository.GetAllIncludingInactiveCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Not_Return_Assigned_User_DisplayName_For_Store_Scope()
+        {
+            var storeId = Guid.NewGuid();
+            var user = new ApplicationUserBuilder().WithDisplayName("Kovács Anna").AsActive().Build();
+            _applicationUserRepository.Seed(user);
+
+            var asset = new AssetBuilder()
+                .WithSerialNumber("USER-SERIAL-004")
+                .WithAssignedStoreId(storeId)
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedUserId(user.Id)
+                .Build();
+
+            _assetRepository.Seed(asset);
+
+            _userAccessScopeResolver.SetStoreScope(storeId);
+
+            var response = await _handler.HandleAsync(CancellationToken.None);
+
+            Assert.HasCount(1, response);
+            Assert.IsNull(response[0].AssignedUserDisplayName);
+            Assert.AreEqual(0, _applicationUserRepository.GetAllIncludingInactiveCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Not_Load_Users_When_No_Asset_Is_Assigned_To_A_User()
+        {
+            var asset = new AssetBuilder()
+                .WithSerialNumber("USER-SERIAL-005")
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedUserId(null)
+                .Build();
+
+            _assetRepository.Seed(asset);
+
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var response = await _handler.HandleAsync(CancellationToken.None);
+
+            Assert.IsNull(response.Single().AssignedUserDisplayName);
+            Assert.AreEqual(0, _applicationUserRepository.GetAllIncludingInactiveCallCount);
         }
 
         [TestMethod]

@@ -32,6 +32,7 @@ type AssetTableColumn =
   | 'wifiMacAddress'
   | 'imei'
   | 'assignedEmployeeName'
+  | 'assignedUserDisplayName'
   | 'createdAtUtc'
   | 'assignedVendorName'
   | 'rfidTagId'
@@ -182,6 +183,12 @@ export class AssetList implements OnInit {
         defaultVisible: true,
       },
       {
+        id: 'assignedUserDisplayName',
+        label: 'Felhasználó',
+        required: false,
+        defaultVisible: true,
+      },
+      {
         id: 'createdAtUtc',
         label: 'Létrehozás dátuma',
         required: false,
@@ -220,13 +227,20 @@ export class AssetList implements OnInit {
     'assignedEmployeeName',
     'rfidTagId',
   ])
+  /** Columns that only central (all-store) users may see; the API sends their values only to them. */
+  private readonly centralOnlyColumnIds = new Set<AssetTableColumn>([
+    'assignedUserDisplayName',
+  ])
   readonly isStoreUser = computed(() => this.currentUserApi.hasAnyRole('StoreManagement', 'StoreAdministrator'))
   readonly canFilterByStore = computed(() => this.currentUserApi.hasAnyRole('ApplicationAdministrator', 'HotlineAgent', 'CentralUser'));
+  /** Central users: the roles with all-store access (same as the backend's global scope roles). */
+  readonly isCentralAccessUser = this.canFilterByStore;
   readonly selectTableColumns = computed(() => {
     if(!this.currentUserApi.isInitialized()) {
       return [] as readonly AssetTableColumnDefinition[];
     }
-    return this.isStoreUser() ? this.availableColumns.filter(column => this.storeColumnIds.has(column.id)) : this.availableColumns
+    const columns = this.isStoreUser() ? this.availableColumns.filter(column => this.storeColumnIds.has(column.id)) : this.availableColumns
+    return this.isCentralAccessUser() ? columns : columns.filter(column => !this.centralOnlyColumnIds.has(column.id))
   })
   readonly visibleColumns = signal<readonly AssetTableColumn[]>(this.getInitialVisibleColumns());
   readonly displayedColumns = computed(() => { 
@@ -653,6 +667,11 @@ export class AssetList implements OnInit {
             asset.imei
           );
 
+        case 'assignedUserDisplayName':
+          return this.normalizeSortValue(
+            asset.assignedUserDisplayName
+          );
+
         case 'assignedEmployeeName':
           return this.normalizeSortValue(
             asset.assignedEmployeeName
@@ -809,6 +828,7 @@ export class AssetList implements OnInit {
         asset.rfidTagId,
         asset.warrantyEndDate,
         asset.assignedStoreNumber,
+        this.isCentralAccessUser() ? asset.assignedUserDisplayName : null,
       ];
 
       return searchableValues.some(

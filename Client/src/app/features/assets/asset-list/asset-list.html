@@ -452,6 +452,24 @@
             </mat-cell>
           </ng-container>
 
+          <!-- Assigned application user (central users only) -->
+          <ng-container matColumnDef="assignedUserDisplayName">
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés felhasználó szerint">Felhasználó<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'assignedUserDisplayName'"
+                  (pointerdown)="startColumnResize('assignedUserDisplayName', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('assignedUserDisplayName')"
+                  (keydown)="onColumnResizeKeydown('assignedUserDisplayName', $event)"></span></mat-header-cell>
+            <mat-cell *matCellDef="let asset" class="whitespace-nowrap text-slate-700">
+                @if (asset.assignedUserDisplayName) {
+                  {{ asset.assignedUserDisplayName }}
+                } @else {
+                  <span class="text-slate-400">Nincs hozzárendelve</span>
+                }
+            </mat-cell>
+          </ng-container>
+
           <!-- CreatedAtUtc -->
           <ng-container matColumnDef="createdAtUtc">
             <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés létrehozás dátuma szerint">Létrehozva<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
