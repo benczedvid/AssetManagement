@@ -291,8 +291,9 @@
       <div class="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain" tabindex="0" aria-label="Az eszköztábla vízszintesen görgethető">
         <mat-table [dataSource]="dataSource"
                    matSort
-                   matSortActive="assetName"
-                   matSortDirection="asc"
+                   [matSortActive]="sortActive"
+                   [matSortDirection]="sortDirection"
+                   (matSortChange)="onSortChange($event)"
                    [matSortDisableClear]="true"
                    class="asset-table"
                    [style]="columnWidthStyles()">
@@ -547,7 +548,8 @@
       @if (filteredAssetCount > 0) {
 
       <mat-paginator class="asset-paginator border-t border-slate-200 bg-white"
-                     [pageSize]="25"
+                     [pageSize]="pageSize()"
+                     (page)="onPageChange($event)"
                      [pageSizeOptions]="[25, 50, 100]"
                      [showFirstLastButtons]="true"
                      aria-label="Eszközlista lapozása">
