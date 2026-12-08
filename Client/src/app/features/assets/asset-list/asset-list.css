@@ -168,6 +168,16 @@
   position: relative;
 }
 
+/*
+ * A fogantyú a rendezőfejléc tartalmába vetül, ahol a Material
+ * .mat-sort-header-container elem relatív pozíciójú. Ha az marad,
+ * a fogantyú a felirat mellé kerül, nem a cella jobb szélére.
+ * Statikusra állítva a cella lesz a pozicionálás alapja.
+ */
+:host ::ng-deep .asset-table .mat-sort-header-container {
+  position: static;
+}
+
 .asset-column-resize-handle {
   position: absolute;
   top: 0;
@@ -182,12 +192,12 @@
 .asset-column-resize-handle::after {
   content: '';
   position: absolute;
-  top: 25%;
-  right: 0.3rem;
-  bottom: 25%;
+  top: 0.75rem;
+  right: 0;
+  bottom: 0.75rem;
   width: 2px;
   border-radius: 1px;
-  background-color: rgb(255 255 255 / 0.35);
+  background-color: rgb(255 255 255 / 0.45);
   transition: background-color 150ms ease;
 }
 

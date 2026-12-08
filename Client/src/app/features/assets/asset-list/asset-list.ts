@@ -926,13 +926,21 @@ export class AssetList implements OnInit {
       this.setColumnWidth(column, startWidth + moveEvent.clientX - startX, false);
     };
     // A húzás végén keletkező kattintás ne indítson rendezést a fejlécen.
+    // Csak a húzás befejezése utáni rövid ideig nyeli el a fejlécre eső kattintást,
+    // így egy elmaradt kattintás miatt sem marad "beragadt" tiltás.
+    let suppressUntil = 0;
     const suppressClick = (clickEvent: MouseEvent) => {
-      clickEvent.stopPropagation();
-      clickEvent.preventDefault();
+      ownerDocument.removeEventListener('click', suppressClick, { capture: true });
+      const target = clickEvent.target as Element | null;
+      if (performance.now() <= suppressUntil && target?.closest('.mat-mdc-header-row')) {
+        clickEvent.stopPropagation();
+        clickEvent.preventDefault();
+      }
     };
     const onEnd = () => {
-      ownerDocument.addEventListener('click', suppressClick, { capture: true, once: true });
-      setTimeout(() => ownerDocument.removeEventListener('click', suppressClick, { capture: true }));
+      suppressUntil = performance.now() + 100;
+      ownerDocument.addEventListener('click', suppressClick, { capture: true });
+      setTimeout(() => ownerDocument.removeEventListener('click', suppressClick, { capture: true }), 100);
       ownerDocument.removeEventListener('pointermove', onMove);
       ownerDocument.removeEventListener('pointerup', onEnd);
       ownerDocument.removeEventListener('pointercancel', onEnd);
