@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MatSort } from '@angular/material/sort';
 import { of } from 'rxjs';
 
@@ -12,6 +12,7 @@ import { AssetList } from './asset-list';
 import { FileDownloader } from '../../../shared/export/csv-export';
 
 const ASSET_TABLE_COLUMNS_STORAGE_KEY = 'asset-management.asset-list.visible-columns';
+const ASSET_LIST_VIEW_STATE_STORAGE_KEY = 'asset-management.asset-list.view-state';
 
 function createAsset(overrides: Partial<GetAssetsResponse>): GetAssetsResponse {
   return {
@@ -55,7 +56,7 @@ describe('AssetList', () => {
     fileDownloader = jasmine.createSpyObj<FileDownloader>('FileDownloader', ['downloadCsv']);
   });
 
-  async function createComponent(): Promise<void> {
+  async function createComponent(initialUrl?: string): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [AssetList],
       providers: [
@@ -74,6 +75,10 @@ describe('AssetList', () => {
       ],
     }).compileComponents();
 
+    if (initialUrl) {
+      await TestBed.inject(Router).navigateByUrl(initialUrl);
+    }
+
     fixture = TestBed.createComponent(AssetList);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -87,8 +92,84 @@ describe('AssetList', () => {
     component.applyFilter({ target: input } as unknown as Event);
   }
 
+  beforeEach(() => {
+    sessionStorage.removeItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY);
+  });
+
   afterEach(() => {
     localStorage.removeItem(ASSET_TABLE_COLUMNS_STORAGE_KEY);
+    sessionStorage.removeItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY);
+  });
+
+  function saveViewState(state: object): void {
+    sessionStorage.setItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY, JSON.stringify(state));
+  }
+
+  describe('remembering the view across navigation', () => {
+    it('should use the default PDT filter when nothing was saved', async () => {
+      await createComponent();
+
+      expect(component.selectedTypes()).toEqual(['PDT']);
+    });
+
+    it('should restore the last filters when coming back without filters in the URL', async () => {
+      saveViewState({ filters: { types: ['Notebook', 'Monitor'], statuses: ['In_Store'], q: 'Alpha' }, sort: null, pageSize: null });
+
+      await createComponent();
+
+      expect(component.selectedTypes()).toEqual(['Notebook', 'Monitor']);
+      expect(component.selectedStatuses()).toEqual(['In_Store']);
+      expect(component.searchTerm()).toBe('Alpha');
+      const url = TestBed.inject(Router).url;
+      expect(url).toContain('types=Notebook');
+      expect(url).toContain('statuses=In_Store');
+    });
+
+    it('should prefer the filters in the URL over the saved ones', async () => {
+      saveViewState({ filters: { types: ['Notebook'] }, sort: null, pageSize: null });
+
+      await createComponent('/?types=Printer');
+
+      expect(component.selectedTypes()).toEqual(['Printer']);
+    });
+
+    it('should remember a changed type filter for the next visit', async () => {
+      await createComponent();
+      component.onTypeSelected({ key: 'Notebook', checked: true });
+      await fixture.whenStable();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+
+      await createComponent();
+
+      expect(component.selectedTypes()).toEqual(['Notebook', 'PDT']);
+    });
+
+    it('should restore the last sort and page size', async () => {
+      saveViewState({ filters: {}, sort: { active: 'inventoryNumber', direction: 'desc' }, pageSize: 50 });
+
+      await createComponent();
+
+      expect(component.dataSource.sort?.active).toBe('inventoryNumber');
+      expect(component.dataSource.sort?.direction).toBe('desc');
+      expect(component.dataSource.paginator?.pageSize).toBe(50);
+    });
+
+    it('should save the sort when the user changes it', async () => {
+      await createComponent();
+      component.dataSource.sort!.sort({ id: 'serialNumber', start: 'desc', disableClear: true });
+
+      const saved = JSON.parse(sessionStorage.getItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY)!);
+      expect(saved.sort).toEqual({ active: 'serialNumber', direction: 'desc' });
+    });
+
+    it('should ignore a corrupt saved state', async () => {
+      sessionStorage.setItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY, '{not json');
+
+      await createComponent();
+
+      expect(component.selectedTypes()).toEqual(['PDT']);
+    });
   });
 
   it('should create', async () => {

@@ -4,8 +4,8 @@ import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, Vi
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
-import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { NotificationService } from '../../../core/notifications/notification-service';
 import { CurrentUserApi } from '../../auth/current-user-api';
@@ -17,6 +17,7 @@ import { SideMenuComponent, SideMenuItem } from '../../../shared/side-menu/side-
 import { buildCsv, CsvColumn, FileDownloader } from '../../../shared/export/csv-export';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, finalize, Subject } from 'rxjs';
+import { ASSET_LIST_FILTER_PARAMS, AssetListState } from './asset-list-state';
 
 type AssetTableColumn =
   | 'inventoryNumber'
@@ -69,6 +70,8 @@ export class AssetList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fileDownloader = inject(FileDownloader);
+  private readonly listState = inject(AssetListState);
+  private readonly savedViewState = this.listState.load();
 
   private readonly searchChanged = new Subject<string>();
   readonly storeMenuItems = signal<SideMenuItem[]>([]);
@@ -264,6 +267,9 @@ export class AssetList implements OnInit {
     .filter((key): key is string => key !== null && key !== 'Disposed')
     );
   private paginatorInstance: MatPaginator | null = null;
+  readonly sortActive = this.savedViewState.sort?.active ?? 'assetName';
+  readonly sortDirection = this.savedViewState.sort?.direction ?? 'asc';
+  readonly pageSize = signal(this.savedViewState.pageSize ?? 25);
   /** On narrow screens the filter sidebar stacks above the list, so it starts collapsed there. */
   readonly sidebarOpen = signal(
     typeof window === 'undefined' || !window.matchMedia?.('(max-width: 900px)').matches
@@ -301,6 +307,19 @@ export class AssetList implements OnInit {
   constructor() {
     this.configureSorting();
     this.configureFiltering();
+  }
+
+  onSortChange(sort: Sort): void {
+    if (sort.direction === 'asc' || sort.direction === 'desc') {
+      this.listState.saveSort({ active: sort.active, direction: sort.direction });
+    }
+  }
+
+  onPageChange(event: PageEvent): void {
+    if (event && event.pageSize !== this.pageSize()) {
+      this.pageSize.set(event.pageSize);
+      this.listState.savePageSize(event.pageSize);
+    }
   }
 
   ngOnInit(): void {
@@ -961,6 +980,20 @@ export class AssetList implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(params => {
+        const hasFilterParams = ASSET_LIST_FILTER_PARAMS.some(key => params.has(key));
+        const savedFilters = this.listState.load().filters;
+
+        // Coming back without filters in the URL (menu, back link, after saving): restore the
+        // filters the user had last, instead of falling back to the default PDT filter.
+        if (!hasFilterParams && Object.keys(savedFilters).length > 0) {
+          void this.updateQueryParams(savedFilters);
+          return;
+        }
+
+        this.listState.saveFilters(
+          Object.fromEntries(ASSET_LIST_FILTER_PARAMS.map(key => [key, params.getAll(key)]))
+        );
+
         const search = params.get('q')?.trim() ?? '';
         const typeParams = params.getAll('types');
         const statusParams = params.getAll('statuses');
