@@ -3,6 +3,7 @@ using AssetManagement.Application.Catalog;
 using AssetManagement.Application.AssetMovements.Exceptions;
 using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.DisposeAsset;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Contacts;
 using AssetManagement.Application.Employees;
 using AssetManagement.Application.Inventories.Exceptions;
@@ -245,6 +246,18 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     StatusCodes.Status409Conflict,
                     "A beállításokat közben más módosította.",
                     "Töltsd be újra az oldalt, és ismételd meg a módosítást."),
+
+            MdmSynchronizationAlreadyRunningException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status409Conflict,
+                    "A szinkronizáció már fut.",
+                    "Várd meg, amíg befejeződik, majd frissítsd az oldalt."),
+
+            MdmIntegrationDisabledException => CreatePackageProblemDetails(
+                    context,
+                    StatusCodes.Status409Conflict,
+                    "Az MDM integráció ki van kapcsolva.",
+                    "A szerver konfigurációjában nincs MDM szolgáltató beállítva (Mdm:Provider)."),
 
             _ =>
                 CreateInternalServerErrorProblemDetails(context)

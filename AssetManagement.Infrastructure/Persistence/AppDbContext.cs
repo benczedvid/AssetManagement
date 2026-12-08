@@ -51,6 +51,7 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
         public DbSet<ApplicationSettingChange> ApplicationSettingChanges => Set<ApplicationSettingChange>();
         public DbSet<AssetMdmDevice> AssetMdmDevices => Set<AssetMdmDevice>();
+        public DbSet<MdmSynchronizationState> MdmSynchronizationStates => Set<MdmSynchronizationState>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

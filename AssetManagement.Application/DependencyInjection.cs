@@ -109,6 +109,9 @@ namespace AssetManagement.Application
             services.AddScoped<AssignAssetUserHandler>();
             services.AddScoped<RingAssetDeviceHandler>();
             services.AddScoped<SynchronizeMdmDevicesHandler>();
+            services.AddScoped<SynchronizeMdmDevicesNowHandler>();
+            services.AddScoped<GetMdmSynchronizationStatusHandler>();
+            services.AddSingleton<MdmSynchronizationLock>();
 
             services.AddScoped<GetStoreDashboardHandler>();
 

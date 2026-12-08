@@ -7,6 +7,7 @@ public enum SettingSectionKind
 {
     ScheduledEmail,
     UserSynchronization,
+    MdmSynchronization,
 }
 
 /// <summary>

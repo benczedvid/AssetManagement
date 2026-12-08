@@ -1,4 +1,5 @@
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Inventories;
 using AssetManagement.Application.Stores.AssetDiscrepancyReport;
 using AssetManagement.Application.Users.SynchronizeEntraUsers;
@@ -19,6 +20,7 @@ public static class ApplicationSettingDefinitions
     private const string RecipientsGroup = "Címzettek és tartalom";
     private const string TestModeGroup = "Teszt mód";
     private const string GeneralGroup = "Általános";
+    private const string SynchronizationGroup = "Szinkronizáció";
 
     private const string StorePlaceholderHint = "A {0} helyére az áruház száma kerül.";
 
@@ -119,6 +121,22 @@ public static class ApplicationSettingDefinitions
                 (nameof(SynchronizeEntraUsersOptions.Interval), "Futási gyakoriság (perc)", SettingValueType.IntervalMinutes, GeneralGroup, "Legalább 1 perc."),
                 (nameof(SynchronizeEntraUsersOptions.IncludeGuestUsers), "Vendégfelhasználók szinkronizálása", SettingValueType.Boolean, GeneralGroup, null),
             ]),
+
+        new SettingSectionDefinition(
+            SynchronizeMdmDevicesOptions.SectionName,
+            typeof(SynchronizeMdmDevicesOptions),
+            SettingSectionKind.MdmSynchronization,
+            "Microsoft Intune",
+            "Az eszközök operációs rendszerének és verziójának rendszeres szinkronizálása az Intune-ból. A kapcsolódási adatok (app regisztráció) a szerver konfigurációjában vannak.",
+            enabledProperty: nameof(SynchronizeMdmDevicesOptions.Enabled),
+            scheduleProperty: null,
+            timeZoneProperty: null,
+            testModeProperty: null,
+            intervalProperty: nameof(SynchronizeMdmDevicesOptions.Interval),
+            [
+                (nameof(SynchronizeMdmDevicesOptions.Enabled), "Automatikus szinkron engedélyezve", SettingValueType.Boolean, SynchronizationGroup, null),
+                (nameof(SynchronizeMdmDevicesOptions.Interval), "Futási gyakoriság (perc)", SettingValueType.IntervalMinutes, SynchronizationGroup, "1440 perc = naponta. Legalább 1 perc."),
+            ]),
     ];
 
     private static readonly Dictionary<string, SettingSectionDefinition> SectionsByName =
@@ -133,13 +151,26 @@ public static class ApplicationSettingDefinitions
     public static SettingSectionDefinition? FindSection(Type optionsType) =>
         SectionsByType.GetValueOrDefault(optionsType);
 
+    /// <summary>
+    /// Finds a setting by its full configuration key, for example <c>Mdm:Synchronization:Enabled</c>.
+    /// </summary>
+    /// <remarks>
+    /// A section name can itself contain a colon (<c>Mdm:Synchronization</c>), so the section is
+    /// found by every prefix of the key, longest first.
+    /// </remarks>
     public static SettingFieldDefinition? FindField(string key)
     {
-        var separatorIndex = key.IndexOf(':', StringComparison.Ordinal);
+        for (var separatorIndex = key.LastIndexOf(':');
+             separatorIndex > 0;
+             separatorIndex = key.LastIndexOf(':', separatorIndex - 1))
+        {
+            if (FindSection(key[..separatorIndex])?.FindField(key) is { } field)
+            {
+                return field;
+            }
+        }
 
-        return separatorIndex <= 0
-            ? null
-            : FindSection(key[..separatorIndex])?.FindField(key);
+        return null;
     }
 
     private static SettingSectionDefinition DailyReport(string sectionName, Type optionsType, string title, string description) =>

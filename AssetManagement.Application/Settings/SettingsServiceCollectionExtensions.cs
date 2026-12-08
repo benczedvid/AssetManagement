@@ -1,4 +1,5 @@
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Inventories;
 using AssetManagement.Application.Settings.GetSettingChanges;
 using AssetManagement.Application.Settings.GetSettingSection;
@@ -31,6 +32,7 @@ public static class SettingsServiceCollectionExtensions
         AddSection<StoreAssetDiscrepancyReportOptions>(services);
         AddSection<InventoryOptions>(services);
         AddSection<SynchronizeEntraUsersOptions>(services);
+        AddSection<SynchronizeMdmDevicesOptions>(services);
 
         services.AddScoped<ApplicationSettingsInitializer>();
         services.AddScoped<SettingSectionResponseBuilder>();

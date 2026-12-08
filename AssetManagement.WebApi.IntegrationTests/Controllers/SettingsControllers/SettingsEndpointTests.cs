@@ -47,7 +47,7 @@ public sealed class SettingsEndpointTests
         var sections = await _httpClient!.GetFromJsonAsync<List<JsonElement>>($"{Endpoint}/sections", _jsonOptions);
 
         CollectionAssert.AreEquivalent(
-            new[] { "StartOfDayAssetReport", "EndOfDayAssetReport", "OverdueAssetReport", "StoreAssetDiscrepancyReport", "Inventories", "EntraUserSynchronization" },
+            new[] { "StartOfDayAssetReport", "EndOfDayAssetReport", "OverdueAssetReport", "StoreAssetDiscrepancyReport", "Inventories", "EntraUserSynchronization", "Mdm:Synchronization" },
             sections!.Select(section => section.GetProperty("name").GetString()).ToArray());
     }
 
