@@ -36,6 +36,7 @@ public interface IAssetCatalogRepository
     /// </summary>
     /// <param name="assetType">Only manufacturers that have a model in this category.</param>
     /// <param name="selectableOnly">Only active manufacturers with at least one active model (in the category, when given).</param>
+    /// <param name="cancellationToken"></param>
     Task<IReadOnlyList<ManufacturerSummary>> GetManufacturersAsync(
         AssetType? assetType,
         bool selectableOnly,
@@ -44,7 +45,10 @@ public interface IAssetCatalogRepository
     /// <summary>
     /// Lists models by manufacturer and name.
     /// </summary>
+    /// <param name="assetType">Only models of this category.</param>
+    /// <param name="manufacturerId">Only models of this manufacturer.</param>
     /// <param name="selectableOnly">Only active models of active manufacturers.</param>
+    /// <param name="cancellationToken"></param>
     Task<IReadOnlyList<AssetModelSummary>> GetModelsAsync(
         AssetType? assetType,
         Guid? manufacturerId,
