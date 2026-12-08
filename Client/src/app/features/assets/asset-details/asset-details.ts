@@ -59,6 +59,9 @@ export class AssetDetails {
   /** True while a ring request is in progress. */
   readonly isRinging = signal(false);
 
+  /** Only PDTs can be rung through the MDM system. */
+  readonly canRingDevice = computed(() => this.asset()?.assetType === 'PDT');
+
   readonly maximumDisposalReasonLength = 2000;
   readonly isDisposalFormOpen = signal(false);
   readonly isDisposing = signal(false);

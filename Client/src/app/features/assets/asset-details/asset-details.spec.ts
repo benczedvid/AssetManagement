@@ -106,7 +106,14 @@ describe('AssetDetails', () => {
     expect(element?.textContent?.trim()).toBe('315');
   });
 
-  it('should ring the device and show the backend message as a warning when it cannot be rung', () => {
+  it('should not show the ring button for an asset that is not a PDT', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="ring-device-button"]')).toBeNull();
+  });
+
+  it('should ring a PDT and show the backend message as a warning when it cannot be rung', () => {
+    component.asset.set({ ...asset, assetType: 'PDT' });
+    fixture.detectChanges();
+
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="ring-device-button"]');
 
     button.click();
