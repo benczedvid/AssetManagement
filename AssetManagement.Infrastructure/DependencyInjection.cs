@@ -97,6 +97,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceDeskNoteOutboxRepository, ServiceDeskNoteOutboxRepository>();
         services.AddScoped<IApplicationSettingRepository, ApplicationSettingRepository>();
         services.AddScoped<IAssetMdmDeviceRepository, AssetMdmDeviceRepository>();
+        services.AddScoped<IMdmSynchronizationStateRepository, MdmSynchronizationStateRepository>();
     }
 
     private static void RegisterMicrosoftGraph(IServiceCollection services, IConfiguration configuration)

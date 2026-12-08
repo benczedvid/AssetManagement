@@ -1,4 +1,5 @@
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Settings;
 using AssetManagement.Application.Settings.Runtime;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,8 @@ public sealed class DatabaseSettingsOptionsSetupTests
                 ["OverdueAssetReport:RecipientAddresses:1"] = "b@praktiker.hu",
                 ["OverdueAssetReport:Subject"] = "Tárgy",
                 ["AzureAd:ClientId"] = "from-config",
+                ["Mdm:Synchronization:Enabled"] = "true",
+                ["Mdm:Synchronization:Interval"] = "1.00:00:00",
             })
             .Build();
 
@@ -30,6 +33,8 @@ public sealed class DatabaseSettingsOptionsSetupTests
             .Bind(configuration.GetSection(OverdueAssetReportOptions.SectionName))
             .Validate(options => !options.Enabled || options.TestMode || options.RecipientAddresses is { Length: > 0 },
                 "OverdueAssetReport:RecipientAddresses must contain at least one address when the report is enabled outside test mode.");
+        services.AddOptions<SynchronizeMdmDevicesOptions>()
+            .Bind(configuration.GetSection(SynchronizeMdmDevicesOptions.SectionName));
         services.AddApplicationSettings();
 
         return services.BuildServiceProvider();
@@ -80,5 +85,22 @@ public sealed class DatabaseSettingsOptionsSetupTests
 
         Assert.IsTrue(errors.ContainsKey("OverdueAssetReport:RecipientAddresses"));
         Assert.AreEqual(2, services.GetRequiredService<IOptionsMonitor<OverdueAssetReportOptions>>().CurrentValue.RecipientAddresses.Length);
+    }
+
+    [TestMethod]
+    public void Database_Values_Should_Override_The_Mdm_Synchronization_Settings()
+    {
+        using var services = CreateServices();
+        var monitor = services.GetRequiredService<IOptionsMonitor<SynchronizeMdmDevicesOptions>>();
+        Assert.AreEqual(TimeSpan.FromDays(1), monitor.CurrentValue.Interval);
+
+        services.GetRequiredService<ApplicationSettingsCache>().Replace(new Dictionary<string, string?>
+        {
+            ["Mdm:Synchronization:Enabled"] = "false",
+            ["Mdm:Synchronization:Interval"] = "12:00:00",
+        });
+
+        Assert.IsFalse(monitor.CurrentValue.Enabled);
+        Assert.AreEqual(TimeSpan.FromHours(12), monitor.CurrentValue.Interval);
     }
 }

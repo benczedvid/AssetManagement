@@ -616,6 +616,46 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.ToTable("AssetMdmDevices", (string)null);
                 });
 
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Mdm.MdmSynchronizationState", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("DeviceCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastErrorMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("LastRunAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastRunStartedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool?>("LastRunSucceeded")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastSuccessfulRunAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LinkedAssetCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnlinkedAssetCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UpdatedAssetCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Provider");
+
+                    b.ToTable("MdmSynchronizationStates", (string)null);
+                });
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.Packages.Package", b =>
                 {
                     b.Property<Guid>("Id")

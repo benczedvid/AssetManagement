@@ -20,6 +20,9 @@ namespace AssetManagement.Application.Assets.SynchronizeMdmDevices;
 /// the provider, for example "Intune szinkron". Empty MDM values never clear the stored data.
 ///
 /// The repositories share the same scoped persistence context, so one save stores everything.
+///
+/// The outcome of every run (time, counts, or the error) is stored in the synchronization state of
+/// the provider, which the Intune settings page shows. Only one run can be in progress at a time.
 /// </remarks>
 public sealed class SynchronizeMdmDevicesHandler
 {
@@ -39,6 +42,8 @@ public sealed class SynchronizeMdmDevicesHandler
     private readonly IAssetRepository _assetRepository;
     private readonly IAssetMdmDeviceRepository _assetMdmDeviceRepository;
     private readonly IAssetHistoryRepository _assetHistoryRepository;
+    private readonly IMdmSynchronizationStateRepository _stateRepository;
+    private readonly MdmSynchronizationLock _synchronizationLock;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SynchronizeMdmDevicesHandler> _logger;
 
@@ -47,6 +52,8 @@ public sealed class SynchronizeMdmDevicesHandler
         IAssetRepository assetRepository,
         IAssetMdmDeviceRepository assetMdmDeviceRepository,
         IAssetHistoryRepository assetHistoryRepository,
+        IMdmSynchronizationStateRepository stateRepository,
+        MdmSynchronizationLock synchronizationLock,
         TimeProvider timeProvider,
         ILogger<SynchronizeMdmDevicesHandler> logger)
     {
@@ -54,6 +61,8 @@ public sealed class SynchronizeMdmDevicesHandler
         ArgumentNullException.ThrowIfNull(assetRepository);
         ArgumentNullException.ThrowIfNull(assetMdmDeviceRepository);
         ArgumentNullException.ThrowIfNull(assetHistoryRepository);
+        ArgumentNullException.ThrowIfNull(stateRepository);
+        ArgumentNullException.ThrowIfNull(synchronizationLock);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
@@ -61,19 +70,50 @@ public sealed class SynchronizeMdmDevicesHandler
         _assetRepository = assetRepository;
         _assetMdmDeviceRepository = assetMdmDeviceRepository;
         _assetHistoryRepository = assetHistoryRepository;
+        _stateRepository = stateRepository;
+        _synchronizationLock = synchronizationLock;
         _timeProvider = timeProvider;
         _logger = logger;
     }
 
+    /// <param name="startedBy">The name of the user who started the run, or null for the scheduled run.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="MdmProviderException">The MDM system could not be reached or refused the request.</exception>
-    public async Task<SynchronizeMdmDevicesResult> HandleAsync(CancellationToken cancellationToken = default)
+    /// <exception cref="MdmSynchronizationAlreadyRunningException">Another synchronization is running.</exception>
+    public async Task<SynchronizeMdmDevicesResult> HandleAsync(
+        string? startedBy = null,
+        CancellationToken cancellationToken = default)
     {
         if (!_mdmProvider.IsEnabled)
         {
             return new SynchronizeMdmDevicesResult(true, 0, 0, 0, 0);
         }
 
-        var devices = await _mdmProvider.GetAllDevicesAsync(cancellationToken);
+        using var runLock = _synchronizationLock.TryAcquire()
+            ?? throw new MdmSynchronizationAlreadyRunningException();
+
+        var state = await _stateRepository.GetForUpdateAsync(_mdmProvider.Name, cancellationToken);
+
+        if (state is null)
+        {
+            state = MdmSynchronizationState.Create(_mdmProvider.Name);
+            await _stateRepository.AddAsync(state, cancellationToken);
+        }
+
+        IReadOnlyList<MdmDevice> devices;
+
+        try
+        {
+            devices = await _mdmProvider.GetAllDevicesAsync(cancellationToken);
+        }
+        catch (MdmProviderException exception)
+        {
+            // Nothing else has changed yet, so only the failure is saved.
+            state.RegisterFailure(_timeProvider.GetUtcNow().UtcDateTime, startedBy, DescribeFailure(exception));
+            await _stateRepository.SaveChangesAsync(cancellationToken);
+
+            throw;
+        }
         var devicesBySerialNumber = IndexLatest(devices, device => device.SerialNumber);
         var devicesByImei = IndexLatest(devices, device => device.Imei);
 
@@ -134,9 +174,17 @@ public sealed class SynchronizeMdmDevicesHandler
             await _assetHistoryRepository.AddRangeAsync(histories, cancellationToken);
         }
 
-        await _assetRepository.SaveChangesAsync(cancellationToken);
-
         var result = new SynchronizeMdmDevicesResult(false, devices.Count, linked, unlinked, updated);
+
+        state.RegisterSuccess(
+            _timeProvider.GetUtcNow().UtcDateTime,
+            startedBy,
+            result.MdmDeviceCount,
+            result.LinkedAssetCount,
+            result.UnlinkedAssetCount,
+            result.UpdatedAssetCount);
+
+        await _assetRepository.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(
             "MDM device synchronization through {Provider}: {DeviceCount} devices, {Linked} assets linked, {Unlinked} unlinked, {Updated} updated.",
@@ -148,6 +196,11 @@ public sealed class SynchronizeMdmDevicesHandler
 
         return result;
     }
+
+    private string DescribeFailure(MdmProviderException exception) =>
+        exception.StatusCode is { } statusCode
+            ? $"A(z) {_mdmProvider.Name} elutasította a kérést (HTTP {statusCode})."
+            : $"A(z) {_mdmProvider.Name} nem érhető el.";
 
     private static Dictionary<string, MdmDevice> IndexLatest(IEnumerable<MdmDevice> devices, Func<MdmDevice, string?> key) =>
         devices

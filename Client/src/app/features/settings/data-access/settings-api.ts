@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  MdmSynchronizationStatus,
   SettingChangesPage,
   SettingSection,
   SettingSectionSummary,
@@ -16,6 +17,8 @@ export class SettingsApi {
   private readonly http = inject(HttpClient);
 
   private readonly baseUrl = `${environment.api.baseUrl}/settings`;
+
+  private readonly mdmUrl = `${environment.api.baseUrl}/mdm`;
 
   getSections(): Observable<SettingSectionSummary[]> {
     return this.http.get<SettingSectionSummary[]>(`${this.baseUrl}/sections`);
@@ -31,6 +34,15 @@ export class SettingsApi {
 
   runNow(name: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/sections/${encodeURIComponent(name)}/run`, null);
+  }
+
+  getMdmSynchronizationStatus(): Observable<MdmSynchronizationStatus> {
+    return this.http.get<MdmSynchronizationStatus>(`${this.mdmUrl}/synchronization`);
+  }
+
+  /** Runs the Intune synchronization now and returns the new state when it finishes. */
+  runMdmSynchronization(): Observable<MdmSynchronizationStatus> {
+    return this.http.post<MdmSynchronizationStatus>(`${this.mdmUrl}/synchronization/run`, null);
   }
 
   getChanges(section: string | null, page: number, pageSize: number): Observable<SettingChangesPage> {

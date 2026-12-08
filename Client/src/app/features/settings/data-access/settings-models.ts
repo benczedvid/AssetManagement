@@ -1,4 +1,4 @@
-export type SettingSectionKind = 'ScheduledEmail' | 'UserSynchronization';
+export type SettingSectionKind = 'ScheduledEmail' | 'UserSynchronization' | 'MdmSynchronization';
 
 export type SettingValueType =
   | 'Boolean'
@@ -98,3 +98,26 @@ export const CRON_DAYS: readonly { value: CronDay; label: string; shortLabel: st
 ];
 
 export const USER_SYNCHRONIZATION_SECTION = 'EntraUserSynchronization';
+
+export const MDM_SYNCHRONIZATION_SECTION = 'Mdm:Synchronization';
+
+/** The state of the MDM (Intune) integration and of its last device synchronization. */
+export interface MdmSynchronizationStatus {
+  /** Intune, or None when the integration is turned off in the server configuration. */
+  provider: string;
+  integrationEnabled: boolean;
+  scheduledSynchronizationEnabled: boolean;
+  intervalMinutes: number;
+  isRunning: boolean;
+  /** When the last run finished, with a UTC offset (shown in local time). */
+  lastRunAtUtc: string | null;
+  lastRunSucceeded: boolean | null;
+  /** Who started the last run, or null for the automatic run. */
+  lastRunStartedBy: string | null;
+  lastErrorMessage: string | null;
+  lastSuccessfulRunAtUtc: string | null;
+  deviceCount: number;
+  linkedAssetCount: number;
+  unlinkedAssetCount: number;
+  updatedAssetCount: number;
+}

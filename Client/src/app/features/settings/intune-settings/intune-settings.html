@@ -1,0 +1,111 @@
+<app-setting-section-edit [section]="sectionName">
+
+  <mat-card appearance="outlined" class="settings-card sync-status-card">
+    <div class="card-header">
+      <div>
+        <h2>Szinkronizáció</h2>
+        <p class="secondary-text">
+          Az eszközök operációs rendszerét és verzióját frissíti az Intune adataival – ugyanaz a futás, mint az automatikus.
+        </p>
+      </div>
+
+      @if (canManage()) {
+        <button mat-flat-button type="button" class="sync-now-button"
+          [disabled]="!canSynchronize()"
+          (click)="synchronizeNow()">
+          <mat-icon [class.spinning]="busy()">sync</mat-icon>
+          {{ busy() ? 'Szinkronizálás…' : 'Szinkronizálás most' }}
+        </button>
+      }
+    </div>
+
+    <mat-divider />
+
+    @if (loading() && !status()) {
+      <div class="state-panel"><mat-spinner diameter="32" /></div>
+    } @else if (loadFailed()) {
+      <div class="state-panel">
+        <mat-icon>cloud_off</mat-icon>
+        <p>A szinkronizáció állapota nem tölthető be.</p>
+        <button mat-stroked-button type="button" (click)="loadStatus()">
+          <mat-icon>refresh</mat-icon>
+          Újrapróbálás
+        </button>
+      </div>
+    } @else if (status(); as status) {
+      <div class="status-body">
+
+        @if (!status.integrationEnabled) {
+          <div class="status-note warning" role="status">
+            <mat-icon>link_off</mat-icon>
+            <span>Az Intune integráció ki van kapcsolva a szerver konfigurációjában (Mdm:Provider = {{ status.provider }}).</span>
+          </div>
+        }
+
+        <dl class="status-grid">
+          <div>
+            <dt>Utolsó szinkronizáció</dt>
+            <dd class="last-sync">
+              @if (status.lastRunAtUtc) {
+                <strong>{{ status.lastRunAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</strong>
+                @if (status.lastRunSucceeded) {
+                  <span class="outcome success"><mat-icon>check_circle</mat-icon>Sikeres</span>
+                } @else {
+                  <span class="outcome error"><mat-icon>error</mat-icon>Sikertelen</span>
+                }
+              } @else {
+                <span class="muted">Még nem futott</span>
+              }
+            </dd>
+          </div>
+
+          <div>
+            <dt>Indította</dt>
+            <dd>{{ status.lastRunAtUtc ? (status.lastRunStartedBy ?? 'Automatikus szinkron') : '–' }}</dd>
+          </div>
+
+          <div>
+            <dt>Ütemezés</dt>
+            <dd>{{ status.scheduledSynchronizationEnabled ? 'Bekapcsolva, ' + describeInterval(status.intervalMinutes) : 'Kikapcsolva' }}</dd>
+          </div>
+
+          @if (status.lastRunSucceeded === false && status.lastSuccessfulRunAtUtc) {
+            <div>
+              <dt>Utolsó sikeres szinkronizáció</dt>
+              <dd>{{ status.lastSuccessfulRunAtUtc | date: 'yyyy.MM.dd. HH:mm' }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (status.lastRunSucceeded === false && status.lastErrorMessage) {
+          <div class="status-note error" role="alert">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ status.lastErrorMessage }}</span>
+          </div>
+        }
+
+        @if (status.lastSuccessfulRunAtUtc) {
+          <div class="counts" aria-label="Az utolsó sikeres szinkronizáció eredménye">
+            <div class="count">
+              <span class="count-value">{{ status.deviceCount }}</span>
+              <span class="count-label">Intune eszköz</span>
+            </div>
+            <div class="count">
+              <span class="count-value">{{ status.linkedAssetCount }}</span>
+              <span class="count-label">párosított eszköz</span>
+            </div>
+            <div class="count">
+              <span class="count-value">{{ status.updatedAssetCount }}</span>
+              <span class="count-label">frissített OS adat</span>
+            </div>
+            <div class="count">
+              <span class="count-value">{{ status.unlinkedAssetCount }}</span>
+              <span class="count-label">leválasztott eszköz</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </mat-card>
+
+</app-setting-section-edit>

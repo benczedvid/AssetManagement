@@ -17,6 +17,8 @@ public sealed class SynchronizeMdmDevicesHandlerTests
     private FakeAssetMdmDeviceRepository _mdmDeviceRepository = null!;
     private FakeAssetHistoryRepository _historyRepository = null!;
     private FakeMdmProvider _mdmProvider = null!;
+    private FakeMdmSynchronizationStateRepository _stateRepository = null!;
+    private MdmSynchronizationLock _synchronizationLock = null!;
     private SynchronizeMdmDevicesHandler _handler = null!;
 
     [TestInitialize]
@@ -26,12 +28,16 @@ public sealed class SynchronizeMdmDevicesHandlerTests
         _mdmDeviceRepository = new FakeAssetMdmDeviceRepository();
         _historyRepository = new FakeAssetHistoryRepository();
         _mdmProvider = new FakeMdmProvider { Name = "Intune" };
+        _stateRepository = new FakeMdmSynchronizationStateRepository();
+        _synchronizationLock = new MdmSynchronizationLock();
 
         _handler = new SynchronizeMdmDevicesHandler(
             _mdmProvider,
             _assetRepository,
             _mdmDeviceRepository,
             _historyRepository,
+            _stateRepository,
+            _synchronizationLock,
             new FixedTimeProvider(Now),
             NullLogger<SynchronizeMdmDevicesHandler>.Instance);
     }
@@ -166,6 +172,82 @@ public sealed class SynchronizeMdmDevicesHandlerTests
         await Assert.ThrowsExactlyAsync<MdmProviderException>(() => _handler.HandleAsync());
 
         Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Store_The_Time_And_Counts_Of_A_Successful_Run()
+    {
+        await AddAssetAsync("SN-1", imei: null, os: "Android", version: "11");
+        _mdmProvider.WithDevice(Device("d1", serialNumber: "SN-1", version: "13"));
+
+        await _handler.HandleAsync("Teszt Elek");
+
+        var state = _stateRepository.States.Single();
+        Assert.AreEqual("Intune", state.Provider);
+        Assert.AreEqual(Now.UtcDateTime, state.LastRunAtUtc);
+        Assert.AreEqual(Now.UtcDateTime, state.LastSuccessfulRunAtUtc);
+        Assert.IsTrue(state.LastRunSucceeded);
+        Assert.AreEqual("Teszt Elek", state.LastRunStartedBy);
+        Assert.IsNull(state.LastErrorMessage);
+        Assert.AreEqual(1, state.DeviceCount);
+        Assert.AreEqual(1, state.LinkedAssetCount);
+        Assert.AreEqual(1, state.UpdatedAssetCount);
+        Assert.AreEqual(1, _assetRepository.SaveChangesCallCount);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Reuse_The_Existing_State()
+    {
+        var state = MdmSynchronizationState.Create("Intune");
+        state.RegisterSuccess(Now.UtcDateTime.AddDays(-1), "Valaki", 5, 5, 0, 1);
+        _stateRepository.Seed(state);
+
+        await _handler.HandleAsync();
+
+        Assert.HasCount(1, _stateRepository.States);
+        Assert.AreEqual(Now.UtcDateTime, state.LastRunAtUtc);
+        Assert.IsNull(state.LastRunStartedBy);
+        Assert.AreEqual(0, state.DeviceCount);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Store_The_Failure_And_Keep_The_Last_Successful_Run()
+    {
+        var state = MdmSynchronizationState.Create("Intune");
+        var lastSuccess = Now.UtcDateTime.AddDays(-1);
+        state.RegisterSuccess(lastSuccess, null, 5, 4, 0, 1);
+        _stateRepository.Seed(state);
+        _mdmProvider.GetAllException = new MdmProviderException("forbidden", 403);
+
+        await Assert.ThrowsExactlyAsync<MdmProviderException>(() => _handler.HandleAsync("Teszt Elek"));
+
+        Assert.IsFalse(state.LastRunSucceeded);
+        Assert.AreEqual(Now.UtcDateTime, state.LastRunAtUtc);
+        Assert.AreEqual(lastSuccess, state.LastSuccessfulRunAtUtc);
+        Assert.AreEqual(5, state.DeviceCount);
+        StringAssert.Contains(state.LastErrorMessage, "HTTP 403");
+        Assert.AreEqual(1, _stateRepository.SaveChangesCallCount);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Refuse_A_Second_Run_While_One_Is_In_Progress()
+    {
+        using var running = _synchronizationLock.TryAcquire();
+
+        await Assert.ThrowsExactlyAsync<MdmSynchronizationAlreadyRunningException>(() => _handler.HandleAsync());
+
+        Assert.IsEmpty(_stateRepository.States);
+        Assert.AreEqual(0, _assetRepository.SaveChangesCallCount);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Release_The_Lock_After_A_Run()
+    {
+        await _handler.HandleAsync();
+
+        Assert.IsFalse(_synchronizationLock.IsRunning);
+        await _handler.HandleAsync();
+        Assert.AreEqual(2, _assetRepository.SaveChangesCallCount);
     }
 
     private async Task<Asset> AddAssetAsync(string serialNumber, string? imei, string? os, string? version)
