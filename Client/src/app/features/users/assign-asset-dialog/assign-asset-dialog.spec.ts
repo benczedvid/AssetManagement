@@ -26,6 +26,7 @@ function asset(overrides: Partial<GetAssetsResponse>): GetAssetsResponse {
     assignedStoreId: 'store-1',
     assignedStoreNumber: '001',
     assignedUserId: null,
+    assignedUserDisplayName: null,
     assignedEmployeeName: null,
     assignedVendorId: null,
     assignedVendorName: null,

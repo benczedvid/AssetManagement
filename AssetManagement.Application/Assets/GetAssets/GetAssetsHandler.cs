@@ -2,6 +2,7 @@
 using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.Employees;
 using AssetManagement.Application.Common.Interfaces.Stores;
+using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Domain.Entities.Assets;
 
 namespace AssetManagement.Application.Assets.GetAssets
@@ -12,22 +13,26 @@ namespace AssetManagement.Application.Assets.GetAssets
         private readonly IEmployeeRepository _employeeRepository;
         private readonly IStoreRepository _storeRepository;
         private readonly IUserAccessScopeResolver _userAccessScopeResolver;
+        private readonly IApplicationUserRepository _applicationUserRepository;
 
         public GetAssetsHandler(
             IAssetRepository assetRepository,
             IEmployeeRepository employeeRepository,
             IStoreRepository storeRepository,
-            IUserAccessScopeResolver userAccessScopeResolver)
+            IUserAccessScopeResolver userAccessScopeResolver,
+            IApplicationUserRepository applicationUserRepository)
         {
             ArgumentNullException.ThrowIfNull(assetRepository);
             ArgumentNullException.ThrowIfNull(employeeRepository);
             ArgumentNullException.ThrowIfNull(storeRepository);
             ArgumentNullException.ThrowIfNull(userAccessScopeResolver);
+            ArgumentNullException.ThrowIfNull(applicationUserRepository);
 
             _assetRepository = assetRepository;
             _employeeRepository = employeeRepository;
             _storeRepository = storeRepository;
             _userAccessScopeResolver = userAccessScopeResolver;
+            _applicationUserRepository = applicationUserRepository;
         }
 
         public async Task<IReadOnlyList<GetAssetsResponse>> HandleAsync(CancellationToken cancellationToken)
@@ -78,13 +83,49 @@ namespace AssetManagement.Application.Assets.GetAssets
                 .GroupBy(store => store.Id)
                 .ToDictionary(group => group.Key, group => group.First().StoreNumber);
 
+            // The assigned user's name is shown only to central users (global scope);
+            // store-scoped users never receive it.
+            var userDisplayNamesById = accessScope.CanAccessAllStores
+                ? await GetUserDisplayNamesAsync(assets, cancellationToken)
+                : new Dictionary<Guid, string>();
+
             return assets
                 .OrderBy(asset => asset.AssetName)
                 .Select(asset => Map(
                     asset,
                     GetAssignedEmployeeName(asset.AssignedEmployeeNumber, employeeNamesByNumber),
-                    GetStoreNumber(asset.AssignedStoreId, storeNumbersById)))
+                    GetStoreNumber(asset.AssignedStoreId, storeNumbersById),
+                    GetAssignedUserDisplayName(asset.AssignedUserId, userDisplayNamesById)))
                 .ToArray();
+        }
+
+        private async Task<IReadOnlyDictionary<Guid, string>> GetUserDisplayNamesAsync(
+            IReadOnlyList<Asset> assets,
+            CancellationToken cancellationToken)
+        {
+            if (!assets.Any(asset => asset.AssignedUserId.HasValue))
+            {
+                return new Dictionary<Guid, string>();
+            }
+
+            // Inactive users are included: an asset can stay assigned to a user who lost their role.
+            var users = await _applicationUserRepository.GetAllIncludingInactiveAsync(cancellationToken);
+
+            return users
+                .GroupBy(user => user.Id)
+                .ToDictionary(group => group.Key, group => group.First().DisplayName);
+        }
+
+        private static string? GetAssignedUserDisplayName(Guid? userId, IReadOnlyDictionary<Guid, string> userDisplayNamesById)
+        {
+            if (!userId.HasValue)
+            {
+                return null;
+            }
+
+            return userDisplayNamesById.TryGetValue(userId.Value, out var displayName)
+                ? displayName
+                : null;
         }
 
         private static string? GetAssignedEmployeeName(string? employeeNumber, IReadOnlyDictionary<string, string> employeeNamesByNumber)
@@ -113,7 +154,8 @@ namespace AssetManagement.Application.Assets.GetAssets
         private static GetAssetsResponse Map(
             Asset asset,
             string? assignedEmployeeName,
-            string assignedStoreNumber)
+            string assignedStoreNumber,
+            string? assignedUserDisplayName)
         {
             return new GetAssetsResponse(
                 AssetId: asset.Id,
@@ -132,6 +174,7 @@ namespace AssetManagement.Application.Assets.GetAssets
                 AssignedStoreId: asset.AssignedStoreId,
                 AssignedStoreNumber: assignedStoreNumber,
                 AssignedUserId: asset.AssignedUserId,
+                AssignedUserDisplayName: assignedUserDisplayName,
                 AssignedEmployeeName: assignedEmployeeName,
                 CreatedAtUtc: asset.CreatedAtUtc,
                 AssignedVendorId: asset.AssignedVendorId,

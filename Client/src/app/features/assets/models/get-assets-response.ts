@@ -20,6 +20,8 @@ export interface GetAssetsResponse {
   readonly assignedStoreId: string;
   readonly assignedStoreNumber: string;
   readonly assignedUserId: string | null;
+  /** Display name of the assigned application user; only sent to central users, otherwise null. */
+  readonly assignedUserDisplayName: string | null;
   readonly assignedEmployeeName: string | null;
   readonly assignedVendorId: string | null;
   readonly assignedVendorName: string | null;
