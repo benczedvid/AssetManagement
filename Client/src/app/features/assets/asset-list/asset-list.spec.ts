@@ -244,6 +244,18 @@ describe('AssetList', () => {
       expect(headers.every(header => header.querySelector('.asset-column-resize-handle') !== null)).toBeTrue();
     });
 
+    it('should place the resize handle on the right edge of the header cell, not next to the label', async () => {
+      await createComponent();
+
+      const header = headerCell('assetName');
+      const handle: HTMLElement = header.querySelector('.asset-column-resize-handle')!;
+      const headerRect = header.getBoundingClientRect();
+      const handleRect = handle.getBoundingClientRect();
+
+      expect(Math.abs(handleRect.right - headerRect.right)).toBeLessThan(1);
+      expect(handleRect.height).toBeGreaterThan(headerRect.height - 2);
+    });
+
     it('should apply and save a column width', async () => {
       await createComponent();
 
