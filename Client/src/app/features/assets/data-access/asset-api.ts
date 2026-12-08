@@ -10,6 +10,7 @@ import { AssetHistoryModel } from '../models/asset-history-model';
 import { DisposeAssetRequest } from '../models/dispose-asset-request';
 import { DisposeAssetResponse } from '../models/dispose-asset-response';
 import { AssignAssetUserResponse } from '../models/assign-asset-user-response';
+import { RingAssetDeviceResponse } from '../models/ring-asset-device-response';
 
 /**
  * Provides HTTP operations for assets and their history.
@@ -103,5 +104,18 @@ export class AssetApi {
    */
   dispose(assetId: string, request: DisposeAssetRequest): Observable<DisposeAssetResponse> {
     return this.http.post<DisposeAssetResponse>(`${this.baseUrl}/${assetId}/dispose`, request);
+  }
+
+  /**
+   * Rings the device of the asset through the MDM system (Intune), so that it can be found.
+   *
+   * Business outcomes (not found, not supported, MDM error) come back in the response with
+   * a message to show; anyone who can see the asset can ring it.
+   *
+   * @param assetId The unique identifier of the asset.
+   * @returns An observable containing the outcome.
+   */
+  ringDevice(assetId: string): Observable<RingAssetDeviceResponse> {
+    return this.http.post<RingAssetDeviceResponse>(`${this.baseUrl}/${assetId}/mdm/ring`, null);
   }
 }

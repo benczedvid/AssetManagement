@@ -562,6 +562,60 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.ToTable("InventoryItems", (string)null);
                 });
 
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Mdm.AssetMdmDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("LastRingMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LastRingOutcome")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("LastRingRequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LastRingRequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LastRingRequestedByUserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("LinkedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OperatingSystem")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId", "Provider")
+                        .IsUnique();
+
+                    b.ToTable("AssetMdmDevices", (string)null);
+                });
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.Packages.Package", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1535,6 +1589,15 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.HasOne("AssetManagement.Domain.Entities.Inventories.Inventory", null)
                         .WithMany("Items")
                         .HasForeignKey("InventoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.Mdm.AssetMdmDevice", b =>
+                {
+                    b.HasOne("AssetManagement.Domain.Entities.Assets.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

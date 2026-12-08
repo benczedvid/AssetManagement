@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { CurrentUserApi } from '../../auth/current-user-api';
 import { ApplicationUsersApi } from '../../users/data-access/application-users-api';
@@ -11,6 +12,8 @@ import { AssetDetails } from './asset-details';
 describe('AssetDetails', () => {
   let component: AssetDetails;
   let fixture: ComponentFixture<AssetDetails>;
+  let ringDevice: jasmine.Spy;
+  let snackBarOpen: jasmine.Spy;
 
   const asset: AssetDetailsModel = {
     assetId: 'asset-1',
@@ -41,6 +44,19 @@ describe('AssetDetails', () => {
   };
 
   beforeEach(async () => {
+    ringDevice = jasmine.createSpy('ringDevice').and.returnValue(
+      of({
+        assetId: asset.assetId,
+        provider: 'Intune',
+        outcome: 'NotSupported',
+        message: 'Ez az eszköz nem csöngethető.',
+        deviceName: 'HUHQLAP0287',
+        operatingSystem: 'Windows',
+        requestedAtUtc: '2026-12-08T08:00:00Z',
+      }),
+    );
+    snackBarOpen = jasmine.createSpy('open');
+
     await TestBed.configureTestingModule({
       imports: [AssetDetails],
       providers: [
@@ -51,8 +67,9 @@ describe('AssetDetails', () => {
         },
         {
           provide: AssetApi,
-          useValue: { getDetails: () => of(asset), getAssetHistory: () => of([]) },
+          useValue: { getDetails: () => of(asset), getAssetHistory: () => of([]), ringDevice },
         },
+        { provide: MatSnackBar, useValue: { open: snackBarOpen } },
         { provide: ApplicationUsersApi, useValue: { getAssignable: () => of([]) } },
         {
           provide: CurrentUserApi,
@@ -87,5 +104,26 @@ describe('AssetDetails', () => {
     const element: HTMLElement | null = fixture.nativeElement.querySelector('[data-testid="asset-inventory-number"]');
 
     expect(element?.textContent?.trim()).toBe('315');
+  });
+
+  it('should not show the ring button for an asset that is not a PDT', () => {
+    expect(fixture.nativeElement.querySelector('[data-testid="ring-device-button"]')).toBeNull();
+  });
+
+  it('should ring a PDT and show the backend message as a warning when it cannot be rung', () => {
+    component.asset.set({ ...asset, assetType: 'PDT' });
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="ring-device-button"]');
+
+    button.click();
+
+    expect(ringDevice).toHaveBeenCalledWith('asset-1');
+    expect(snackBarOpen).toHaveBeenCalledWith(
+      'Ez az eszköz nem csöngethető.',
+      'Bezárás',
+      jasmine.objectContaining({ panelClass: ['asset-management-snackbar', 'asset-management-warning'] }),
+    );
+    expect(component.isRinging()).toBeFalse();
   });
 });

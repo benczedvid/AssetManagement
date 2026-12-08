@@ -59,6 +59,13 @@ public sealed class AssetRepository : IAssetRepository
         ArgumentException.ThrowIfNullOrWhiteSpace(rfidTagId);
         return _dbContext.Assets.SingleOrDefaultAsync(asset => asset.RfidTagId == rfidTagId, cancellationToken);
     }
+    public async Task<IReadOnlyList<Asset>> GetAllActiveForUpdateAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Assets
+            .Where(asset => asset.AssetStatus != AssetStatus.Disposed)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<Asset?> GetForUpdateByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return _dbContext.Assets.SingleOrDefaultAsync(asset => asset.Id == id, cancellationToken);

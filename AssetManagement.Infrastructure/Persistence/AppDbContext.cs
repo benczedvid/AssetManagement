@@ -1,4 +1,5 @@
-﻿using AssetManagement.Domain.Entities.Settings;
+﻿using AssetManagement.Domain.Entities.Mdm;
+using AssetManagement.Domain.Entities.Settings;
 using Microsoft.EntityFrameworkCore;
 using AssetManagement.Domain.Entities.Employees;
 using AssetManagement.Domain.Entities.Users;
@@ -49,6 +50,7 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<EntraUserSyncState> EntraUserSyncStates => Set<EntraUserSyncState>();
         public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
         public DbSet<ApplicationSettingChange> ApplicationSettingChanges => Set<ApplicationSettingChange>();
+        public DbSet<AssetMdmDevice> AssetMdmDevices => Set<AssetMdmDevice>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

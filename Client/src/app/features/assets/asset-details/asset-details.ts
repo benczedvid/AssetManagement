@@ -11,6 +11,8 @@ import { ASSET_HISTORY_PROPERTY_LABELS, AssetHistoryModel } from '../models/asse
 import { ASSET_STATUS_LABELS, AssetStatus } from '../models/asset-status';
 import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
 import { AssetUserAssignment } from '../asset-user-assignment/asset-user-assignment';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RingAssetDeviceResponse } from '../models/ring-asset-device-response';
 
 @Component({
   selector: 'app-asset-details',
@@ -27,6 +29,7 @@ export class AssetDetails {
   private readonly assetApiService = inject(AssetApi);
   private readonly route = inject(ActivatedRoute);
   private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly snackBar = inject(MatSnackBar);
   readonly asset = signal<AssetDetailsModel | null>(null);
   readonly assetHistory = signal<AssetHistoryModel[]>([]);
   readonly isLoading = signal(true);
@@ -52,6 +55,12 @@ export class AssetDetails {
       APPLICATION_PERMISSIONS.serviceCasesManageOwnStore,
     ]),
   );
+
+  /** True while a ring request is in progress. */
+  readonly isRinging = signal(false);
+
+  /** Only PDTs can be rung through the MDM system. */
+  readonly canRingDevice = computed(() => this.asset()?.assetType === 'PDT');
 
   readonly maximumDisposalReasonLength = 2000;
   readonly isDisposalFormOpen = signal(false);
@@ -127,6 +136,8 @@ export class AssetDetails {
         return 'Mozgatás befejezve';
       case 'Dispose':
         return 'Selejtezés';
+      case 'MdmSynchronized':
+        return 'MDM szinkron';
 
       default:
         return action;
@@ -180,6 +191,37 @@ export class AssetDetails {
     }
   }
 
+  /**
+   * Rings the device of the current asset through the MDM system.
+   *
+   * The backend decides whether the device can be rung; its message is shown in a snackbar.
+   */
+  ringDevice(): void {
+    const currentAsset = this.asset();
+
+    if (currentAsset === null || this.isRinging()) {
+      return;
+    }
+
+    this.isRinging.set(true);
+
+    this.assetApiService
+      .ringDevice(currentAsset.assetId)
+      .pipe(finalize(() => this.isRinging.set(false)))
+      .subscribe({
+        next: response => this.showRingResult(response),
+        error: (error: HttpErrorResponse) => {
+          console.error('Az eszköz csöngetése sikertelen.', error);
+          this.openSnackBar(
+            error.status === 404
+              ? 'Az eszköz nem található, vagy nincs hozzá jogosultságod.'
+              : 'Az eszköz csöngetése nem sikerült. Próbáld újra később.',
+            'asset-management-error',
+          );
+        },
+      });
+  }
+
   /** Reloads the details and the history after the user assignment changed. */
   onUserAssignmentChanged(assetId: string): void {
     this.loadAssetDetails(assetId);
@@ -196,6 +238,30 @@ export class AssetDetails {
     }
 
     this.loadAssetHistory(assetId);
+  }
+
+  private showRingResult(response: RingAssetDeviceResponse): void {
+    switch (response.outcome) {
+      case 'Sent':
+        this.openSnackBar(response.message, 'asset-management-success');
+        break;
+      case 'Failed':
+        this.openSnackBar(response.message, 'asset-management-error');
+        break;
+      default:
+        this.openSnackBar(response.message, 'asset-management-warning');
+        break;
+    }
+  }
+
+  private openSnackBar(message: string, panelClass: string): void {
+    this.snackBar.open(message, 'Bezárás', {
+      duration: panelClass === 'asset-management-success' ? 4000 : 7000,
+      horizontalPosition: 'end',
+      verticalPosition: 'bottom',
+      politeness: panelClass === 'asset-management-success' ? 'polite' : 'assertive',
+      panelClass: ['asset-management-snackbar', panelClass],
+    });
   }
 
   private loadPage(): void {
