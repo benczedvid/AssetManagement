@@ -26,7 +26,8 @@ export class SettingsDashboard {
     this.currentUserApi.currentUser() !== null &&
     this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.settingsRead));
 
-  readonly canViewServiceDesk = computed(() =>
+  readonly canViewExternalApps = computed(() =>
     this.currentUserApi.currentUser() !== null &&
-    this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.serviceCasesManageAll));
+    (this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.serviceCasesManageAll) ||
+      this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.settingsRead)));
 }

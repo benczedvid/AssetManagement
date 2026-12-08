@@ -82,30 +82,6 @@
 
           </a>
 
-          <!-- User synchronization -->
-          <a routerLink="/settings/user-synchronization"
-            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
-            #userSyncLink="routerLinkActive"
-            [attr.aria-current]="userSyncLink.isActive ? 'page' : null"
-            class="group flex min-h-11 shrink-0 items-center gap-3
-                   rounded-lg px-3.5 py-2.5
-                   text-sm font-semibold text-[#002B51]
-                   transition-colors
-                   hover:bg-blue-50
-                   focus-visible:outline-none
-                   focus-visible:ring-2
-                   focus-visible:ring-[#006AB2]
-                   focus-visible:ring-offset-2
-                   lg:w-full">
-
-            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
-              sync
-            </span>
-
-            <span>Felhasználó-szinkron</span>
-
-          </a>
-
           <!-- Asset catalog -->
           <a routerLink="/settings/asset-catalog"
             routerLinkActive="bg-[#006AB2] text-white shadow-sm"
@@ -156,30 +132,85 @@
 
           }
 
-          @if (canViewServiceDesk()) {
-          <!-- ServiceDesk Plus -->
-          <a routerLink="/settings/service-desk"
-            routerLinkActive="bg-[#006AB2] text-white shadow-sm"
-            #serviceDeskLink="routerLinkActive"
-            [attr.aria-current]="serviceDeskLink.isActive ? 'page' : null"
-            class="group flex min-h-11 shrink-0 items-center gap-3
-                   rounded-lg px-3.5 py-2.5
-                   text-sm font-semibold text-[#002B51]
-                   transition-colors
-                   hover:bg-blue-50
-                   focus-visible:outline-none
-                   focus-visible:ring-2
-                   focus-visible:ring-[#006AB2]
-                   focus-visible:ring-offset-2
-                   lg:w-full">
+          @if (externalApplications().length > 0) {
+          <!-- External applications -->
+          <div class="flex shrink-0 items-center gap-1 lg:w-full">
+            <a routerLink="/settings/external-apps"
+              [routerLinkActiveOptions]="{ exact: true }"
+              routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+              #externalAppsLink="routerLinkActive"
+              [attr.aria-current]="externalAppsLink.isActive ? 'page' : null"
+              (click)="externalAppsExpanded.set(true)"
+              class="group flex min-h-11 min-w-0 flex-1 items-center gap-3
+                     rounded-lg px-3.5 py-2.5
+                     text-sm font-semibold text-[#002B51]
+                     transition-colors
+                     hover:bg-blue-50
+                     focus-visible:outline-none
+                     focus-visible:ring-2
+                     focus-visible:ring-[#006AB2]
+                     focus-visible:ring-offset-2">
 
-            <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
-              sync_alt
-            </span>
+              <span class="material-symbols-outlined shrink-0 text-[22px]" aria-hidden="true">
+                hub
+              </span>
 
-            <span>ServiceDesk Plus</span>
+              <span class="whitespace-nowrap">Külső alkalmazások</span>
 
-          </a>
+            </a>
+
+            <button type="button"
+              class="external-apps-toggle flex h-11 w-11 shrink-0 items-center justify-center
+                     rounded-lg text-[#002B51]
+                     transition-colors
+                     hover:bg-blue-50
+                     focus-visible:outline-none
+                     focus-visible:ring-2
+                     focus-visible:ring-[#006AB2]
+                     focus-visible:ring-offset-2"
+              [attr.aria-expanded]="externalAppsExpanded()"
+              aria-controls="external-apps-menu"
+              [attr.aria-label]="externalAppsExpanded() ? 'Külső alkalmazások becsukása' : 'Külső alkalmazások lenyitása'"
+              (click)="toggleExternalApps()">
+              <span class="material-symbols-outlined text-[22px] transition-transform duration-200"
+                [class.rotate-180]="externalAppsExpanded()"
+                aria-hidden="true">
+                expand_more
+              </span>
+            </button>
+          </div>
+
+          @if (externalAppsExpanded()) {
+          <div id="external-apps-menu"
+            class="flex shrink-0 gap-2 lg:ml-4 lg:flex-col lg:border-l lg:border-slate-200 lg:pl-3"
+            role="group"
+            aria-label="Külső alkalmazások">
+            @for (application of externalApplications(); track application.route) {
+            <a [routerLink]="application.route"
+              routerLinkActive="bg-[#006AB2] text-white shadow-sm"
+              #applicationLink="routerLinkActive"
+              [attr.aria-current]="applicationLink.isActive ? 'page' : null"
+              class="group flex min-h-11 shrink-0 items-center gap-3
+                     rounded-lg px-3.5 py-2.5
+                     text-sm font-semibold text-[#002B51]
+                     transition-colors
+                     hover:bg-blue-50
+                     focus-visible:outline-none
+                     focus-visible:ring-2
+                     focus-visible:ring-[#006AB2]
+                     focus-visible:ring-offset-2
+                     lg:w-full">
+
+              <span class="material-symbols-outlined shrink-0 text-[20px]" aria-hidden="true">
+                {{ application.icon }}
+              </span>
+
+              <span>{{ application.title }}</span>
+
+            </a>
+            }
+          </div>
+          }
           }
 
         </nav>

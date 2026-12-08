@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -44,8 +44,11 @@ interface FieldGroup {
 }
 
 /**
- * Shows and edits one settings section (one report, the inventory notifications
- * or the user synchronization). Users without Settings.Manage see it read-only.
+ * Shows and edits one settings section (one report, the inventory notifications,
+ * the user or the Intune synchronization). Users without Settings.Manage see it read-only.
+ *
+ * The section comes from the `section` input, the `:section` route parameter or the
+ * `section` route data. Content placed inside the element is shown under the page header.
  */
 @Component({
   selector: 'app-setting-section-edit',
@@ -80,6 +83,9 @@ export class SettingSectionEdit implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly currentUserApi = inject(CurrentUserApi);
+
+  /** The section to show, when the page is embedded in another page (for example Intune). */
+  readonly sectionInput = input<string | undefined>(undefined, { alias: 'section' });
 
   readonly separatorKeys = [ENTER, COMMA] as const;
   readonly days = CRON_DAYS;
@@ -121,13 +127,31 @@ export class SettingSectionEdit implements OnInit {
   readonly isDirty = computed(() => JSON.stringify(this.values()) !== this.originalValues());
 
 
-  readonly backLink = computed(() =>
-    this.section()?.kind === 'ScheduledEmail' ? '/settings/scheduled-emails' : '/settings');
+  readonly isExternalApplication = computed(() =>
+    this.section()?.kind === 'UserSynchronization' || this.section()?.kind === 'MdmSynchronization');
+
+  readonly backLink = computed(() => {
+    if (this.section()?.kind === 'ScheduledEmail') {
+      return '/settings/scheduled-emails';
+    }
+
+    return this.isExternalApplication() ? '/settings/external-apps' : '/settings';
+  });
+
+  readonly eyebrow = computed(() => {
+    if (this.section()?.kind === 'ScheduledEmail') {
+      return 'Ütemezett e-mailek';
+    }
+
+    return this.isExternalApplication() ? 'Külső alkalmazások' : 'Beállítások';
+  });
 
   private sectionName = '';
 
   ngOnInit(): void {
-    this.sectionName = this.route.snapshot.paramMap.get('section') ?? this.route.snapshot.data['section'];
+    this.sectionName = this.sectionInput()
+      ?? this.route.snapshot.paramMap.get('section')
+      ?? this.route.snapshot.data['section'];
     this.load();
   }
 

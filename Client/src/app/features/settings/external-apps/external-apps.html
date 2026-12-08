@@ -1,0 +1,67 @@
+<div class="settings-dashboard">
+
+  <header class="mb-8">
+    <div class="mb-3 flex items-center gap-2">
+      <span class="material-symbols-outlined text-[22px] text-[#006AB2]" aria-hidden="true">
+        hub
+      </span>
+
+      <span class="text-xs font-bold uppercase tracking-[0.16em] text-[#006AB2]">
+        BEÁLLÍTÁSOK
+      </span>
+    </div>
+
+    <h1 class="text-2xl font-bold tracking-tight text-[#002B51] sm:text-3xl">
+      Külső alkalmazások
+    </h1>
+
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+      Az alkalmazáshoz kapcsolódó külső rendszerek. Válaszd ki, melyiket szeretnéd kezelni.
+    </p>
+  </header>
+
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    @for (application of applications(); track application.route) {
+      <a [routerLink]="application.route" class="settings-card group" [attr.aria-label]="application.title + ' megnyitása'">
+        <div class="flex items-start justify-between gap-4">
+          <div class="settings-card-icon">
+            <span class="material-symbols-outlined text-[30px]" aria-hidden="true">
+              {{ application.icon }}
+            </span>
+          </div>
+
+          <span class="material-symbols-outlined
+                   text-[22px] text-slate-400
+                   transition-transform duration-200
+                   group-hover:translate-x-1
+                   group-hover:text-[#006AB2]"
+            aria-hidden="true">
+            arrow_forward
+          </span>
+        </div>
+
+        <div class="mt-5">
+          <h2 class="text-lg font-bold text-[#002B51]">
+            {{ application.title }}
+          </h2>
+
+          <p class="mt-2 text-sm leading-6 text-slate-600">
+            {{ application.description }}
+          </p>
+        </div>
+
+        <div class="mt-auto pt-6">
+          <div class="flex items-center justify-between border-t border-slate-100 pt-4">
+            <span class="text-sm font-semibold text-[#006AB2]">
+              {{ application.action }}
+            </span>
+
+            <span class="material-symbols-outlined text-[20px] text-[#006AB2]" aria-hidden="true">
+              chevron_right
+            </span>
+          </div>
+        </div>
+      </a>
+    }
+  </div>
+</div>

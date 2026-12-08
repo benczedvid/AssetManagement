@@ -10,6 +10,12 @@ const viewSettings = {
   ],
 };
 
+const viewServiceDesk = {
+  permissions: [
+    APPLICATION_PERMISSIONS.serviceCasesManageAll,
+  ],
+};
+
 export const settingsRoutes: Routes = [
   {
     path: '',
@@ -41,12 +47,6 @@ export const settingsRoutes: Routes = [
         loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
       },
       {
-        path: 'user-synchronization',
-        canActivate: [permissionGuard],
-        data: { ...viewSettings, section: USER_SYNCHRONIZATION_SECTION },
-        loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
-      },
-      {
         path: 'asset-catalog',
         canActivate: [permissionGuard],
         data: viewSettings,
@@ -59,15 +59,44 @@ export const settingsRoutes: Routes = [
         loadComponent: () => import('./settings-change-log/settings-change-log').then(component => component.SettingsChangeLog),
       },
       {
-        path: 'service-desk',
-        canActivate: [permissionGuard],
-        data: {
-            permissions: [
-            APPLICATION_PERMISSIONS.serviceCasesManageAll,
-            ],
-        },
-        loadComponent: () => import('../service-desk/service-desk-dashboard/service-desk-dashboard').then(component => component.ServiceDeskDashboard),
-        },
+        path: 'external-apps',
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            canActivate: [permissionGuard],
+            data: {
+              permissions: [
+                APPLICATION_PERMISSIONS.serviceCasesManageAll,
+                APPLICATION_PERMISSIONS.settingsRead,
+              ],
+            },
+            loadComponent: () => import('./external-apps/external-apps').then(component => component.ExternalApps),
+          },
+          {
+            path: 'service-desk',
+            canActivate: [permissionGuard],
+            data: viewServiceDesk,
+            loadComponent: () => import('../service-desk/service-desk-dashboard/service-desk-dashboard')
+                .then(component => component.ServiceDeskDashboard),
+          },
+          {
+            path: 'user-synchronization',
+            canActivate: [permissionGuard],
+            data: { ...viewSettings, section: USER_SYNCHRONIZATION_SECTION },
+            loadComponent: () => import('./setting-section-edit/setting-section-edit').then(component => component.SettingSectionEdit),
+          },
+          {
+            path: 'intune',
+            canActivate: [permissionGuard],
+            data: viewSettings,
+            loadComponent: () => import('./intune-settings/intune-settings').then(component => component.IntuneSettings),
+          },
+        ],
+      },
+      // Earlier addresses of the pages that moved under "Külső alkalmazások".
+      { path: 'service-desk', redirectTo: 'external-apps/service-desk', pathMatch: 'full' },
+      { path: 'user-synchronization', redirectTo: 'external-apps/user-synchronization', pathMatch: 'full' },
     ],
   },
 ];

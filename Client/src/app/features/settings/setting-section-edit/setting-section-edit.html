@@ -24,7 +24,7 @@
 
     <header class="page-header">
       <div>
-        <p class="page-eyebrow">{{ section.kind === 'ScheduledEmail' ? 'Ütemezett e-mailek' : 'Beállítások' }}</p>
+        <p class="page-eyebrow">{{ eyebrow() }}</p>
         <h1>{{ section.title }}</h1>
         <p>{{ section.description }}</p>
       </div>
@@ -36,6 +36,8 @@
         }
       </div>
     </header>
+
+    <ng-content />
 
     @for (group of groups(); track group.name) {
       <mat-card appearance="outlined" class="settings-card">
