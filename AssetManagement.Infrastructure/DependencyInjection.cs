@@ -15,11 +15,15 @@ using AssetManagement.Application.Common.Interfaces.Settings;
 using AssetManagement.Infrastructure.Settings;
 using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Application.Common.Interfaces.Catalog;
+using AssetManagement.Application.Common.Interfaces.Mdm;
 using AssetManagement.Infrastructure.CaseNumbers;
 using AssetManagement.Infrastructure.Email;
 using AssetManagement.Infrastructure.Identity;
 using AssetManagement.Infrastructure.Identity.UserSynchronization;
+using AssetManagement.Infrastructure.Mdm;
+using AssetManagement.Infrastructure.Mdm.Intune;
 using AssetManagement.Application.Users.SynchronizeEntraUsers;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Infrastructure.Persistence;
 using AssetManagement.Infrastructure.Persistence.Repositories;
 using AssetManagement.Infrastructure.ServiceDesk;
@@ -66,6 +70,7 @@ public static class DependencyInjection
 
         RegisterServiceDesk(services, configuration);
         RegisterEntraUserSynchronization(services, configuration);
+        RegisterMdm(services, configuration);
 
         return services;
     }
@@ -91,6 +96,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceDeskSyncOperationsRepository, ServiceDeskSyncOperationsRepository>();
         services.AddScoped<IServiceDeskNoteOutboxRepository, ServiceDeskNoteOutboxRepository>();
         services.AddScoped<IApplicationSettingRepository, ApplicationSettingRepository>();
+        services.AddScoped<IAssetMdmDeviceRepository, AssetMdmDeviceRepository>();
     }
 
     private static void RegisterMicrosoftGraph(IServiceCollection services, IConfiguration configuration)
@@ -169,6 +175,58 @@ public static class DependencyInjection
                 serviceProvider.GetRequiredService<IOptions<EntraUserSynchronizationGraphOptions>>().Value.ApplicationClientId));
 
         services.AddHostedService<EntraUserSynchronizationBackgroundService>();
+    }
+
+    /// <summary>
+    /// Registers the MDM provider selected by <c>Mdm:Provider</c> (<c>Intune</c> by default, or <c>None</c>).
+    /// </summary>
+    /// <remarks>
+    /// Another MDM system is added as a new <see cref="IMdmProvider"/> implementation and a new
+    /// <c>Mdm:Provider</c> value here; the callers do not change.
+    /// </remarks>
+    private static void RegisterMdm(IServiceCollection services, IConfiguration configuration)
+    {
+        var provider = configuration.GetSection(MdmOptions.SectionName).Get<MdmOptions>()?.Provider
+            ?? MdmOptions.IntuneProviderName;
+
+        if (string.Equals(provider, MdmOptions.NoneProvider, StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IMdmProvider, DisabledMdmProvider>();
+            return;
+        }
+
+        if (!string.Equals(provider, MdmOptions.IntuneProviderName, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Unknown MDM provider '{provider}' in Mdm:Provider. Use '{MdmOptions.IntuneProviderName}' or '{MdmOptions.NoneProvider}'.");
+        }
+
+        services.AddOptions<IntuneOptions>()
+            .Bind(configuration.GetSection(IntuneOptions.SectionName))
+            .Validate(
+                options => Uri.TryCreate(options.GraphBaseUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps,
+                "Mdm:Intune:GraphBaseUrl must be a valid HTTPS URL.")
+            .Validate(
+                options => options.RingDurationMinutes is >= 1 and <= 60,
+                "Mdm:Intune:RingDurationMinutes must be between 1 and 60.")
+            .ValidateOnStart();
+
+        // Intune is called with the MicrosoftGraphEmail app registration (validated in RegisterMicrosoftGraph).
+        services.AddSingleton<IIntuneAccessTokenProvider, IntuneAccessTokenProvider>();
+
+        services.AddHttpClient<IMdmProvider, IntuneMdmProvider>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
+        services.AddOptions<SynchronizeMdmDevicesOptions>()
+            .Bind(configuration.GetSection(SynchronizeMdmDevicesOptions.SectionName))
+            .Validate(
+                options => options.Interval >= TimeSpan.FromMinutes(1),
+                "Mdm:Synchronization:Interval must be at least one minute.")
+            .ValidateOnStart();
+
+        services.AddHostedService<MdmDeviceSynchronizationBackgroundService>();
     }
 
     private static void RegisterServiceDesk(IServiceCollection services, IConfiguration configuration)

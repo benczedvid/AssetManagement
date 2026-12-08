@@ -6,6 +6,7 @@ using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Assets.GetAsset;
 using AssetManagement.Application.Assets.GetAssetDetails;
 using AssetManagement.Application.Assets.GetAssets;
+using AssetManagement.Application.Assets.RingAssetDevice;
 using AssetManagement.Application.Assets.UpdateAsset;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.ServiceCases.DisposeServiceCaseAsset;
@@ -29,6 +30,7 @@ public sealed class AssetsController : ControllerBase
     private readonly GetAssetDetailsHandler _getAssetDetailsHandler;
     private readonly GetAssetHistoryHandler _getAssetHistoryHandler;
     private readonly AssignAssetUserHandler _assignAssetUserHandler;
+    private readonly RingAssetDeviceHandler _ringAssetDeviceHandler;
 
     public AssetsController(
         CreateAssetHandler createAssetHandler,
@@ -37,8 +39,10 @@ public sealed class AssetsController : ControllerBase
         UpdateAssetHandler updateAssetHandler,
         GetAssetDetailsHandler getAssetDetailsHandler,
         GetAssetHistoryHandler getAssetHistoryHandler,
-        AssignAssetUserHandler assignAssetUserHandler)
+        AssignAssetUserHandler assignAssetUserHandler,
+        RingAssetDeviceHandler ringAssetDeviceHandler)
     {
+        ArgumentNullException.ThrowIfNull(ringAssetDeviceHandler);
         ArgumentNullException.ThrowIfNull(assignAssetUserHandler);
         ArgumentNullException.ThrowIfNull(createAssetHandler);
         ArgumentNullException.ThrowIfNull(getAssetsHandler);
@@ -54,6 +58,44 @@ public sealed class AssetsController : ControllerBase
         _getAssetDetailsHandler = getAssetDetailsHandler;
         _getAssetHistoryHandler = getAssetHistoryHandler;
         _assignAssetUserHandler = assignAssetUserHandler;
+        _ringAssetDeviceHandler = ringAssetDeviceHandler;
+    }
+
+    /// <summary>
+    /// Rings the device of the asset through the MDM system (Intune), so that it can be found.
+    /// </summary>
+    /// <remarks>
+    /// The device is found in the MDM system by the serial number of the asset, then by its IMEI.
+    /// Intune can ring corporate-owned Android Enterprise devices, and supervised iOS/iPadOS devices
+    /// in lost mode; Windows devices cannot be rung.
+    ///
+    /// The outcome (sent, not configured, device not found, not supported, MDM error) is returned
+    /// with a message that can be shown to the user, and is recorded with the requesting user.
+    ///
+    /// Store-scoped users can ring only the assets of their own store.
+    /// The authenticated user must have the ViewAssets permission.
+    /// </remarks>
+    /// <response code="200">The request was processed; see the outcome.</response>
+    /// <response code="400">The asset identifier is invalid.</response>
+    /// <response code="401">Authentication is required to perform this operation.</response>
+    /// <response code="403">The user does not have permission to view assets.</response>
+    /// <response code="404">The asset was not found or is not accessible within the user's store scope.</response>
+    [HttpPost("{id:guid}/mdm/ring")]
+    [Authorize(Policy = AuthorizationPolicies.ViewAssets)]
+    [Produces("application/json")]
+    [ProducesResponseType<RingAssetDeviceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<RingAssetDeviceResponse>> RingDevice(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var response = await _ringAssetDeviceHandler.HandleAsync(id, cancellationToken);
+
+        return Ok(response);
     }
 
     /// <summary>

@@ -8,6 +8,8 @@ using AssetManagement.Application.Assets.DisposeAsset;
 using AssetManagement.Application.Assets.GetAsset;
 using AssetManagement.Application.Assets.GetAssetDetails;
 using AssetManagement.Application.Assets.GetAssets;
+using AssetManagement.Application.Assets.RingAssetDevice;
+using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Assets.UpdateAsset;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Common.Interfaces.AssetMovements;
@@ -105,6 +107,8 @@ namespace AssetManagement.Application
             services.AddScoped<GetAssetDetailsHandler>();
             services.AddScoped<DisposeAssetHandler>();
             services.AddScoped<AssignAssetUserHandler>();
+            services.AddScoped<RingAssetDeviceHandler>();
+            services.AddScoped<SynchronizeMdmDevicesHandler>();
 
             services.AddScoped<GetStoreDashboardHandler>();
 

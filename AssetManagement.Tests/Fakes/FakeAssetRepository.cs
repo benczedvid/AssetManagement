@@ -87,6 +87,13 @@ namespace AssetManagement.Tests.Fakes
             return Task.FromResult(assets);
         }
 
+        public Task<IReadOnlyList<Asset>> GetAllActiveForUpdateAsync(CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<Asset> assets = _assets.Where(asset => asset.AssetStatus != AssetStatus.Disposed).ToList();
+
+            return Task.FromResult(assets);
+        }
+
         public Task<Asset?> GetByIdAndStoreIdAsync(Guid id, Guid storeId, CancellationToken cancellationToken = default)
         {
             GetByIdAndStoreIdCallCount++;

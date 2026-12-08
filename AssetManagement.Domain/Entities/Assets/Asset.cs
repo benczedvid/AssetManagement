@@ -341,6 +341,34 @@ public sealed class Asset
         }
     }
 
+    /// <summary>
+    /// Updates the operating system data reported by the MDM system.
+    /// </summary>
+    /// <remarks>
+    /// Empty values are ignored, so data missing from the MDM system never clears the stored values.
+    /// </remarks>
+    /// <returns>True when a value changed.</returns>
+    public bool UpdateOperatingSystem(string? operatingSystem, string? operatingSystemVersion)
+    {
+        var changed = false;
+
+        if (!string.IsNullOrWhiteSpace(operatingSystem)
+            && !string.Equals(OperatingSystem, operatingSystem.Trim(), StringComparison.Ordinal))
+        {
+            OperatingSystem = operatingSystem.Trim();
+            changed = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(operatingSystemVersion)
+            && !string.Equals(OperatingSystemVersion, operatingSystemVersion.Trim(), StringComparison.Ordinal))
+        {
+            OperatingSystemVersion = operatingSystemVersion.Trim();
+            changed = true;
+        }
+
+        return changed;
+    }
+
     private static void ValidateOptionalValue(string? value, string parameterName)
     {
         if (value is not null && string.IsNullOrWhiteSpace(value))

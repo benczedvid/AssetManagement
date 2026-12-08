@@ -119,6 +119,21 @@
               Szervizbe küldés
             </a>
           }
+          <!-- Rings the device through the MDM system (Intune); the backend decides whether it can be rung. -->
+          <button type="button"
+            data-testid="ring-device-button"
+            [disabled]="isRinging()"
+            (click)="ringDevice()"
+            title="Megszólaltatja az eszközt, hogy meg lehessen találni (Android céges eszközök)."
+            class="inline-flex items-center justify-center rounded-lg
+                  border border-slate-300 bg-white px-4 py-2.5
+                  text-sm font-semibold text-slate-700 transition
+                  hover:bg-slate-50
+                  focus-visible:outline-none focus-visible:ring-2
+                  focus-visible:ring-blue-500 focus-visible:ring-offset-2
+                  disabled:cursor-not-allowed disabled:opacity-50">
+            {{ isRinging() ? 'Csöngetés…' : 'Eszköz csöngetése' }}
+          </button>
           <!-- Backend authorization is mandatory even when this button is visible. -->
         @if (canDisposeCurrentAsset()) {
           <button type="button"
