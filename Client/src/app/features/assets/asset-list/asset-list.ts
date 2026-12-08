@@ -45,6 +45,15 @@ interface AssetTableColumnDefinition {
 }
 
 const ASSET_TABLE_COLUMNS_STORAGE_KEY = 'asset-management.asset-list.visible-columns';
+export const ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY = 'asset-management.asset-list.column-widths';
+
+/** A kézzel átméretezett oszlopok legkisebb és legnagyobb szélessége pixelben. */
+export const MIN_ASSET_COLUMN_WIDTH = 64;
+export const MAX_ASSET_COLUMN_WIDTH = 1200;
+/** Ennyi pixellel változik a szélesség a nyílbillentyűkkel. */
+const ASSET_COLUMN_WIDTH_KEYBOARD_STEP = 16;
+
+type AssetColumnWidths = Partial<Record<AssetTableColumn, number>>;
 
 @Component({
   selector: 'app-asset-list',
@@ -238,6 +247,20 @@ export class AssetList implements OnInit {
       )
     );
   });
+  /** A felhasználó által beállított oszlopszélességek (px); a hiányzó oszlop az alapszélességet kapja. */
+  readonly columnWidths = signal<AssetColumnWidths>(this.getInitialColumnWidths());
+  readonly hasCustomColumnWidths = computed(() => Object.keys(this.columnWidths()).length > 0);
+  /** CSS változók a táblázaton: a beállított oszlop rögzített szélességet kap, a többi kitölti a maradék helyet. */
+  readonly columnWidthStyles = computed(() => {
+    const styles: Record<string, string> = {};
+    for (const [column, width] of Object.entries(this.columnWidths())) {
+      styles[`--asset-col-${column}-flex`] = `0 0 ${width}px`;
+      styles[`--asset-col-${column}-width`] = `${width}px`;
+    }
+    return styles;
+  });
+  readonly resizingColumn = signal<AssetTableColumn | null>(null);
+  private stopColumnResize: (() => void) | null = null;
   private allAssets: GetAssetsResponse[] = [];
   readonly typeMenuItems: SideMenuItem[] = [
     { label: 'Vékonykliens', key: 'ThinClient' },
@@ -307,6 +330,7 @@ export class AssetList implements OnInit {
   constructor() {
     this.configureSorting();
     this.configureFiltering();
+    this.destroyRef.onDestroy(() => this.stopColumnResize?.());
   }
 
   onSortChange(sort: Sort): void {
@@ -875,6 +899,131 @@ export class AssetList implements OnInit {
 
       return defaultColumns;
     }
+  }
+
+  // Column resizing
+
+  /** Az oszlopfejléc jobb szélén lévő fogantyú húzásával indul az átméretezés. */
+  startColumnResize(column: AssetTableColumn, event: PointerEvent): void {
+    if (event.button !== 0) {
+      return;
+    }
+
+    const headerCell = (event.target as HTMLElement).closest('.mat-mdc-header-cell');
+    if (!headerCell) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.stopColumnResize?.();
+
+    const startX = event.clientX;
+    const startWidth = headerCell.getBoundingClientRect().width;
+    const ownerDocument = headerCell.ownerDocument;
+
+    const onMove = (moveEvent: PointerEvent) => {
+      this.setColumnWidth(column, startWidth + moveEvent.clientX - startX, false);
+    };
+    // A húzás végén keletkező kattintás ne indítson rendezést a fejlécen.
+    const suppressClick = (clickEvent: MouseEvent) => {
+      clickEvent.stopPropagation();
+      clickEvent.preventDefault();
+    };
+    const onEnd = () => {
+      ownerDocument.addEventListener('click', suppressClick, { capture: true, once: true });
+      setTimeout(() => ownerDocument.removeEventListener('click', suppressClick, { capture: true }));
+      ownerDocument.removeEventListener('pointermove', onMove);
+      ownerDocument.removeEventListener('pointerup', onEnd);
+      ownerDocument.removeEventListener('pointercancel', onEnd);
+      ownerDocument.body.classList.remove('asset-column-resizing');
+      this.stopColumnResize = null;
+      this.resizingColumn.set(null);
+      this.saveColumnWidths(this.columnWidths());
+    };
+
+    ownerDocument.addEventListener('pointermove', onMove);
+    ownerDocument.addEventListener('pointerup', onEnd);
+    ownerDocument.addEventListener('pointercancel', onEnd);
+    ownerDocument.body.classList.add('asset-column-resizing');
+    this.stopColumnResize = onEnd;
+    this.resizingColumn.set(column);
+  }
+
+  /** Billentyűzetről a bal/jobb nyíllal szűkíthető/szélesíthető az oszlop. */
+  onColumnResizeKeydown(column: AssetTableColumn, event: KeyboardEvent): void {
+    // A rendezés fejléce ne kapja meg a fogantyún leütött billentyűt (Enter/Szóköz ne rendezzen).
+    event.stopPropagation();
+
+    const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (direction === 0) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const headerCell = (event.target as HTMLElement).closest('.mat-mdc-header-cell');
+    const currentWidth = this.columnWidths()[column] ?? headerCell?.getBoundingClientRect().width ?? MIN_ASSET_COLUMN_WIDTH;
+    this.setColumnWidth(column, currentWidth + direction * ASSET_COLUMN_WIDTH_KEYBOARD_STEP);
+  }
+
+  /** Egy oszlop visszaállítása az alapszélességre (dupla kattintás a fogantyún). */
+  resetColumnWidth(column: AssetTableColumn): void {
+    const { [column]: _removed, ...rest } = this.columnWidths();
+    this.columnWidths.set(rest);
+    this.saveColumnWidths(rest);
+  }
+
+  resetColumnWidths(): void {
+    this.columnWidths.set({});
+    this.saveColumnWidths({});
+  }
+
+  setColumnWidth(column: AssetTableColumn, width: number, persist = true): void {
+    const clampedWidth = Math.round(Math.min(MAX_ASSET_COLUMN_WIDTH, Math.max(MIN_ASSET_COLUMN_WIDTH, width)));
+    if (this.columnWidths()[column] === clampedWidth) {
+      return;
+    }
+
+    const nextWidths = { ...this.columnWidths(), [column]: clampedWidth };
+    this.columnWidths.set(nextWidths);
+    if (persist) {
+      this.saveColumnWidths(nextWidths);
+    }
+  }
+
+  private getInitialColumnWidths(): AssetColumnWidths {
+    const storedValue = localStorage.getItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY);
+    if (!storedValue) {
+      return {};
+    }
+
+    try {
+      const parsedValue: unknown = JSON.parse(storedValue);
+      if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+        return {};
+      }
+
+      const widths: AssetColumnWidths = {};
+      for (const [column, width] of Object.entries(parsedValue)) {
+        if (this.isAssetTableColumn(column) && typeof width === 'number' && Number.isFinite(width)) {
+          widths[column] = Math.round(Math.min(MAX_ASSET_COLUMN_WIDTH, Math.max(MIN_ASSET_COLUMN_WIDTH, width)));
+        }
+      }
+      return widths;
+    } catch {
+      localStorage.removeItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY);
+      return {};
+    }
+  }
+
+  private saveColumnWidths(widths: AssetColumnWidths): void {
+    if (Object.keys(widths).length === 0) {
+      localStorage.removeItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY);
+      return;
+    }
+
+    localStorage.setItem(ASSET_TABLE_COLUMN_WIDTHS_STORAGE_KEY, JSON.stringify(widths));
   }
 
   private isAssetTableColumn(
