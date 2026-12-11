@@ -155,6 +155,9 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasDefaultValueSql("NEXT VALUE FOR dbo.AssetInventoryNumbers");
 
+                    b.Property<DateTime?>("LastCheckInTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("MacAddress")
                         .HasMaxLength(17)
                         .HasColumnType("nvarchar(17)");

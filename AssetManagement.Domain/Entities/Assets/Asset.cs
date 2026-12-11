@@ -43,6 +43,14 @@ public sealed class Asset
     public string? Imei { get; private set; }
     public string? OperatingSystem { get; private set; }
     public string? OperatingSystemVersion { get; private set; }
+
+    /// <summary>
+    /// Gets when the device last checked in with the MDM system (Intune <c>lastSyncDateTime</c>), in UTC.
+    /// </summary>
+    /// <remarks>
+    /// Set only by the MDM synchronization; null when the device has never been seen in the MDM system.
+    /// </remarks>
+    public DateTime? LastCheckInTime { get; private set; }
     public Store AssignedStore { get; private set; } = null!;
     public Guid AssignedStoreId { get; private set; }
     public Guid? AssignedUserId { get; private set; }
@@ -367,6 +375,37 @@ public sealed class Asset
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// Updates when the device last checked in with the MDM system.
+    /// </summary>
+    /// <remarks>
+    /// An empty value is ignored, so a time missing from the MDM system never clears the stored one.
+    /// </remarks>
+    /// <param name="lastCheckInTimeUtc">The last check-in time, in UTC.</param>
+    /// <returns>True when the value changed.</returns>
+    public bool UpdateLastCheckInTime(DateTime? lastCheckInTimeUtc)
+    {
+        if (lastCheckInTimeUtc is not { } value)
+        {
+            return false;
+        }
+
+        var utc = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+
+        if (LastCheckInTime == utc)
+        {
+            return false;
+        }
+
+        LastCheckInTime = utc;
+        return true;
     }
 
     private static void ValidateOptionalValue(string? value, string parameterName)

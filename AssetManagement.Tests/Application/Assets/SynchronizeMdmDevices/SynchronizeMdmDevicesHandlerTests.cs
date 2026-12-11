@@ -122,6 +122,34 @@ public sealed class SynchronizeMdmDevicesHandlerTests
     }
 
     [TestMethod]
+    public async Task HandleAsync_Should_Store_The_Last_Check_In_Time_Without_History()
+    {
+        var asset = await AddAssetAsync("SN-1", imei: null, os: "Android", version: "13");
+        var lastSync = new DateTimeOffset(2026, 12, 7, 23, 15, 0, TimeSpan.FromHours(1));
+        _mdmProvider.WithDevice(Device("d1", serialNumber: "SN-1", version: "13", lastSync: lastSync));
+
+        var result = await _handler.HandleAsync();
+
+        Assert.AreEqual(new DateTime(2026, 12, 7, 22, 15, 0, DateTimeKind.Utc), asset.LastCheckInTime);
+        Assert.AreEqual(DateTimeKind.Utc, asset.LastCheckInTime!.Value.Kind);
+        Assert.AreEqual(0, result.UpdatedAssetCount);
+        Assert.IsEmpty(_historyRepository.AssetHistories);
+    }
+
+    [TestMethod]
+    public async Task HandleAsync_Should_Keep_The_Last_Check_In_Time_When_The_Mdm_Value_Is_Empty()
+    {
+        var asset = await AddAssetAsync("SN-1", imei: null, os: "Android", version: "13");
+        _mdmProvider.WithDevice(Device("d1", serialNumber: "SN-1", lastSync: Now.AddHours(-2)));
+        await _handler.HandleAsync();
+
+        _mdmProvider.WithDevice(Device("d1", serialNumber: "SN-1", lastSync: null));
+        await _handler.HandleAsync();
+
+        Assert.AreEqual(Now.AddHours(-2).UtcDateTime, asset.LastCheckInTime);
+    }
+
+    [TestMethod]
     public async Task HandleAsync_Should_Unlink_When_The_Device_Is_Gone()
     {
         var asset = await AddAssetAsync("SN-1", imei: null, os: "Android", version: "13");

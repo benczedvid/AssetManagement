@@ -28,6 +28,7 @@ namespace AssetManagement.Application.Assets.GetAssets
     /// <param name="AssignedVendorName">The name of the vendor associated with the asset, when available.</param>
     /// <param name="RfidTagId">The RFID tag identifier assigned to the asset, when available.</param>
     /// <param name="WarrantyEndDate">The date on which the asset warranty expires, when available.</param>
+    /// <param name="LastCheckInTime">When the device last checked in with the MDM system (Intune), in UTC, when available.</param>
     public sealed record GetAssetsResponse
     (
         Guid AssetId,
@@ -52,6 +53,7 @@ namespace AssetManagement.Application.Assets.GetAssets
         Guid? AssignedVendorId,
         string? AssignedVendorName,
         string? RfidTagId,
-        DateOnly? WarrantyEndDate
+        DateOnly? WarrantyEndDate,
+        DateTime? LastCheckInTime
         );
 }

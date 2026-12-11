@@ -27,4 +27,6 @@ export interface GetAssetsResponse {
   readonly assignedVendorName: string | null;
   readonly rfidTagId: string | null;
   readonly warrantyEndDate: string | null;
+  /** When the device last checked in with Intune (UTC, filled by the MDM synchronization). */
+  readonly lastCheckInTime: string | null;
 }

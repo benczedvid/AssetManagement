@@ -45,6 +45,7 @@ internal sealed class AssetConfiguration
         builder.Property(asset => asset.Imei).HasMaxLength(15).IsRequired(false);
         builder.Property(asset => asset.OperatingSystem).HasMaxLength(100).IsRequired(false);
         builder.Property(asset => asset.OperatingSystemVersion).HasMaxLength(100).IsRequired(false);
+        builder.Property(asset => asset.LastCheckInTime).IsRequired(false);
         builder.Property(asset => asset.AssignedStoreId).IsRequired();
         builder.Property(asset => asset.AssignedUserId).IsRequired(false);
         builder.Property(asset => asset.AssignedEmployeeNumber).HasMaxLength(10).IsRequired(false);

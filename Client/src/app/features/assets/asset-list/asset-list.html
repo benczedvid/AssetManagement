@@ -517,6 +517,24 @@
                   (keydown)="onColumnResizeKeydown('warrantyEndDate', $event)"></span></mat-header-cell>
             <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">{{ asset.warrantyEndDate }}</mat-cell>
           </ng-container>
+
+          <!-- LastCheckInTime (Intune) -->
+          <ng-container matColumnDef="lastCheckInTime">
+            <mat-header-cell *matHeaderCellDef mat-sort-header sortActionDescription="Rendezés utolsó check-in szerint">Utolsó check-in<span class="asset-column-resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+                  aria-label="Oszlopszélesség állítása (húzás vagy nyilak, dupla kattintás: alapméret)"
+                  [class.is-resizing]="resizingColumn() === 'lastCheckInTime'"
+                  (pointerdown)="startColumnResize('lastCheckInTime', $event)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="resetColumnWidth('lastCheckInTime')"
+                  (keydown)="onColumnResizeKeydown('lastCheckInTime', $event)"></span></mat-header-cell>
+            <mat-cell *matCellDef="let asset" class="whitespace-nowrap font-mono text-slate-700">
+              @if (asset.lastCheckInTime) {
+                {{ asset.lastCheckInTime + 'Z' | date:'yyyy.MM.dd. HH:mm' }}
+              } @else {
+                <span class="text-slate-400">-</span>
+              }
+            </mat-cell>
+          </ng-container>
           <!-- Header row -->
           <mat-header-row *matHeaderRowDef="displayedColumns()"></mat-header-row>
 
