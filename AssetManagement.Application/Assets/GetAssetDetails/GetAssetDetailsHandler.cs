@@ -179,7 +179,8 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
                 AssignedUserId: asset.AssignedUserId,
                 AssignedUserName: asset.AssignedUser?.DisplayName,
                 AssetModelId: asset.AssetModelId,
-                ManufacturerId: asset.AssetModel?.ManufacturerId);
+                ManufacturerId: asset.AssetModel?.ManufacturerId,
+                LastCheckInTime: asset.LastCheckInTime);
         }
 
         private static string GetEmployeeName(string employeeNumber,IReadOnlyDictionary<string, string>employeeNamesByNumber)

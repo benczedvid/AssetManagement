@@ -34,4 +34,6 @@ export interface AssetDetailsModel {
   /** The application user the asset is assigned to (independent of the employee checkout). */
   readonly assignedUserId: string | null;
   readonly assignedUserName: string | null;
+  /** When the device last checked in with Intune (UTC, filled by the MDM synchronization). */
+  readonly lastCheckInTime?: string | null;
 }

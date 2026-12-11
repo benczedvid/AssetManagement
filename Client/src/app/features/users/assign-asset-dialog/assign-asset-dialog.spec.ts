@@ -32,6 +32,7 @@ function asset(overrides: Partial<GetAssetsResponse>): GetAssetsResponse {
     assignedVendorName: null,
     rfidTagId: null,
     warrantyEndDate: null,
+    lastCheckInTime: null,
     ...overrides,
   };
 }

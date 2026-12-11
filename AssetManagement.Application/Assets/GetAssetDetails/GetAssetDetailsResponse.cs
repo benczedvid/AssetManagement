@@ -32,6 +32,7 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
     /// <param name="AssetModelId">The catalog model of the asset; null for an old asset that has no catalog model.</param>
     /// <param name="ManufacturerId">The catalog manufacturer of the asset; null for an old asset that has no catalog model.</param>
     /// <param name="AssignedUserName">The display name of the application user assigned to the asset, when applicable.</param>
+    /// <param name="LastCheckInTime">When the device last checked in with the MDM system (Intune), in UTC, when available.</param>
     public sealed record GetAssetDetailsResponse(
         Guid AssetId,
         int InventoryNumber,
@@ -59,5 +60,6 @@ namespace AssetManagement.Application.Assets.GetAssetDetails
         Guid? AssignedUserId = null,
         string? AssignedUserName = null,
         Guid? AssetModelId = null,
-        Guid? ManufacturerId = null);
+        Guid? ManufacturerId = null,
+        DateTime? LastCheckInTime = null);
 }

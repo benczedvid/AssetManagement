@@ -36,7 +36,8 @@ type AssetTableColumn =
   | 'createdAtUtc'
   | 'assignedVendorName'
   | 'rfidTagId'
-  | 'warrantyEndDate';
+  | 'warrantyEndDate'
+  | 'lastCheckInTime';
 
 interface AssetTableColumnDefinition {
   readonly id: AssetTableColumn;
@@ -212,6 +213,12 @@ export class AssetList implements OnInit {
         required: false,
         defaultVisible: false
       },
+      {
+        id: 'lastCheckInTime',
+        label: 'Utolsó kommunikáció',
+        required: false,
+        defaultVisible: false,
+      },
     ];
   private readonly storeColumnIds = new Set<AssetTableColumn>([
     'inventoryNumber',
@@ -226,6 +233,7 @@ export class AssetList implements OnInit {
     'imei',
     'assignedEmployeeName',
     'rfidTagId',
+    'lastCheckInTime',
   ])
   /** Columns that only central (all-store) users may see; the API sends their values only to them. */
   private readonly centralOnlyColumnIds = new Set<AssetTableColumn>([
@@ -572,6 +580,8 @@ export class AssetList implements OnInit {
         return this.getAssetTypeLabel(asset.assetType);
       case 'createdAtUtc':
         return asset.createdAtUtc ? formatDate(this.asUtc(asset.createdAtUtc), 'yyyy.MM.dd. HH:mm', 'en-US') : null;
+      case 'lastCheckInTime':
+        return asset.lastCheckInTime ? formatDate(this.asUtc(asset.lastCheckInTime), 'yyyy.MM.dd. HH:mm', 'en-US') : null;
       default:
         return asset[columnId];
     }
@@ -693,6 +703,8 @@ export class AssetList implements OnInit {
           );
         case 'warrantyEndDate':
           return this.normalizeSortValue(asset.warrantyEndDate);
+        case 'lastCheckInTime':
+          return this.normalizeSortValue(asset.lastCheckInTime);
 
         default:
           return '';

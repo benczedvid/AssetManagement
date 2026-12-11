@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MatSort } from '@angular/material/sort';
@@ -40,6 +41,7 @@ function createAsset(overrides: Partial<GetAssetsResponse>): GetAssetsResponse {
     assignedVendorName: null,
     rfidTagId: null,
     warrantyEndDate: null,
+    lastCheckInTime: null,
     ...overrides,
   };
 }
@@ -435,6 +437,48 @@ describe('AssetList', () => {
       const storeRows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
 
       expect(storeRows[0]).toBe('Leltári szám;Név;Állapot');
+    });
+  });
+  describe('last check-in (Intune) column', () => {
+    const checkedInAsset = createAsset({
+      inventoryNumber: 21,
+      assetName: 'Echo',
+      serialNumber: 'EEE-555',
+      lastCheckInTime: '2026-12-10T07:45:00',
+    });
+    const neverCheckedInAsset = createAsset({ inventoryNumber: 22, assetName: 'Foxtrot', serialNumber: 'FFF-666' });
+    const columns = ['inventoryNumber', 'assetName', 'assetStatus', 'lastCheckInTime'];
+    const expectedLocalTime = formatDate('2026-12-10T07:45:00Z', 'yyyy.MM.dd. HH:mm', 'en-US');
+
+    for (const role of ['CentralUser', 'StoreManagement']) {
+      it(`should offer the column in the column chooser, hidden by default, for ${role}`, async () => {
+        await createComponent(undefined, { roles: [role], assets: [checkedInAsset] });
+
+        const column = component.selectTableColumns().find(item => item.id === 'lastCheckInTime');
+        expect(column?.label).toBe('Utolsó kommunikáció');
+        expect(column?.defaultVisible).toBeFalse();
+        expect(component.displayedColumns()).not.toContain('lastCheckInTime');
+      });
+    }
+
+    it('should render the time in local time, and a dash when the device never checked in', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(columns));
+      await createComponent(undefined, { roles: ['CentralUser'], assets: [checkedInAsset, neverCheckedInAsset] });
+      component.dataSource.sort!.sort({ id: 'inventoryNumber', start: 'asc', disableClear: true });
+      fixture.detectChanges();
+
+      const cells: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('mat-cell.mat-column-lastCheckInTime'));
+      expect(cells.map(cell => cell.textContent?.trim())).toEqual([expectedLocalTime, '-']);
+    });
+
+    it('should export the time in local time', async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(columns));
+      await createComponent(undefined, { roles: ['CentralUser'], assets: [checkedInAsset] });
+      component.exportCsv();
+      const rows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
+
+      expect(rows[0]).toBe('Leltári szám;Név;Állapot;Utolsó kommunikáció');
+      expect(rows[1]).toBe(`21;Echo;Áruházban;${expectedLocalTime}`);
     });
   });
 });

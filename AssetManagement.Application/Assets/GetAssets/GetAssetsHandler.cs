@@ -180,7 +180,8 @@ namespace AssetManagement.Application.Assets.GetAssets
                 AssignedVendorId: asset.AssignedVendorId,
                 AssignedVendorName: asset.AssignedVendor?.Name,
                 RfidTagId: asset.RfidTagId,
-                WarrantyEndDate: asset.WarrantyEndDate);
+                WarrantyEndDate: asset.WarrantyEndDate,
+                LastCheckInTime: asset.LastCheckInTime);
         }
     }
 }

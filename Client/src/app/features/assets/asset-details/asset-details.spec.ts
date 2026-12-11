@@ -106,6 +106,12 @@ describe('AssetDetails', () => {
     expect(element?.textContent?.trim()).toBe('315');
   });
 
+  it('should show that there is no Intune communication time for a device not seen by Intune', () => {
+    const element: HTMLElement | null = fixture.nativeElement.querySelector('[data-testid="last-check-in-time"]');
+
+    expect(element?.textContent?.trim()).toBe('Nincs adat');
+  });
+
   it('should not show the ring button for an asset that is not a PDT', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="ring-device-button"]')).toBeNull();
   });

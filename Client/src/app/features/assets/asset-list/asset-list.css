@@ -166,6 +166,12 @@
   min-width: var(--asset-col-warrantyEndDate-width, 10rem);
 }
 
+.asset-table .mat-column-lastCheckInTime {
+  flex: var(--asset-col-lastCheckInTime-flex, 1 0 12rem);
+  width: var(--asset-col-lastCheckInTime-width, 12rem);
+  min-width: var(--asset-col-lastCheckInTime-width, 12rem);
+}
+
 /* ==========================================================
    Column resize handle
    ========================================================== */

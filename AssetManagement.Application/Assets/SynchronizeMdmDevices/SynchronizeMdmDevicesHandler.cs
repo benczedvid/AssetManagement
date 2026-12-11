@@ -10,7 +10,7 @@ namespace AssetManagement.Application.Assets.SynchronizeMdmDevices;
 
 /// <summary>
 /// Matches every active asset to its MDM device, and copies the operating system data
-/// (name and version) of the device to the asset.
+/// (name and version) and the last check-in time of the device to the asset.
 /// </summary>
 /// <remarks>
 /// Assets are matched by serial number, then by IMEI. When several MDM records match
@@ -153,6 +153,9 @@ public sealed class SynchronizeMdmDevicesHandler
 
             link.LinkDevice(device.DeviceId, device.DeviceName, device.OperatingSystem, now);
             linked++;
+
+            // The check-in time changes on almost every run, so it is not recorded in the asset history.
+            asset.UpdateLastCheckInTime(device.LastSyncAtUtc?.UtcDateTime);
 
             var previousOperatingSystem = asset.OperatingSystem;
             var previousVersion = asset.OperatingSystemVersion;
