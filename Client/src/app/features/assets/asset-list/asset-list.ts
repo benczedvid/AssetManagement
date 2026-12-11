@@ -215,7 +215,7 @@ export class AssetList implements OnInit {
       },
       {
         id: 'lastCheckInTime',
-        label: 'Utolsó check-in (Intune)',
+        label: 'Utolsó kommunikáció',
         required: false,
         defaultVisible: false,
       },

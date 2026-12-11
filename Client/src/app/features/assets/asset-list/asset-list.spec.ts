@@ -455,7 +455,7 @@ describe('AssetList', () => {
         await createComponent(undefined, { roles: [role], assets: [checkedInAsset] });
 
         const column = component.selectTableColumns().find(item => item.id === 'lastCheckInTime');
-        expect(column?.label).toBe('Utolsó check-in (Intune)');
+        expect(column?.label).toBe('Utolsó kommunikáció');
         expect(column?.defaultVisible).toBeFalse();
         expect(component.displayedColumns()).not.toContain('lastCheckInTime');
       });
@@ -477,7 +477,7 @@ describe('AssetList', () => {
       component.exportCsv();
       const rows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
 
-      expect(rows[0]).toBe('Leltári szám;Név;Állapot;Utolsó check-in (Intune)');
+      expect(rows[0]).toBe('Leltári szám;Név;Állapot;Utolsó kommunikáció');
       expect(rows[1]).toBe(`21;Echo;Áruházban;${expectedLocalTime}`);
     });
   });
