@@ -1,4 +1,5 @@
-﻿using AssetManagement.Application.Catalog;
+﻿using AssetManagement.Application.Assets.Common;
+using AssetManagement.Application.Catalog;
 using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
@@ -45,10 +46,10 @@ namespace AssetManagement.Application.Assets.CreateAsset
 
             await EnsureStoreExistsAsync( storeId: request.AssignedStoreId, cancellationToken: cancellationToken);
 
-            if (request.AssignedUserId.HasValue)
-            {
-                await EnsureUserExistsAsync(userId: request.AssignedUserId.Value, cancellationToken: cancellationToken);
-            }
+            var assignedUser = request.AssignedUserId.HasValue
+                ? await _userRepository.GetByIdAsync(request.AssignedUserId.Value, cancellationToken)
+                    ?? throw new ApplicationUserNotFoundException(request.AssignedUserId.Value)
+                : null;
 
             if (request.AssignedVendorId.HasValue)
             {
@@ -74,7 +75,6 @@ namespace AssetManagement.Application.Assets.CreateAsset
                 rfidTagId: request.RfidTagId,
                 assignedVendorId: request.AssignedVendorId,
                 assignedEmployeeNumber: request.AssignedEmployeeNumber,
-                assignedUserId: request.AssignedUserId,
                 macAddress: request.MacAddress,
                 wifiMacAddress: request.WifimacAddress,
                 imei: request.Imei,
@@ -83,6 +83,12 @@ namespace AssetManagement.Application.Assets.CreateAsset
                 warrantyEndDate: request.WarrantyEndDate);
 
             newAsset.ApplyModel(model);
+
+            // The user assignment sets the status from the user's store (central or store use).
+            if (assignedUser is not null)
+            {
+                await AssetUserAssignment.AssignAsync(newAsset, assignedUser, _storeRepository, cancellationToken);
+            }
 
             await _assetRepository.AddAsync(newAsset, cancellationToken);
             await _assetRepository.SaveChangesAsync(cancellationToken);
@@ -93,11 +99,6 @@ namespace AssetManagement.Application.Assets.CreateAsset
         private async Task EnsureStoreExistsAsync(Guid storeId, CancellationToken cancellationToken)
         {
             _ = await _storeRepository.GetByIdAsync(storeId, cancellationToken) ?? throw new StoreNotFoundException(storeId);
-        }
-
-        private async Task EnsureUserExistsAsync(Guid userId, CancellationToken cancellationToken)
-        {
-            _ = await _userRepository.GetByIdAsync(userId, cancellationToken) ?? throw new ApplicationUserNotFoundException(userId);
         }
 
         private async Task EnsureVendorExistsAsync(Guid vendorId, CancellationToken cancellationToken)

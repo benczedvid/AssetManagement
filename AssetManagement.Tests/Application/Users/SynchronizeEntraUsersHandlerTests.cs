@@ -1,4 +1,4 @@
-using AssetManagement.Application.Common.Interfaces.Users;
+﻿using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Common.Models;
 using AssetManagement.Application.Users.SynchronizeEntraUsers;
 using AssetManagement.Domain.Entities.Users;
@@ -128,6 +128,40 @@ namespace AssetManagement.Tests.Application.Users
             Assert.AreEqual(ApplicationRole.CentralUser, user.Role);
             Assert.IsTrue(user.IsActive);
             Assert.IsNull(user.StoreId);
+        }
+
+        [TestMethod]
+        [DataRow("ApplicationAdministrator")]
+        [DataRow("CentralUser")]
+        [DataRow("HotlineAgent")]
+        public async Task HandleAsync_Should_Assign_Headquarters_Store_To_Central_Role(string role)
+        {
+            var id = Guid.NewGuid();
+            var headquarters = new StoreBuilder().WithStoreNumber("999").Build();
+            _storeRepository.Seed(headquarters);
+            _directory.Enqueue(Changed(Profile(id)));
+            _roleReader.Assign(id, role);
+
+            await CreateHandler().HandleAsync();
+
+            var user = _userRepository.Users.Single();
+            Assert.AreEqual(headquarters.Id, user.StoreId);
+            Assert.IsTrue(user.IsActive);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Assign_Headquarters_Store_To_Existing_Central_User()
+        {
+            var id = Guid.NewGuid();
+            var headquarters = new StoreBuilder().WithStoreNumber("999").Build();
+            _storeRepository.Seed(headquarters);
+            var user = SeedUser(id);
+            _directory.Enqueue(Changed(Profile(id)));
+            _roleReader.Assign(id, "CentralUser");
+
+            await CreateHandler().HandleAsync();
+
+            Assert.AreEqual(headquarters.Id, user.StoreId);
         }
 
         [TestMethod]

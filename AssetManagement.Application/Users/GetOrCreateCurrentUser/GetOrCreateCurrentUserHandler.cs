@@ -2,6 +2,7 @@
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Common.Models;
+using AssetManagement.Domain.Entities.Stores;
 using AssetManagement.Domain.Entities.Users;
 
 namespace AssetManagement.Application.Users.GetOrCreateCurrentUser;
@@ -118,6 +119,18 @@ public sealed class GetOrCreateCurrentUserHandler
         ApplicationRole applicationRole,
         CancellationToken cancellationToken)
     {
+        if (ApplicationUser.IsCentralRole(applicationRole))
+        {
+            // Central users belong to headquarters (999 - Központ).
+            // A missing headquarters store does not block the login.
+            var headquarters =
+                await _storeRepository.GetByStoreNumberAsync(
+                    Store.HeadquartersStoreNumber,
+                    cancellationToken);
+
+            return headquarters?.Id;
+        }
+
         if (!IsStoreScopedRole(applicationRole))
         {
             return null;
@@ -221,6 +234,10 @@ public sealed class GetOrCreateCurrentUserHandler
                     "A store-scoped user must be assigned to a store.");
             }
 
+            applicationUser.AssignStore(storeId.Value);
+        }
+        else if (storeId.HasValue)
+        {
             applicationUser.AssignStore(storeId.Value);
         }
         else

@@ -460,13 +460,13 @@ public sealed class AssetRepositoryTests
             model: "Latitude 5550",
             assignedStoreId: targetStore.Id,
             rfidTagId: null,
-            assignedUserId: null,
             macAddress: null,
             wifiMacAddress: null,
             imei: null,
             operatingSystem: "Windows",
             operatingSystemVersion: "11",
             warrantyEndDate: null);
+        trackedAsset.UnassignFromUser();
 
         await _repository.SaveChangesAsync(CancellationToken.None);
 

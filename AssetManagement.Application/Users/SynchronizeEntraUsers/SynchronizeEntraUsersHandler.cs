@@ -1,7 +1,8 @@
-using AssetManagement.Application.Common.Interfaces.Employees;
+﻿using AssetManagement.Application.Common.Interfaces.Employees;
 using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Common.Models;
+using AssetManagement.Domain.Entities.Stores;
 using AssetManagement.Domain.Entities.Users;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,7 @@ namespace AssetManagement.Application.Users.SynchronizeEntraUsers;
 /// - The role comes from the app role assignments of the API application (direct or through a group).
 ///   Exactly one AssetManagement role is supported, the same as at login.
 /// - Store-scoped roles get their store from the employee number: Entra employeeId → Employee → Store.
+/// - Central roles (administrator, central user, hotline) get the headquarters store (999).
 /// - A user is active when the Entra account is enabled, the user has a valid role,
 ///   and a store-scoped user has a store.
 /// - Users that do not exist yet are created (members by default; anyone who has a role assignment).
@@ -196,6 +198,8 @@ public sealed class SynchronizeEntraUsersHandler
         private readonly Guid _tenantId;
         private readonly IReadOnlyDictionary<Guid, IReadOnlySet<string>> _roleValues;
         private readonly Dictionary<string, Guid?> _storeIdsByEmployeeNumber = new(StringComparer.OrdinalIgnoreCase);
+        private Guid? _headquartersStoreId;
+        private bool _headquartersStoreResolved;
 
         public SynchronizationRun(
             SynchronizeEntraUsersHandler handler,
@@ -290,7 +294,9 @@ public sealed class SynchronizeEntraUsersHandler
 
             Guid? storeId = IsStoreScopedRole(role)
                 ? await ResolveStoreIdAsync(entraObjectId, profile.EmployeeNumber, cancellationToken)
-                : null;
+                : ApplicationUser.IsCentralRole(role)
+                    ? await ResolveHeadquartersStoreIdAsync(cancellationToken)
+                    : null;
 
             var isActive =
                 profile.IsAccountEnabled &&
@@ -369,6 +375,28 @@ public sealed class SynchronizeEntraUsersHandler
 
             user.SynchronizeAccess(user.Role, isActive: false);
             Deactivated++;
+        }
+
+        private async Task<Guid?> ResolveHeadquartersStoreIdAsync(CancellationToken cancellationToken)
+        {
+            if (!_headquartersStoreResolved)
+            {
+                var headquarters = await _handler._storeRepository.GetByStoreNumberAsync(
+                    Store.HeadquartersStoreNumber,
+                    cancellationToken);
+
+                if (headquarters is null)
+                {
+                    Logger.LogWarning(
+                        "No headquarters store was found for store number {StoreNumber}; central users get no store.",
+                        Store.HeadquartersStoreNumber);
+                }
+
+                _headquartersStoreId = headquarters?.Id;
+                _headquartersStoreResolved = true;
+            }
+
+            return _headquartersStoreId;
         }
 
         private async Task<Guid?> ResolveStoreIdAsync(

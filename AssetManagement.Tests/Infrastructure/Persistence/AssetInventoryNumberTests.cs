@@ -124,7 +124,6 @@ public sealed class AssetInventoryNumberTests
                 model: asset.Model,
                 assignedStoreId: asset.AssignedStoreId,
                 rfidTagId: asset.RfidTagId,
-                assignedUserId: null,
                 macAddress: asset.MacAddress,
                 wifiMacAddress: asset.WiFiMacAddress,
                 imei: asset.Imei,

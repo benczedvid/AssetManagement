@@ -139,7 +139,7 @@ describe('ApplicationUserDetailsPage', () => {
     await component.printDocument();
 
     expect(documentPdf.download).toHaveBeenCalledTimes(1);
-    expect(assetApi.assignUser).toHaveBeenCalledOnceWith(user.assets[1].assetId, null);
+    expect(assetApi.assignUser).toHaveBeenCalledOnceWith(user.assets[1].assetId, null, true);
   });
 
   it('does nothing when the recapture is cancelled', async () => {

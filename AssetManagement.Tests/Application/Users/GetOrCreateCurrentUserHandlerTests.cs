@@ -323,7 +323,47 @@ namespace AssetManagement.Tests.Application.Users
             Assert.IsTrue(result.IsActive);
 
             Assert.AreEqual(0, _employeeRepository.GetByEmployeeNumberCallCount);
-            Assert.AreEqual(0, _storeRepository.GetByStoreNumberCallCount);
+        }
+
+        [TestMethod]
+        [DataRow(ApplicationRole.ApplicationAdministrator)]
+        [DataRow(ApplicationRole.CentralUser)]
+        [DataRow(ApplicationRole.HotlineAgent)]
+        public async Task HandleAsync_Should_Assign_Headquarters_Store_To_Central_User(ApplicationRole role)
+        {
+            var headquarters = new StoreBuilder().WithStoreNumber("999").WithName("Központ").Build();
+            _storeRepository.Seed(headquarters);
+            _currentUser.Roles = [role];
+
+            SeedProfile(CreateValidProfile());
+
+            var result = await _handler.HandleAsync();
+
+            Assert.AreEqual(headquarters.Id, result.StoreId);
+            Assert.IsTrue(result.CanAccessAllStores);
+            Assert.AreEqual(0, _employeeRepository.GetByEmployeeNumberCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Assign_Headquarters_Store_To_Existing_Central_User()
+        {
+            var headquarters = new StoreBuilder().WithStoreNumber("999").WithName("Központ").Build();
+            _storeRepository.Seed(headquarters);
+            _currentUser.Roles = [ApplicationRole.CentralUser];
+
+            var existingUser = new ApplicationUserBuilder()
+                .WithEntraObjectId(_currentUser.EntraObjectId)
+                .WithEntraTenantId(_currentUser.EntraTenantId)
+                .AsCentralUser()
+                .Build();
+
+            _userRepository.Seed(existingUser);
+            SeedProfile(CreateValidProfile());
+
+            var result = await _handler.HandleAsync();
+
+            Assert.AreEqual(headquarters.Id, existingUser.StoreId);
+            Assert.AreEqual(headquarters.Id, result.StoreId);
         }
 
         [TestMethod]
@@ -572,6 +612,7 @@ namespace AssetManagement.Tests.Application.Users
                 ApplicationRole.CentralUser,
                 existingUser.Role);
 
+            // No headquarters store is seeded: the old store is removed.
             Assert.IsNull(existingUser.StoreId);
             Assert.IsTrue(result.CanAccessAllStores);
             Assert.IsNull(result.StoreId);
@@ -579,10 +620,6 @@ namespace AssetManagement.Tests.Application.Users
             Assert.AreEqual(
                 0,
                 _employeeRepository.GetByEmployeeNumberCallCount);
-
-            Assert.AreEqual(
-                0,
-                _storeRepository.GetByStoreNumberCallCount);
         }
 
         [TestMethod]
@@ -1021,7 +1058,7 @@ namespace AssetManagement.Tests.Application.Users
         }
 
         [TestMethod]
-        public async Task HandleAsync_Should_Not_Resolve_Employee_Or_Store_For_Global_User()
+        public async Task HandleAsync_Should_Not_Resolve_Employee_For_Global_User()
         {
             SeedProfile(CreateValidProfile());
 
@@ -1032,7 +1069,7 @@ namespace AssetManagement.Tests.Application.Users
                 _employeeRepository.GetByEmployeeNumberCallCount);
 
             Assert.AreEqual(
-                0,
+                1,
                 _storeRepository.GetByStoreNumberCallCount);
         }
 

@@ -71,9 +71,11 @@ export class AssetApi {
    *
    * @param assetId The unique identifier of the asset.
    * @param userId The application user, or null to remove the assignment.
+   * @param recapture Only with a null userId: the recapture document was printed,
+   *   so an asset in central or store use goes back to headquarters.
    */
-  assignUser(assetId: string, userId: string | null): Observable<AssignAssetUserResponse> {
-    return this.http.put<AssignAssetUserResponse>(`${this.baseUrl}/${assetId}/assigned-user`, { userId });
+  assignUser(assetId: string, userId: string | null, recapture = false): Observable<AssignAssetUserResponse> {
+    return this.http.put<AssignAssetUserResponse>(`${this.baseUrl}/${assetId}/assigned-user`, { userId, recapture });
   }
 
   /**

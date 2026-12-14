@@ -111,9 +111,16 @@
             MobilePhone = NormalizeOptional(mobilePhone);
         }
 
+        /// <remarks>
+        /// The store is kept while the user stays in the same kind of role (store-scoped or central).
+        /// When the role changes between the two kinds, the store is cleared and the caller assigns
+        /// the new one (the employee's store or headquarters).
+        /// </remarks>
         public void SynchronizeAccess(ApplicationRole role, bool isActive)
         {
-            var storeId = IsStoreScopedRole(role) ? StoreId : null;
+            var storeId = role != ApplicationRole.Unknown && IsStoreScopedRole(role) == IsStoreScopedRole(Role)
+                ? StoreId
+                : null;
 
             ValidateAccessState(role, isActive, storeId, requireStoreAssignment: false);
 
@@ -129,9 +136,9 @@
                 throw new ArgumentException("The store identifier cannot be empty.", nameof(storeId));
             }
 
-            if (!IsStoreScopedRole(Role))
+            if (Role == ApplicationRole.Unknown)
             {
-                throw new InvalidOperationException("Only store-scoped users can be assigned to a store.");
+                throw new InvalidOperationException("A user without a role cannot be assigned to a store.");
             }
 
             StoreId = storeId;
@@ -178,9 +185,9 @@
                 throw new ArgumentException("The store identifier cannot be empty.", nameof(storeId));
             }
 
-            if (!IsStoreScopedRole(role) && storeId.HasValue)
+            if (role == ApplicationRole.Unknown && storeId.HasValue)
             {
-                throw new ArgumentException("A global user cannot be assigned to a store.", nameof(storeId));
+                throw new ArgumentException("A user without a role cannot be assigned to a store.", nameof(storeId));
             }
 
             if (requireStoreAssignment && isActive && IsStoreScopedRole(role) && !storeId.HasValue)
@@ -192,6 +199,16 @@
         private static bool IsStoreScopedRole(ApplicationRole role)
         {
             return role == ApplicationRole.StoreManagement || role == ApplicationRole.StoreAdministrator;
+        }
+
+        /// <summary>
+        /// Central (global) roles: they can access every store and belong to headquarters (store 999).
+        /// </summary>
+        public static bool IsCentralRole(ApplicationRole role)
+        {
+            return role == ApplicationRole.ApplicationAdministrator ||
+                   role == ApplicationRole.CentralUser ||
+                   role == ApplicationRole.HotlineAgent;
         }
 
         private static string? NormalizeOptional(string? value)

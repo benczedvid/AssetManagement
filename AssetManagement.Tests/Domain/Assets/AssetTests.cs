@@ -382,52 +382,91 @@ namespace AssetManagement.Tests.Domain.Assets
         }
 
         [TestMethod]
-        public void AssignToUser_Should_Set_AssignedUserId()
+        [DataRow(AssetStatus.In_HQ, true, AssetStatus.Used_In_HQ)]
+        [DataRow(AssetStatus.In_Store, true, AssetStatus.Used_In_HQ)]
+        [DataRow(AssetStatus.Used_In_Store, true, AssetStatus.Used_In_HQ)]
+        [DataRow(AssetStatus.In_HQ, false, AssetStatus.Used_In_Store)]
+        [DataRow(AssetStatus.In_Store, false, AssetStatus.Used_In_Store)]
+        [DataRow(AssetStatus.Used_In_HQ, false, AssetStatus.Used_In_Store)]
+        public void AssignToUser_Should_Set_User_And_Status_From_Users_Store(
+            AssetStatus initialStatus,
+            bool userIsInHeadquarters,
+            AssetStatus expectedStatus)
         {
             var asset = new AssetBuilder()
                 .WithoutAssignedUser()
+                .WithAssetStatus(initialStatus)
                 .Build();
 
             var userId = Guid.NewGuid();
 
-            asset.AssignToUser(userId);
+            asset.AssignToUser(userId, userIsInHeadquarters);
 
             Assert.AreEqual(userId, asset.AssignedUserId);
+            Assert.AreEqual(expectedStatus, asset.AssetStatus);
         }
 
         [TestMethod]
         public void AssignToUser_Should_Throw_When_UserId_Is_Empty()
         {
-            var asset = new AssetBuilder().Build();
+            var asset = new AssetBuilder().WithAssetStatus(AssetStatus.In_HQ).Build();
 
-            var exception = Assert.ThrowsExactly<ArgumentException>(() => asset.AssignToUser(Guid.Empty));
+            var exception = Assert.ThrowsExactly<ArgumentException>(() => asset.AssignToUser(Guid.Empty, true));
 
             Assert.AreEqual("userId", exception.ParamName);
         }
 
         [TestMethod]
-        public void AssignToUser_Should_Throw_When_Asset_Is_Disposed()
+        [DataRow(AssetStatus.Disposed)]
+        [DataRow(AssetStatus.In_Service)]
+        [DataRow(AssetStatus.Route_To_Store)]
+        [DataRow(AssetStatus.Route_To_HQ)]
+        [DataRow(AssetStatus.Route_To_Service)]
+        public void AssignToUser_Should_Throw_When_Status_Does_Not_Allow_Assignment(AssetStatus status)
         {
             var asset = new AssetBuilder()
                 .WithoutAssignedUser()
-                .WithAssetStatus(AssetStatus.Disposed)
+                .WithAssetStatus(status)
                 .Build();
 
-            Assert.ThrowsExactly<AssetStateConflictException>(() => asset.AssignToUser(Guid.NewGuid()));
+            Assert.ThrowsExactly<AssetStateConflictException>(() => asset.AssignToUser(Guid.NewGuid(), false));
             Assert.IsNull(asset.AssignedUserId);
+            Assert.AreEqual(status, asset.AssetStatus);
         }
 
         [TestMethod]
-        public void UnassignFromUser_Should_Clear_AssignedUserId()
+        public void UnassignFromUser_Should_Clear_AssignedUserId_And_Keep_Status()
         {
             var asset = new AssetBuilder()
                 .WithAssignedUserId(Guid.NewGuid())
+                .WithAssetStatus(AssetStatus.Used_In_Store)
                 .Build();
 
             asset.UnassignFromUser();
 
             Assert.IsNull(asset.AssignedUserId);
             Assert.IsNull(asset.AssignedUser);
+            Assert.AreEqual(AssetStatus.Used_In_Store, asset.AssetStatus);
+        }
+
+        [TestMethod]
+        [DataRow(AssetStatus.Used_In_HQ, AssetStatus.In_HQ)]
+        [DataRow(AssetStatus.Used_In_Store, AssetStatus.In_HQ)]
+        [DataRow(AssetStatus.In_Store, AssetStatus.In_Store)]
+        [DataRow(AssetStatus.In_Service, AssetStatus.In_Service)]
+        public void RecaptureFromUser_Should_Clear_User_And_Send_Used_Asset_To_Headquarters(
+            AssetStatus initialStatus,
+            AssetStatus expectedStatus)
+        {
+            var asset = new AssetBuilder()
+                .WithAssignedUserId(Guid.NewGuid())
+                .WithAssetStatus(initialStatus)
+                .Build();
+
+            asset.RecaptureFromUser();
+
+            Assert.IsNull(asset.AssignedUserId);
+            Assert.AreEqual(expectedStatus, asset.AssetStatus);
         }
 
         [TestMethod]
@@ -587,7 +626,7 @@ namespace AssetManagement.Tests.Domain.Assets
             var originalSerialNumber = asset.SerialNumber;
             var originalCreatedAtUtc = asset.CreatedAtUtc;
             var storeId = Guid.NewGuid();
-            var userId = Guid.NewGuid();
+            var userId = asset.AssignedUserId;
 
             asset.UpdateDetails(
                 assetName: "  HUHQLAP9999  ",
@@ -597,7 +636,6 @@ namespace AssetManagement.Tests.Domain.Assets
                 model: "  Latitude 5550  ",
                 assignedStoreId: storeId,
                 rfidTagId: "  RFID-9999  ",
-                assignedUserId: userId,
                 macAddress: "  A1:A2:A3:A4:A5:A6  ",
                 wifiMacAddress: null,
                 imei: null,
@@ -636,7 +674,6 @@ namespace AssetManagement.Tests.Domain.Assets
                 model: "T14",
                 assignedStoreId: Guid.NewGuid(),
                 rfidTagId: null!,
-                assignedUserId: null,
                 macAddress: null,
                 wifiMacAddress: null,
                 imei: null,
@@ -645,8 +682,6 @@ namespace AssetManagement.Tests.Domain.Assets
                 warrantyEndDate: null);
 
             Assert.IsNull(asset.RfidTagId);
-            Assert.IsNull(asset.AssignedUserId);
-            Assert.IsNull(asset.AssignedUser);
             Assert.IsNull(asset.MacAddress);
             Assert.IsNull(asset.WiFiMacAddress);
             Assert.IsNull(asset.Imei);

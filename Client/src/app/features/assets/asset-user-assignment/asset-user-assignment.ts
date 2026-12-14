@@ -214,7 +214,9 @@ export function getAssignmentErrorMessage(error: HttpErrorResponse): string {
     case 404:
       return 'Az eszköz vagy a felhasználó nem található.';
     case 409:
-      return 'Selejtezett eszköz nem rendelhető felhasználóhoz.';
+      return 'Az eszköz a jelenlegi státuszában nem rendelhető felhasználóhoz. Csak központban vagy áruházban lévő eszköz rendelhető hozzá (szervizben, úton lévő vagy selejtezett nem).';
+    case 422:
+      return 'A felhasználóhoz nincs áruház rendelve, ezért az eszköz nem rendelhető hozzá.';
     default:
       return 'A hozzárendelés mentése nem sikerült.';
   }
