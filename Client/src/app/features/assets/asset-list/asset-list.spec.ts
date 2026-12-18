@@ -165,6 +165,45 @@ describe('AssetList', () => {
       expect(component.dataSource.paginator?.pageSize).toBe(50);
     });
 
+    const manyAssets = Array.from({ length: 60 }, (_, index) =>
+      createAsset({ inventoryNumber: index + 1, assetName: `Asset ${String(index + 1).padStart(2, '0')}` }));
+
+    it('should reopen the page the user was on', async () => {
+      saveViewState({ filters: {}, sort: null, pageSize: 25, pageIndex: 2 });
+
+      await createComponent(undefined, { assets: manyAssets });
+
+      expect(component.dataSource.paginator?.pageIndex).toBe(2);
+    });
+
+    it('should remember the page when the user pages', async () => {
+      await createComponent(undefined, { assets: manyAssets });
+      component.dataSource.paginator!.nextPage();
+
+      const saved = JSON.parse(sessionStorage.getItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY)!);
+      expect(saved.pageIndex).toBe(1);
+    });
+
+    it('should open the last page when the saved page no longer exists', async () => {
+      saveViewState({ filters: {}, sort: null, pageSize: 25, pageIndex: 5 });
+
+      await createComponent(undefined, { assets: manyAssets });
+      await fixture.whenStable();
+
+      expect(component.dataSource.paginator?.pageIndex).toBe(2);
+    });
+
+    it('should go back to the first page when the search changes after restoring the page', async () => {
+      saveViewState({ filters: {}, sort: null, pageSize: 25, pageIndex: 2 });
+      await createComponent(undefined, { assets: manyAssets });
+
+      search('Asset');
+
+      expect(component.dataSource.paginator?.pageIndex).toBe(0);
+      const saved = JSON.parse(sessionStorage.getItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY)!);
+      expect(saved.pageIndex).toBe(0);
+    });
+
     it('should save the sort when the user changes it', async () => {
       await createComponent();
       component.dataSource.sort!.sort({ id: 'serialNumber', start: 'desc', disableClear: true });
