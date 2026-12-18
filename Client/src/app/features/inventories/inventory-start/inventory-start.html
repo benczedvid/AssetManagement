@@ -64,14 +64,14 @@
           @if (type() === null) {
             Előbb válaszd ki a leltár típusát.
           } @else if (type() === 'It') {
-            IT leltárnál minden kategória benne van.
+            Jelöld ki, mely kategóriákat leltározza az IT.
           } @else {
             Jelöld ki, mely kategóriákat leltározza az áruház.
           }
           Várt tétel = Áruházban + Áruházi használatban.
         </p>
       </div>
-      @if (type() === 'Store' && preview()) {
+      @if (type() !== null && preview()) {
         <button mat-stroked-button type="button" (click)="selectAll()">Mind kijelölése</button>
       }
     </div>
@@ -108,7 +108,7 @@
             @for (row of data.rows; track row.assetType) {
               <tr>
                 <td>
-                  <mat-checkbox [checked]="isSelected(row.assetType)" [disabled]="type() !== 'Store'"
+                  <mat-checkbox [checked]="isSelected(row.assetType)" [disabled]="type() === null"
                                 [attr.aria-label]="assetTypeLabels[row.assetType]"
                                 (change)="toggleAssetType(row.assetType, $event.checked)" />
                 </td>

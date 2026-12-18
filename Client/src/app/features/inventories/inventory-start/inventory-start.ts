@@ -100,10 +100,6 @@ export class InventoryStart implements OnInit {
       return [];
     }
 
-    if (this.type() === 'It') {
-      return rows.map(row => row.assetType);
-    }
-
     const selected = this.selectedTypes();
     return rows.filter(row => selected.has(row.assetType)).map(row => row.assetType);
   });
@@ -174,9 +170,8 @@ export class InventoryStart implements OnInit {
             return;
           }
 
+          // No category is selected until the user picks one.
           this.preview.set(preview);
-          // Categories with active assets are selected by default.
-          this.selectedTypes.set(new Set(preview.rows.filter(row => row.expectedCount > 0).map(row => row.assetType)));
         },
         error: error => {
           if (sequence === this.previewSequence) {
@@ -187,9 +182,7 @@ export class InventoryStart implements OnInit {
   }
 
   isSelected(assetType: AssetType): boolean {
-    const type = this.type();
-
-    return type === 'It' || (type === 'Store' && this.selectedTypes().has(assetType));
+    return this.type() !== null && this.selectedTypes().has(assetType);
   }
 
   toggleAssetType(assetType: AssetType, checked: boolean): void {
@@ -223,7 +216,7 @@ export class InventoryStart implements OnInit {
     this.api.start({
       storeId,
       type,
-      assetTypes: type === 'It' ? null : this.effectiveTypes(),
+      assetTypes: this.effectiveTypes(),
       dueDate: this.dueDate(),
       note: note.length > 0 ? note : null,
     })

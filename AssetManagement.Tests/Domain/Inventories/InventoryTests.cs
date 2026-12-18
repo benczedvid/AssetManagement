@@ -33,12 +33,24 @@ public sealed class InventoryTests
     }
 
     [TestMethod]
-    public void Start_Should_Cover_Every_Category_For_An_It_Inventory()
+    public void Start_Should_Use_The_Selected_Categories_For_An_It_Inventory()
     {
         var pdt = Asset(AssetType.PDT, AssetStatus.In_Store);
         var monitor = Asset(AssetType.Monitor, AssetStatus.Used_In_Store);
 
         var inventory = Start(InventoryType.It, [AssetType.PDT], [pdt, monitor]);
+
+        CollectionAssert.AreEqual(new[] { pdt.Id }, inventory.Items.Select(item => item.AssetId).ToArray());
+        CollectionAssert.AreEqual(new[] { AssetType.PDT }, inventory.AssetTypes.ToArray());
+    }
+
+    [TestMethod]
+    public void Start_Should_Cover_Every_Category_For_An_It_Inventory_Without_A_Selection()
+    {
+        var pdt = Asset(AssetType.PDT, AssetStatus.In_Store);
+        var monitor = Asset(AssetType.Monitor, AssetStatus.Used_In_Store);
+
+        var inventory = Start(InventoryType.It, [], [pdt, monitor]);
 
         Assert.AreEqual(2, inventory.Items.Count);
         CollectionAssert.AreEquivalent(Inventory.CountableAssetTypes.ToArray(), inventory.AssetTypes.ToArray());

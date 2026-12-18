@@ -102,9 +102,9 @@ public sealed class Inventory
     /// Starts an inventory and takes the snapshot of the expected assets.
     /// </summary>
     /// <param name="code">The business identifier.</param>
-    /// <param name="type">The inventory type. An IT inventory always covers every category.</param>
+    /// <param name="type">The inventory type.</param>
     /// <param name="storeId">The responsible store.</param>
-    /// <param name="assetTypes">The categories to count. Ignored for an IT inventory.</param>
+    /// <param name="assetTypes">The categories to count. Required for a store inventory; an IT inventory without a selection covers every category.</param>
     /// <param name="dueDate">The due date, today or later.</param>
     /// <param name="today">Today's date in the local time zone.</param>
     /// <param name="note">An optional note.</param>
@@ -152,7 +152,8 @@ public sealed class Inventory
             throw new ArgumentException("The due date cannot be in the past.", nameof(dueDate));
         }
 
-        var selectedTypes = type == InventoryType.It
+        // An IT inventory without a selection covers every category (for older API clients).
+        var selectedTypes = type == InventoryType.It && assetTypes.Count == 0
             ? CountableAssetTypes
             : ValidateAssetTypes(assetTypes);
 
