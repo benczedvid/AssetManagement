@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using AssetManagement.Domain.Entities.ServiceCases;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -75,6 +75,11 @@ public sealed class ServiceCaseEventTests
 
             AssertParameter<ArgumentException>(() => CreateEvent(type: type, previousStatus: null), "previousStatus");
 
+            if (type is ServiceCaseEventType.PackageCreated)
+            {
+                continue;
+            }
+
             AssertParameter<ArgumentException>(
                 () => CreateEvent(
                     type: type,
@@ -85,6 +90,19 @@ public sealed class ServiceCaseEventTests
             var item = CreateEvent(type: type);
             Assert.AreEqual(type, item.Type);
         }
+    }
+
+    [TestMethod]
+    public void Create_PackageCreatedEvent_AllowsUnchangedStatus()
+    {
+        var item = CreateEvent(
+            type: ServiceCaseEventType.PackageCreated,
+            previousStatus: ServiceCaseStatus.AwaitingCentralReceipt,
+            newStatus: ServiceCaseStatus.AwaitingCentralReceipt);
+
+        Assert.AreEqual(ServiceCaseEventType.PackageCreated, item.Type);
+        Assert.AreEqual(ServiceCaseStatus.AwaitingCentralReceipt, item.PreviousStatus);
+        Assert.AreEqual(ServiceCaseStatus.AwaitingCentralReceipt, item.NewStatus);
     }
 
     [TestMethod]

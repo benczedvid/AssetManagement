@@ -1,4 +1,4 @@
-namespace AssetManagement.Domain.Entities.ServiceCases;
+﻿namespace AssetManagement.Domain.Entities.ServiceCases;
 
 public sealed class ServiceCaseEvent
 {
@@ -107,6 +107,11 @@ public sealed class ServiceCaseEvent
         }
     }
 
+    private static bool IsInformationalEvent(ServiceCaseEventType type)
+    {
+        return type == ServiceCaseEventType.PackageCreated;
+    }
+
     private static void ValidateStatusChange(ServiceCaseEventType type, ServiceCaseStatus? previousStatus, ServiceCaseStatus newStatus)
     {
         if (type == ServiceCaseEventType.Created)
@@ -122,6 +127,13 @@ public sealed class ServiceCaseEvent
         if (!previousStatus.HasValue)
         {
             throw new ArgumentException("A previous status is required for a service case event other than creation.", nameof(previousStatus));
+        }
+
+        // Informational events (e.g. a package was assembled for the asset)
+        // are logged without changing the service case status.
+        if (IsInformationalEvent(type))
+        {
+            return;
         }
 
         if (previousStatus.Value == newStatus)
