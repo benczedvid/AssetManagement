@@ -1,7 +1,9 @@
 ﻿using AssetManagement.Application.Stores.GetStores;
 using AssetManagement.Domain.Entities.Stores;
+using AssetManagement.Domain.Entities.Users;
 using AssetManagement.Domain.Entities.ValueObjects.Address;
 using AssetManagement.Infrastructure.Persistence;
+using AssetManagement.Tests.Builders;
 using AssetManagement.WebApi.IntegrationTests.Authentication;
 using AssetManagement.WebApi.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,7 +43,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.StoreControllers
         [TestMethod]
         public async Task GetStores_Should_Return_200_With_All_Stores()
         {
-            AddAuthenticatedHeaders();
+            await SeedUserAndAuthenticateAsync(ApplicationRole.ApplicationAdministrator);
 
             var firstStore = Store.Create(
                 storeNumber: "321",
@@ -86,7 +88,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.StoreControllers
         [TestMethod]
         public async Task GetStores_Should_Return_200_With_Empty_List_When_No_Stores_Exist()
         {
-            AddAuthenticatedHeaders();
+            await SeedUserAndAuthenticateAsync(ApplicationRole.ApplicationAdministrator);
 
             using var response = await _httpClient!.GetAsync(Endpoint, CancellationToken.None);
 
@@ -106,6 +108,29 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.StoreControllers
             Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         }
 
+        [TestMethod]
+        [DataRow("StoreAdministrator")]
+        [DataRow("StoreManagement")]
+        [DataRow("HotlineAgent")]
+        public async Task GetStores_Should_Return_200_For_Roles_That_Can_Create_Packages(string role)
+        {
+            await SeedUserAndAuthenticateAsync(Enum.Parse<ApplicationRole>(role));
+
+            using var response = await _httpClient!.GetAsync(Endpoint, CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [TestMethod]
+        public async Task GetStores_Should_Return_403_For_Central_User()
+        {
+            await SeedUserAndAuthenticateAsync(ApplicationRole.CentralUser);
+
+            using var response = await _httpClient!.GetAsync(Endpoint, CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
         private static void AssertStoreResponse(Store expectedStore, GetStoresResponse actualResponse)
         {
             Assert.AreEqual(expectedStore.Id, actualResponse.Id);
@@ -120,11 +145,29 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.StoreControllers
             Assert.AreEqual(expectedStore.Address.HouseNumber, actualResponse.Address.HouseNumber);
         }
 
-        private void AddAuthenticatedHeaders()
+        private async Task SeedUserAndAuthenticateAsync(ApplicationRole role)
         {
+            var isStoreScoped = role is ApplicationRole.StoreAdministrator or ApplicationRole.StoreManagement;
+            var userStore = isStoreScoped ? new StoreBuilder().WithStoreNumber("101").WithName("Budaörs").Build() : null;
+            var user = new ApplicationUserBuilder().WithRole(role).WithStoreId(userStore?.Id).Build();
+
+            using (var scope = _applicationFactory!.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+                if (userStore is not null)
+                {
+                    await dbContext.Stores.AddAsync(userStore, CancellationToken.None);
+                }
+
+                await dbContext.ApplicationUsers.AddAsync(user, CancellationToken.None);
+                await dbContext.SaveChangesAsync(CancellationToken.None);
+            }
+
             _httpClient!.DefaultRequestHeaders.Add(TestAuthenticationHandler.AuthenticationHeader, "true");
-            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.EntraObjectIdHeader, Guid.NewGuid().ToString());
-            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.EntraTenantIdHeader, Guid.NewGuid().ToString());
+            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.EntraObjectIdHeader, user.EntraObjectId.ToString());
+            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.EntraTenantIdHeader, user.EntraTenantId.ToString());
+            _httpClient.DefaultRequestHeaders.Add(TestAuthenticationHandler.ApplicationRoleHeader, role.ToString());
         }
 
         private async Task SeedStoresAsync(params Store[] stores)

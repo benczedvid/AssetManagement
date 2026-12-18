@@ -53,7 +53,7 @@
                 (ngModelChange)="updateSourceStore($event)">
                 <mat-option [value]="''">Válassz feladót</mat-option>
 
-                @for (store of stores(); track store.id) {
+                @for (store of availableSourceStores(); track store.id) {
                   <mat-option [value]="store.id">{{ getStoreLabel(store) }}</mat-option>
                 }
               </mat-select>

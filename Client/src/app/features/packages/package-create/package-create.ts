@@ -32,6 +32,8 @@ import type { GetStoresResponse } from '../../stores/data-access/models/get-stor
 import { AssetApi } from '../../assets/data-access/asset-api';
 import type { GetAssetsResponse } from '../../assets/models/get-assets-response';
 import { ApplicationUsersApi } from '../../users/data-access/application-users-api';
+import { CurrentUserApi } from '../../auth/current-user-api';
+import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
 import type { ApplicationUserListItem } from '../../users/models/application-user-list-item';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -76,6 +78,7 @@ export class PackageCreate {
   private readonly storeApi = inject(StoreApiService);
   private readonly assetApi = inject(AssetApi);
   private readonly applicationUsersApi = inject(ApplicationUsersApi);
+  private readonly currentUserApi = inject(CurrentUserApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
@@ -106,6 +109,25 @@ export class PackageCreate {
   readonly confirming = signal(false);
   readonly loadFailed = signal(false);
   readonly busy = computed(() => this.submitting() || this.confirming());
+  /**
+   * Users who can manage packages only for their own store
+   * (store administrators, store management) may send packages
+   * only from their own store; the server enforces the same rule.
+   */
+  readonly canManageAllPackages = computed(() =>
+    this.currentUserApi.hasPermission(APPLICATION_PERMISSIONS.packagesManageAll),
+  );
+
+  readonly availableSourceStores = computed(() => {
+    if (this.canManageAllPackages()) {
+      return this.stores();
+    }
+
+    const ownStoreId = this.currentUserApi.storeId();
+
+    return this.stores().filter(store => store.id === ownStoreId);
+  });
+
   readonly selectedSourceStore = computed(() => {
     return this.stores().find(store => store.id === this.sourceStoreId()) ?? null;
   });
@@ -581,6 +603,8 @@ export class PackageCreate {
 
           this.assets.set(response.assets);
 
+          this.preselectOwnSourceStore();
+
           this.applicationUsers.set(
             [...response.users].sort(
               (left, right) =>
@@ -658,6 +682,18 @@ export class PackageCreate {
     }
 
     return null;
+  }
+
+  private preselectOwnSourceStore(): void {
+    if (this.canManageAllPackages() || this.sourceStoreId().length > 0) {
+      return;
+    }
+
+    const sourceStores = this.availableSourceStores();
+
+    if (sourceStores.length === 1) {
+      this.sourceStoreId.set(sourceStores[0].id);
+    }
   }
 
   private isValidRoute(sourceStore: GetStoresResponse, destinationStore: GetStoresResponse): boolean {

@@ -133,17 +133,18 @@ namespace AssetManagement.WebApi.Controllers
         /// Each returned store contains its unique identifier, store number,
         /// name, and complete address information.
         ///
-        /// The authenticated user must have the ManageStores permission and the
-        /// required API scope.
+        /// The authenticated user must be able to manage packages
+        /// (Packages.Manage.All or Packages.Manage.OwnStore), because the package
+        /// creation form needs the store list, and must have the required API scope.
         /// </remarks>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A list of all stores registered in the system.</returns>
         /// <response code="200">The stores were retrieved successfully.</response>
         /// <response code="401">Authentication is required to perform this operation.</response>
-        /// <response code="403">The user does not have permission or the required scope to manage stores.</response>
+        /// <response code="403">The user does not have permission or the required scope to list stores.</response>
         /// <response code="500">An unexpected error occurred while retrieving the stores.</response>
         [HttpGet]
-        [Authorize(Policy = AuthorizationPolicies.ManageStores)]
+        [Authorize(Policy = AuthorizationPolicies.ViewStoreList)]
         [RequiredScope(RequiredScopesConfigurationKey = "AzureAd:Scopes")]
         [Produces("application/json")]
         [ProducesResponseType<IReadOnlyList<GetStoresResponse>>(StatusCodes.Status200OK)]
