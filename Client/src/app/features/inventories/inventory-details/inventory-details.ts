@@ -29,6 +29,7 @@ import { Observable, finalize, firstValueFrom } from 'rxjs';
 
 import { ASSET_STATUS_LABELS, AssetStatus } from '../../assets/models/asset-status';
 import { ASSET_TYPE_LABELS, AssetType } from '../../assets/models/asset-type';
+import { CurrentUserApi } from '../../auth/current-user-api';
 import { InventoriesApi } from '../data-access/inventories-api';
 import {
   getProblemMessage,
@@ -53,7 +54,7 @@ export interface InventoryRow {
   readonly key: string;
   readonly item: InventoryItem | null;
   readonly inactiveAsset: InventoryInactiveAsset | null;
-  readonly inventoryNumber: number;
+  readonly inventoryNumber: number | null;
   readonly assetName: string;
   readonly manufacturer: string;
   readonly model: string;
@@ -99,17 +100,28 @@ export function sortInventoryRows(rows: readonly InventoryRow[], sort: Sort): In
   const compare = (a: InventoryRow, b: InventoryRow): number => {
     switch (sort.direction ? sort.active : '') {
       case 'inventoryNumber':
-        return direction * (a.inventoryNumber - b.inventoryNumber);
+        return direction * ((a.inventoryNumber ?? 0) - (b.inventoryNumber ?? 0));
       case 'serialNumber':
         return direction * a.serialNumber.localeCompare(b.serialNumber, 'hu-HU', { numeric: true, sensitivity: 'base' });
       case 'assetName':
         return direction * a.assetName.localeCompare(b.assetName, 'hu-HU', { numeric: true, sensitivity: 'base' });
+      case 'rfidTagId':
+        return direction * (a.rfidTagId ?? '').localeCompare(b.rfidTagId ?? '', 'hu-HU', { numeric: true, sensitivity: 'base' });
       default:
         return defaultRank(a) - defaultRank(b);
     }
   };
 
-  return [...rows].sort((a, b) => compare(a, b) || a.inventoryNumber - b.inventoryNumber);
+  // Tie-break: the inventory number when it is shown, otherwise the serial number.
+  return [...rows].sort((a, b) =>
+    compare(a, b) ||
+    (a.inventoryNumber ?? 0) - (b.inventoryNumber ?? 0) ||
+    a.serialNumber.localeCompare(b.serialNumber, 'hu-HU', { numeric: true, sensitivity: 'base' }));
+}
+
+/** The short label of an asset in messages: the inventory number when it is shown, otherwise the serial number. */
+export function inventoryAssetLabel(asset: { readonly inventoryNumber: number | null; readonly serialNumber: string; readonly assetName: string }): string {
+  return asset.inventoryNumber !== null ? `${asset.inventoryNumber} – ${asset.assetName}` : `${asset.assetName} (${asset.serialNumber})`;
 }
 
 interface ConfirmationData {
@@ -161,6 +173,7 @@ export function countInventoryItems(items: readonly InventoryItem[]): InventoryC
 })
 export class InventoryDetails implements OnInit {
   private readonly api = inject(InventoriesApi);
+  private readonly currentUserApi = inject(CurrentUserApi);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -207,10 +220,23 @@ export class InventoryDetails implements OnInit {
 
   readonly rows = computed(() => buildInventoryRows(this.items(), this.inactiveAssets()));
 
-  readonly displayedColumns = computed(() =>
-    this.canCountNow()
-      ? ['inventoryNumber', 'assetName', 'assetType', 'serialNumber', 'result', 'actions']
-      : ['inventoryNumber', 'assetName', 'assetType', 'serialNumber', 'result']);
+  /**
+   * The inventory number is shown only on IT inventories, and only to central users (IT, headquarters).
+   * The API sends it only then as well; store users and store inventories never get it.
+   */
+  readonly showInventoryNumber = computed(() =>
+    this.inventory()?.type === 'It' &&
+    this.currentUserApi.hasAnyRole('ApplicationAdministrator', 'HotlineAgent', 'CentralUser'));
+
+  readonly displayedColumns = computed(() => [
+    ...(this.showInventoryNumber() ? ['inventoryNumber'] : []),
+    'assetName',
+    'assetType',
+    'serialNumber',
+    'rfidTagId',
+    'result',
+    ...(this.canCountNow() ? ['actions'] : []),
+  ]);
 
   readonly typeFilters = computed(() => {
     const counts = new Map<AssetType, number>();
@@ -245,7 +271,7 @@ export class InventoryDetails implements OnInit {
       })
       .filter(row =>
         term.length === 0 ||
-        [row.inventoryNumber, row.assetName, row.manufacturer, row.model, row.serialNumber, row.rfidTagId]
+        [this.showInventoryNumber() ? row.inventoryNumber : null, row.assetName, row.manufacturer, row.model, row.serialNumber, row.rfidTagId]
           .some(value => String(value ?? '').toLocaleLowerCase('hu-HU').includes(term)));
 
     return sortInventoryRows(rows, this.sort());
@@ -353,7 +379,7 @@ export class InventoryDetails implements OnInit {
 
     const confirmed = await this.confirm({
       title: 'Ismeretlen eszköz eltávolítása',
-      message: `A(z) ${item.inventoryNumber} – ${item.assetName} tétel lekerül a leltárívről. Az eszköz nem változik.`,
+      message: `A(z) ${inventoryAssetLabel(item)} tétel lekerül a leltárívről. Az eszköz nem változik.`,
       confirmLabel: 'Eltávolítás',
     });
 
@@ -486,7 +512,7 @@ export class InventoryDetails implements OnInit {
 
   private describeScan(response: ScanInventoryItemResponse): ScanMessage {
     const item = response.item;
-    const label = `${item.inventoryNumber} – ${item.assetName} (${this.assetTypeLabels[item.assetType] ?? item.assetType})`;
+    const label = `${inventoryAssetLabel(item)} (${this.assetTypeLabels[item.assetType] ?? item.assetType})`;
 
     switch (response.outcome) {
       case 'Found':

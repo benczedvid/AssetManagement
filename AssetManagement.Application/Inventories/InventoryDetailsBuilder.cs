@@ -1,3 +1,4 @@
+using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Common.Interfaces.Assets;
 using AssetManagement.Application.Common.Interfaces.Inventories;
 using AssetManagement.Application.Common.Interfaces.Stores;
@@ -40,12 +41,13 @@ public sealed class InventoryDetailsBuilder
         ArgumentNullException.ThrowIfNull(currentUser);
 
         var lookup = await LoadLookupAsync(inventory, inventory.Items, cancellationToken);
+        var showInventoryNumber = InventoryNumberVisibility.IsVisibleOnInventory(currentUser, inventory);
 
         var items = inventory.Items
             .OrderBy(item => item.IsExpected ? 1 : 0)
             .ThenBy(item => item.AssetType)
             .ThenBy(item => item.InventoryNumber)
-            .Select(item => MapItem(inventory, item, lookup))
+            .Select(item => MapItem(inventory, item, lookup, showInventoryNumber))
             .ToArray();
 
         // The current state, so only while the inventory is open.
@@ -55,7 +57,7 @@ public sealed class InventoryDetailsBuilder
                 .Where(asset => !onSheet.Contains(asset.Id))
                 .Select(asset => new InventoryInactiveAssetResponse(
                     asset.Id,
-                    asset.InventoryNumber,
+                    showInventoryNumber ? asset.InventoryNumber : null,
                     asset.AssetName,
                     asset.AssetType,
                     asset.Manufacturer,
@@ -93,14 +95,16 @@ public sealed class InventoryDetailsBuilder
     public async Task<InventoryItemResponse> BuildItemAsync(
         Inventory inventory,
         InventoryItem item,
+        ApplicationUser currentUser,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(currentUser);
 
         var lookup = await LoadLookupAsync(inventory, [item], cancellationToken);
 
-        return MapItem(inventory, item, lookup);
+        return MapItem(inventory, item, lookup, InventoryNumberVisibility.IsVisibleOnInventory(currentUser, inventory));
     }
 
     public static InventoryCountsResponse CountItems(Inventory inventory)
@@ -144,7 +148,7 @@ public sealed class InventoryDetailsBuilder
         return new Lookup(assetsById, storesById);
     }
 
-    private static InventoryItemResponse MapItem(Inventory inventory, InventoryItem item, Lookup lookup)
+    private static InventoryItemResponse MapItem(Inventory inventory, InventoryItem item, Lookup lookup, bool showInventoryNumber)
     {
         lookup.Assets.TryGetValue(item.AssetId, out var asset);
 
@@ -162,7 +166,7 @@ public sealed class InventoryDetailsBuilder
         return new InventoryItemResponse(
             item.Id,
             item.AssetId,
-            item.InventoryNumber,
+            showInventoryNumber ? item.InventoryNumber : null,
             item.AssetName,
             item.AssetType,
             item.Manufacturer,

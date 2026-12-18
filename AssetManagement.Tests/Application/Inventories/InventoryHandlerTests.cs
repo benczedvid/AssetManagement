@@ -324,6 +324,58 @@ public sealed class InventoryHandlerTests
         Assert.AreEqual(AssetStatus.Route_To_HQ, item.CurrentAssetStatus);
     }
 
+    [TestMethod]
+    public async Task Details_Should_Return_Inventory_Numbers_Only_On_It_Inventories_To_It()
+    {
+        _database.UseItUser();
+        var asset = await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Store, rfidTagId: "E2000017221101441890");
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Service);
+        var itInventory = await StartAsync(InventoryType.It);
+
+        Assert.AreEqual(asset.InventoryNumber, itInventory.Items.Single().InventoryNumber);
+        Assert.AreEqual("E2000017221101441890", itInventory.Items.Single().RfidTagId);
+        Assert.IsNotNull(itInventory.InactiveAssets.Single().InventoryNumber);
+
+        var scanned = await _database.CountHandler().ScanAsync(itInventory.Id, new ScanInventoryItemRequest(asset.SerialNumber));
+        Assert.AreEqual(asset.InventoryNumber, scanned.Item.InventoryNumber);
+
+        // A store user never receives the inventory numbers, not even of an IT inventory.
+        _database.UseStoreUser(_store.Id);
+        var asStoreUser = await _database.DetailsHandler().HandleAsync(itInventory.Id);
+        Assert.IsNull(asStoreUser.Items.Single().InventoryNumber);
+        Assert.IsNull(asStoreUser.InactiveAssets.Single().InventoryNumber);
+        Assert.AreEqual("E2000017221101441890", asStoreUser.Items.Single().RfidTagId);
+    }
+
+    [TestMethod]
+    public async Task Store_Inventory_Should_Not_Return_Inventory_Numbers_To_Anyone()
+    {
+        _database.UseItUser();
+        var asset = await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Store, rfidTagId: "E2000017221101441891");
+        await _database.AddAssetAsync(_store.Id, AssetType.PDT, AssetStatus.In_Service);
+        var storeInventory = await StartAsync(InventoryType.Store);
+
+        Assert.IsNull(storeInventory.Items.Single().InventoryNumber);
+        Assert.IsNull(storeInventory.InactiveAssets.Single().InventoryNumber);
+        Assert.AreEqual("E2000017221101441891", storeInventory.Items.Single().RfidTagId);
+
+        _database.UseStoreUser(_store.Id);
+        var handler = _database.CountHandler();
+
+        var scanned = await handler.ScanAsync(storeInventory.Id, new ScanInventoryItemRequest("E2000017221101441891"));
+        Assert.AreEqual(asset.Id, scanned.Item.AssetId);
+        Assert.IsNull(scanned.Item.InventoryNumber);
+
+        var marked = await handler.MarkItemAsync(
+            storeInventory.Id,
+            scanned.Item.Id,
+            new MarkInventoryItemRequest(InventoryItemResult.Missing, null));
+        Assert.IsNull(marked.InventoryNumber);
+
+        var details = await _database.DetailsHandler().HandleAsync(storeInventory.Id);
+        Assert.IsNull(details.Items.Single().InventoryNumber);
+    }
+
     private Task<InventoryDetailsResponse> StartAsync(InventoryType type) =>
         _database.StartHandler().HandleAsync(new CreateInventoryRequest(
             _store.Id,

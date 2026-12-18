@@ -63,7 +63,8 @@ describe('AssetList', () => {
     initialUrl?: string,
     options: { roles?: readonly string[]; assets?: readonly GetAssetsResponse[] } = {},
   ): Promise<void> {
-    const roles = options.roles ?? [];
+    // Central user by default: only central users see the inventory number column.
+    const roles = options.roles ?? ['CentralUser'];
     const assets = options.assets ?? [largeNumberAsset, smallNumberAsset];
 
     await TestBed.configureTestingModule({
@@ -233,13 +234,33 @@ describe('AssetList', () => {
     expect(component.displayedColumns()[0]).toBe('inventoryNumber');
   });
 
-  it('should always show the inventory number column, even with an older saved column selection', async () => {
-    localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['assetName', 'serialNumber']));
-
+  it('should let central users hide the inventory number column', async () => {
     await createComponent();
 
-    expect(component.displayedColumns()).toContain('inventoryNumber');
+    const column = component.availableColumns.find(definition => definition.id === 'inventoryNumber')!;
+    expect(column.required).toBeFalse();
+
+    component.toggleColumn(column);
+
+    expect(component.displayedColumns()).not.toContain('inventoryNumber');
+    expect(JSON.parse(localStorage.getItem(ASSET_TABLE_COLUMNS_STORAGE_KEY)!)).not.toContain('inventoryNumber');
   });
+
+  for (const role of ['StoreManagement', 'StoreAdministrator']) {
+    it(`should not offer or show the inventory number column to ${role}`, async () => {
+      localStorage.setItem(ASSET_TABLE_COLUMNS_STORAGE_KEY, JSON.stringify(['inventoryNumber', 'assetName', 'assetStatus', 'rfidTagId']));
+      await createComponent(undefined, {
+        roles: [role],
+        assets: [createAsset({ inventoryNumber: null, assetName: 'Echo', serialNumber: 'EEE-555', rfidTagId: 'E2000017221101441890' })],
+      });
+
+      expect(component.selectTableColumns().map(column => column.id)).not.toContain('inventoryNumber');
+      expect(component.selectTableColumns().map(column => column.id)).toContain('rfidTagId');
+      expect(component.displayedColumns()).toEqual(['assetName', 'assetStatus', 'rfidTagId']);
+      expect(fixture.nativeElement.querySelector('.mat-column-inventoryNumber')).toBeNull();
+      expect(fixture.nativeElement.querySelector('mat-cell.mat-column-rfidTagId')?.textContent).toContain('E2000017221101441890');
+    });
+  }
 
   it('should render the inventory number of each asset in the table', async () => {
     await createComponent();
@@ -475,7 +496,7 @@ describe('AssetList', () => {
       component.exportCsv();
       const storeRows = fileDownloader.downloadCsv.calls.mostRecent().args[0].replace('\uFEFF', '').split('\r\n');
 
-      expect(storeRows[0]).toBe('Leltári szám;Név;Állapot');
+      expect(storeRows[0]).toBe('Név;Állapot');
     });
   });
   describe('last check-in (Intune) column', () => {

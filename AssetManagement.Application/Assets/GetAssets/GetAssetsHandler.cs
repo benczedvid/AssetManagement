@@ -95,7 +95,9 @@ namespace AssetManagement.Application.Assets.GetAssets
                     asset,
                     GetAssignedEmployeeName(asset.AssignedEmployeeNumber, employeeNamesByNumber),
                     GetStoreNumber(asset.AssignedStoreId, storeNumbersById),
-                    GetAssignedUserDisplayName(asset.AssignedUserId, userDisplayNamesById)))
+                    GetAssignedUserDisplayName(asset.AssignedUserId, userDisplayNamesById),
+                    // The inventory number is internal to IT and the headquarters; stores never receive it.
+                    includeInventoryNumber: accessScope.CanAccessAllStores))
                 .ToArray();
         }
 
@@ -155,11 +157,12 @@ namespace AssetManagement.Application.Assets.GetAssets
             Asset asset,
             string? assignedEmployeeName,
             string assignedStoreNumber,
-            string? assignedUserDisplayName)
+            string? assignedUserDisplayName,
+            bool includeInventoryNumber)
         {
             return new GetAssetsResponse(
                 AssetId: asset.Id,
-                InventoryNumber: asset.InventoryNumber,
+                InventoryNumber: includeInventoryNumber ? asset.InventoryNumber : null,
                 AssetName: asset.AssetName,
                 AssetType: asset.AssetType,
                 AssetStatus: asset.AssetStatus,

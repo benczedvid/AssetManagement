@@ -61,7 +61,11 @@ public sealed class InventoryNotificationServiceTests
 
         var message = _emailSender.Messages.Single();
         StringAssert.Contains(message.Subject, "IT leltár lezárva");
-        StringAssert.Contains(message.TextBody, "Hiányzik | " + missing.InventoryNumber);
+        StringAssert.Contains(message.TextBody, "Hiányzik | " + missing.AssetName);
+        StringAssert.Contains(message.TextBody, missing.SerialNumber);
+        // The e-mail also goes to the store, so it must not contain the inventory number.
+        Assert.IsFalse(message.TextBody.Contains("Leltári szám"));
+        Assert.IsFalse(message.HtmlBody.Contains("Leltári szám"));
     }
 
     [TestMethod]

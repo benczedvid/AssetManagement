@@ -114,7 +114,7 @@ export class AssetList implements OnInit {
       {
         id: 'inventoryNumber',
         label: 'Leltári szám',
-        required: true,
+        required: false,
         defaultVisible: true,
       },
       {
@@ -221,7 +221,6 @@ export class AssetList implements OnInit {
       },
     ];
   private readonly storeColumnIds = new Set<AssetTableColumn>([
-    'inventoryNumber',
     'assetName',
     'assetStatus',
     'assetType',
@@ -237,6 +236,7 @@ export class AssetList implements OnInit {
   ])
   /** Columns that only central (all-store) users may see; the API sends their values only to them. */
   private readonly centralOnlyColumnIds = new Set<AssetTableColumn>([
+    'inventoryNumber',
     'assignedUserDisplayName',
   ])
   readonly isStoreUser = computed(() => this.currentUserApi.hasAnyRole('StoreManagement', 'StoreAdministrator'))
