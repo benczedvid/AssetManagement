@@ -168,9 +168,9 @@ public sealed class Asset
             rfidTagId: rfidTagId?.Trim(),
             assignedEmployeeNumber: assignedEmployeeNumber?.Trim(),
             assignedUserId: assignedUserId,
-            macAddress: macAddress?.Trim(),
-            wifiMacAddress: wifiMacAddress?.Trim(),
-            imei: imei?.Trim(),
+            macAddress: AssetIdentifierFormat.NormalizeMacAddress(macAddress, nameof(macAddress), "MAC-cím"),
+            wifiMacAddress: AssetIdentifierFormat.NormalizeMacAddress(wifiMacAddress, nameof(wifiMacAddress), "Wi-Fi MAC-cím"),
+            imei: AssetIdentifierFormat.NormalizeImei(imei, nameof(imei)),
             operatingSystem: operatingSystem?.Trim(),
             operatingSystemVersion: operatingSystemVersion?.Trim(),
             assignedVendorId: assignedVendorId,
@@ -501,6 +501,10 @@ public sealed class Asset
             throw new ArgumentException("Store identifier cannot be empty.", nameof(assignedStoreId));
         }
 
+        var normalizedMacAddress = AssetIdentifierFormat.NormalizeMacAddress(macAddress, nameof(macAddress), "MAC-cím");
+        var normalizedWifiMacAddress = AssetIdentifierFormat.NormalizeMacAddress(wifiMacAddress, nameof(wifiMacAddress), "Wi-Fi MAC-cím");
+        var normalizedImei = AssetIdentifierFormat.NormalizeImei(imei, nameof(imei));
+
         AssetName = assetName.Trim();
         AssetType = assetType;
         AssetStatus = assetStatus;
@@ -508,9 +512,9 @@ public sealed class Asset
         Model = model.Trim();
 
         RfidTagId = rfidTagId?.Trim();
-        MacAddress = macAddress?.Trim();
-        WiFiMacAddress = wifiMacAddress?.Trim();
-        Imei = imei?.Trim();
+        MacAddress = normalizedMacAddress;
+        WiFiMacAddress = normalizedWifiMacAddress;
+        Imei = normalizedImei;
         OperatingSystem = operatingSystem?.Trim();
         OperatingSystemVersion = operatingSystemVersion?.Trim();
         AssignedStoreId = assignedStoreId;

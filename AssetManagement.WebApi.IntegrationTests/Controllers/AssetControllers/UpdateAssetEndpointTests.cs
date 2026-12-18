@@ -105,6 +105,56 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         }
 
         [TestMethod]
+        public async Task UpdateAsset_Should_Return_400_With_Field_Message_When_Mac_Address_Is_Invalid()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().Build();
+
+            await SeedStore(store);
+            await SeedUser(user);
+
+            AddAuthenticatedHeaders(user);
+
+            var asset = Asset.Create(
+                assetName: "HUHQLAP0289",
+                assetType: AssetType.Notebook,
+                assetStatus: AssetStatus.Used_In_HQ,
+                manufacturer: "Lenovo",
+                model: "21JN0008HV",
+                serialNumber: "PF4KVG89",
+                macAddress: "74:5D:22:3A:76:C7",
+                assignedStoreId: store.Id);
+            await SeedAssetAsync(asset);
+
+            var updateAsset = new UpdateAssetRequest(
+                AssetName: asset.AssetName,
+                AssetType: AssetType.Notebook,
+                AssetStatus: asset.AssetStatus,
+                AssetModelId: _modelId,
+                MacAddress: "74:5D:22:3A:76",
+                WifiMacAddress: null,
+                Imei: null,
+                OperatingSystem: null,
+                OperatingSystemVersion: null,
+                AssignedStoreId: store.Id,
+                AssignedUserId: null,
+                AssignedVendorId: null,
+                RfIdTagId: null,
+                WarrantyEndDate: null);
+
+            var response = await _httpClient!.PutAsJsonAsync($"/api/assets/{asset.Id}", updateAsset, CancellationToken.None);
+            var problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>(_jsonOptions, CancellationToken.None);
+
+            Assert.AreEqual(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.AreEqual("A(z) MAC-cím formátuma nem megfelelő. Példa: AA:BB:CC:DD:EE:FF", problem?.Detail);
+
+            using var scope = _applicationFactory!.Services.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var storedAsset = await dbContext.Assets.FindAsync(asset.Id);
+            Assert.AreEqual(asset.MacAddress, storedAsset!.MacAddress);
+        }
+
+        [TestMethod]
         public async Task UpdateAsset_Should_Return_404_When_Asset_Does_Not_Exist()
         {
             var store = new StoreBuilder().Build();

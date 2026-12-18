@@ -61,7 +61,9 @@
       <div>
         <h2>3. Leltározandó kategóriák</h2>
         <p class="muted">
-          @if (type() === 'It') {
+          @if (type() === null) {
+            Előbb válaszd ki a leltár típusát.
+          } @else if (type() === 'It') {
             IT leltárnál minden kategória benne van.
           } @else {
             Jelöld ki, mely kategóriákat leltározza az áruház.
@@ -106,7 +108,7 @@
             @for (row of data.rows; track row.assetType) {
               <tr>
                 <td>
-                  <mat-checkbox [checked]="isSelected(row.assetType)" [disabled]="type() === 'It'"
+                  <mat-checkbox [checked]="isSelected(row.assetType)" [disabled]="type() !== 'Store'"
                                 [attr.aria-label]="assetTypeLabels[row.assetType]"
                                 (change)="toggleAssetType(row.assetType, $event.checked)" />
                 </td>

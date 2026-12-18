@@ -14,6 +14,12 @@ import { ASSET_TYPE, ASSET_TYPE_LABELS, AssetType } from '../models/asset-type';
 import { UpdateAssetRequest } from '../models/update-asset-request';
 import { CatalogApi } from '../../catalog/data-access/catalog-api';
 import { CatalogCascade } from '../../catalog/asset-model-picker/catalog-cascade';
+import {
+  formatMacAddress as toMacAddressFormat,
+  IMEI_PATTERN,
+  MAC_ADDRESS_PATTERN,
+  normalizeStoredMacAddress,
+} from '../shared/asset-identifier-format';
 
 @Component({
   selector: 'app-asset-update',
@@ -103,6 +109,7 @@ export class AssetUpdate implements OnInit {
         '',
         [
           Validators.maxLength(17),
+          Validators.pattern(MAC_ADDRESS_PATTERN),
         ],
       ],
 
@@ -110,13 +117,14 @@ export class AssetUpdate implements OnInit {
         '',
         [
           Validators.maxLength(17),
+          Validators.pattern(MAC_ADDRESS_PATTERN),
         ],
       ],
 
       imei: [
         '',
         [
-          Validators.maxLength(20),
+          Validators.pattern(IMEI_PATTERN),
         ],
       ],
 
@@ -214,8 +222,8 @@ export class AssetUpdate implements OnInit {
             assetStatus: asset.assetStatus ?? 'Unknown',
             assetType: asset.assetType ?? 'Unknown',
             serialNumber: asset.serialNumber ?? '',
-            macAddress: asset.macAddress ?? '',
-            wifiMacAddress: asset.wifiMacAddress ?? '',
+            macAddress: normalizeStoredMacAddress(asset.macAddress),
+            wifiMacAddress: normalizeStoredMacAddress(asset.wifiMacAddress),
             imei: asset.imei ?? '',
             storeId: asset.assignedStoreId ?? '',
             operatingSystem: asset.operatingSystem ?? '',
@@ -341,6 +349,17 @@ export class AssetUpdate implements OnInit {
       return;
     }
     void this.router.navigate(['/assets']);
+  }
+
+  formatMacAddress(controlName: 'macAddress' | 'wifiMacAddress', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formattedValue = toMacAddressFormat(input.value);
+
+    input.value = formattedValue;
+
+    const control = this.assetForm.controls[controlName];
+    control.setValue(formattedValue, { emitEvent: false });
+    control.markAsDirty();
   }
 
   hasError(controlName: keyof typeof this.assetForm.controls, errorName: string): boolean {

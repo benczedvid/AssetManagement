@@ -148,6 +148,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
             UnauthorizedAccessException => CreateUnauthorizedProblemDetails(context),
             StoreNumberAlreadyExistsException => CreateConflictProblemDetails(context),
+            InvalidAssetIdentifierFormatException formatException => CreateInvalidAssetIdentifierProblemDetails(context, formatException.UserMessage),
             ArgumentException => CreateBadRequestProblemDetails(context),
             StoreNotFoundException => StoreNotFoundProblemDetails(context),
             SerialNumberAlreadyExistsException => CreateAssetConflictProblemDetails(context),
@@ -324,6 +325,18 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             Title = "The request is invalid.",
             Status = StatusCodes.Status400BadRequest,
             Detail = "One or more request values are invalid.",
+            Instance = context.Request.Path
+        };
+    }
+
+    private static ProblemDetails CreateInvalidAssetIdentifierProblemDetails(HttpContext context, string detail)
+    {
+        return new ProblemDetails
+        {
+            Type = ResolveProblemType(StatusCodes.Status400BadRequest),
+            Title = "The request is invalid.",
+            Status = StatusCodes.Status400BadRequest,
+            Detail = detail,
             Instance = context.Request.Path
         };
     }

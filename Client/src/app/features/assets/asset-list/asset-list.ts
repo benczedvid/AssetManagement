@@ -284,6 +284,7 @@ export class AssetList implements OnInit {
   readonly resizingColumn = signal<AssetTableColumn | null>(null);
   private stopColumnResize: (() => void) | null = null;
   private allAssets: GetAssetsResponse[] = [];
+  private allAssetsLoaded = false;
   readonly typeMenuItems: SideMenuItem[] = [
     { label: 'Vékonykliens', key: 'ThinClient' },
     { label: 'Notebook', key: 'Notebook' },
@@ -315,6 +316,12 @@ export class AssetList implements OnInit {
   readonly sortActive = this.savedViewState.sort?.active ?? 'assetName';
   readonly sortDirection = this.savedViewState.sort?.direction ?? 'asc';
   readonly pageSize = signal(this.savedViewState.pageSize ?? 25);
+  /**
+   * The page to reopen once the list has loaded (coming back from a detail page, the menu or
+   * after saving). While it is pending, applying the restored filters must not jump to the
+   * first page; after it is applied, any filter or search change starts from the first page.
+   */
+  private pendingPageIndex: number | null = this.savedViewState.pageIndex;
   /** On narrow screens the filter sidebar stacks above the list, so it starts collapsed there. */
   readonly sidebarOpen = signal(
     typeof window === 'undefined' || !window.matchMedia?.('(max-width: 900px)').matches
@@ -343,6 +350,13 @@ export class AssetList implements OnInit {
     }
 
     this.paginatorInstance = paginator;
+
+    if (this.pendingPageIndex !== null && this.allAssetsLoaded) {
+      // The data source moves it back to the last page if the list has become shorter.
+      paginator.pageIndex = this.pendingPageIndex;
+      this.pendingPageIndex = null;
+    }
+
     this.dataSource.paginator = paginator;
   }
 
@@ -362,10 +376,16 @@ export class AssetList implements OnInit {
   }
 
   onPageChange(event: PageEvent): void {
-    if (event && event.pageSize !== this.pageSize()) {
+    if (!event) {
+      return;
+    }
+
+    if (event.pageSize !== this.pageSize()) {
       this.pageSize.set(event.pageSize);
       this.listState.savePageSize(event.pageSize);
     }
+
+    this.listState.savePageIndex(event.pageIndex);
   }
 
   ngOnInit(): void {
@@ -393,6 +413,7 @@ export class AssetList implements OnInit {
       .subscribe({
         next: assets => {
           this.allAssets = [...assets];
+          this.allAssetsLoaded = true;
           if (this.canFilterByStore()) {
             const stores = [...new Map(assets.filter(asset => asset.assignedStoreId).map(asset => 
               [asset.assignedStoreId,{ key: asset.assignedStoreId, label: asset.assignedStoreNumber }])).values()].sort((a, b) =>
@@ -482,7 +503,13 @@ export class AssetList implements OnInit {
 
   private applySearchFilter(value: string): void {
     this.dataSource.filter = this.normalizeFilterValue(value);
-    this.paginatorInstance?.firstPage();
+
+    if (this.pendingPageIndex === null) {
+      this.paginatorInstance?.firstPage();
+    } else if (this.allAssetsLoaded && this.dataSource.filteredData.length === 0) {
+      // Nothing to page through, so there is no page to restore.
+      this.pendingPageIndex = null;
+    }
   }
 
   get filteredAssetCount(): number {
