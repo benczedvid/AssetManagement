@@ -84,7 +84,8 @@ export class InventoryStart implements OnInit {
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
 
-  readonly type = signal<InventoryType>('It');
+  /** No inventory type is selected until the user picks one. */
+  readonly type = signal<InventoryType | null>(null);
   readonly storeId = signal<string | null>(null);
   readonly dueDate = signal('');
   readonly note = signal('');
@@ -94,6 +95,10 @@ export class InventoryStart implements OnInit {
 
   readonly effectiveTypes = computed<readonly AssetType[]>(() => {
     const rows = this.preview()?.rows ?? [];
+
+    if (this.type() === null) {
+      return [];
+    }
 
     if (this.type() === 'It') {
       return rows.map(row => row.assetType);
@@ -115,6 +120,7 @@ export class InventoryStart implements OnInit {
 
   readonly canStart = computed(() =>
     !this.saving() &&
+    this.type() !== null &&
     this.preview() !== null &&
     this.preview()?.openInventory === null &&
     this.effectiveTypes().length > 0 &&
@@ -181,7 +187,9 @@ export class InventoryStart implements OnInit {
   }
 
   isSelected(assetType: AssetType): boolean {
-    return this.type() === 'It' || this.selectedTypes().has(assetType);
+    const type = this.type();
+
+    return type === 'It' || (type === 'Store' && this.selectedTypes().has(assetType));
   }
 
   toggleAssetType(assetType: AssetType, checked: boolean): void {
@@ -202,8 +210,9 @@ export class InventoryStart implements OnInit {
 
   start(): void {
     const storeId = this.storeId();
+    const type = this.type();
 
-    if (!this.canStart() || !storeId) {
+    if (!this.canStart() || !storeId || !type) {
       return;
     }
 
@@ -213,8 +222,8 @@ export class InventoryStart implements OnInit {
 
     this.api.start({
       storeId,
-      type: this.type(),
-      assetTypes: this.type() === 'It' ? null : this.effectiveTypes(),
+      type,
+      assetTypes: type === 'It' ? null : this.effectiveTypes(),
       dueDate: this.dueDate(),
       note: note.length > 0 ? note : null,
     })
