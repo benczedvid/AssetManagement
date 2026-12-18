@@ -21,11 +21,11 @@ import { CatalogCascade } from '../../catalog/asset-model-picker/catalog-cascade
 import { AssetModelDialog, AssetModelDialogData } from '../../catalog/asset-model-dialog/asset-model-dialog';
 import { CurrentUserApi } from '../../auth/current-user-api';
 import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-permission';
+import { formatMacAddress as toMacAddressFormat, IMEI_PATTERN, MAC_ADDRESS_PATTERN } from '../shared/asset-identifier-format';
 
 /** Maximum number of suggestions shown in the user dropdown. */
 const MAX_USER_SUGGESTIONS = 50;
 
-const MAC_ADDRESS_PATTERN = /^$|^([0-9A-F]{2}:){5}[0-9A-F]{2}$/;
 
 @Component({
   selector: 'app-asset-create',
@@ -126,7 +126,7 @@ export class AssetCreate implements OnInit {
         nonNullable: true,
         validators: [Validators.pattern(MAC_ADDRESS_PATTERN)]
       }),
-    imei: new FormControl('', { nonNullable: true }),
+    imei: new FormControl('', { nonNullable: true, validators: [Validators.pattern(IMEI_PATTERN)] }),
     operatingSystem: new FormControl('', { nonNullable: true }),
     operatingSystemVersion: new FormControl('', { nonNullable: true }),
     warrantyEndDate: new FormControl('', 
@@ -282,15 +282,7 @@ export class AssetCreate implements OnInit {
 
   formatMacAddress(controlName: 'macAddress' | 'wifiMacAddress', event: Event): void {
     const input = event.target as HTMLInputElement;
-    const hexadecimalCharacters = input.value
-      .toUpperCase()
-      .replace(/[^0-9A-F]/g, '')
-      .slice(0, 12);
-
-    const formattedValue = hexadecimalCharacters
-      .match(/.{1,2}/g)
-      ?.join(':')
-      ?? '';
+    const formattedValue = toMacAddressFormat(input.value);
 
     input.value = formattedValue;
 

@@ -369,7 +369,7 @@
             <!-- MAC address -->
             <div>
               <label for="macAddress" class="block text-sm font-semibold text-slate-700">MAC-cím</label>
-              <input id="macAddress" type="text" formControlName="macAddress" autocomplete="off" maxlength="17" placeholder="00:00:00:00:00:00"
+              <input id="macAddress" type="text" formControlName="macAddress" autocomplete="off" spellcheck="false" maxlength="17" (input)="formatMacAddress('macAddress', $event)" placeholder="AA:BB:CC:DD:EE:FF"
                       class="mt-2 block w-full rounded-lg
                                 border border-slate-300
                                 bg-white px-3 py-2.5
@@ -386,9 +386,8 @@
                                 aria-describedby="macAddress-error">
               <div id="macAddress-error" class="mt-1 min-h-5">
 
-                @if (hasError('macAddress', 'maxlength')
-                ) {
-                <p class="text-sm text-red-700">The MAC address cannot exceed 17 characters.</p>
+                @if (hasError('macAddress', 'pattern') || hasError('macAddress', 'maxlength')) {
+                <p class="text-sm text-red-700">A MAC-cím formátuma nem megfelelő. Példa: AA:BB:CC:DD:EE:FF</p>
                 }
               </div>
             </div>
@@ -396,7 +395,7 @@
             <!-- Wi-Fi MAC address -->
             <div>
               <label for="wifiMacAddress" class="block text-sm font-semibold text-slate-700">Wi-Fi MAC-cím</label>
-              <input id="wifiMacAddress" type="text" formControlName="wifiMacAddress" autocomplete="off" maxlength="17" placeholder="00:00:00:00:00:00"
+              <input id="wifiMacAddress" type="text" formControlName="wifiMacAddress" autocomplete="off" spellcheck="false" maxlength="17" (input)="formatMacAddress('wifiMacAddress', $event)" placeholder="AA:BB:CC:DD:EE:FF"
                       class="mt-2 block w-full rounded-lg
                                 border border-slate-300
                                 bg-white px-3 py-2.5
@@ -413,9 +412,8 @@
                                 aria-describedby="wifiMacAddress-error">
 
               <div id="wifiMacAddress-error" class="mt-1 min-h-5">
-                @if (hasError('wifiMacAddress', 'maxlength')
-                ) {
-                <p class="text-sm text-red-700">The Wi-Fi MAC address cannot exceed 17 characters.</p>
+                @if (hasError('wifiMacAddress', 'pattern') || hasError('wifiMacAddress', 'maxlength')) {
+                <p class="text-sm text-red-700">A Wi-Fi MAC-cím formátuma nem megfelelő. Példa: AA:BB:CC:DD:EE:FF</p>
                 }
               </div>
             </div>
@@ -423,7 +421,7 @@
             <!-- IMEI -->
             <div>
               <label for="imei" class="block text-sm font-semibold text-slate-700">IMEI</label>
-              <input id="imei" type="text" formControlName="imei" autocomplete="off" inputmode="numeric" maxlength="20"
+              <input id="imei" type="text" formControlName="imei" autocomplete="off" inputmode="numeric" maxlength="15"
                 class="mt-2 block w-full rounded-lg
                          border border-slate-300
                          bg-white px-3 py-2.5
@@ -437,8 +435,8 @@
                          focus:ring-[#006AB2]/15"
                          [class.border-red-500]="assetForm.controls.imei.touched && assetForm.controls.imei.invalid" aria-describedby="imei-error">
               <div id="imei-error" class="mt-1 min-h-5">
-                @if (hasError('imei', 'maxlength')) {
-                <p class="text-sm text-red-700">The IMEI cannot exceed 20 characters.</p>
+                @if (hasError('imei', 'pattern')) {
+                <p class="text-sm text-red-700">Az IMEI pontosan 15 számjegyből állhat.</p>
                 }
               </div>
             </div>

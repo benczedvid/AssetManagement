@@ -88,4 +88,32 @@ describe('AssetUpdate', () => {
 
     expect(assetApi.update).toHaveBeenCalledWith('asset-1', jasmine.objectContaining({ assignedUserId: 'user-1', assetModelId: 't1' }));
   });
+
+  it('does not save an invalid MAC address', () => {
+    component.assetForm.controls.macAddress.setValue('74:5D:22:3A:76');
+
+    component.save();
+
+    expect(component.assetForm.controls.macAddress.hasError('pattern')).toBeTrue();
+    expect(assetApi.update).not.toHaveBeenCalled();
+  });
+
+  it('does not save an IMEI that is not 15 digits', () => {
+    component.assetForm.controls.imei.setValue('12345');
+
+    component.save();
+
+    expect(component.assetForm.controls.imei.hasError('pattern')).toBeTrue();
+    expect(assetApi.update).not.toHaveBeenCalled();
+  });
+
+  it('formats a typed MAC address as AA:BB:CC:DD:EE:FF', () => {
+    const input = document.createElement('input');
+    input.value = '745d223a76c7';
+
+    component.formatMacAddress('wifiMacAddress', { target: input } as unknown as Event);
+
+    expect(component.assetForm.controls.wifiMacAddress.value).toBe('74:5D:22:3A:76:C7');
+    expect(component.assetForm.controls.wifiMacAddress.valid).toBeTrue();
+  });
 });
