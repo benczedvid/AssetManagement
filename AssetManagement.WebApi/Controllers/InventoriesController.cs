@@ -97,7 +97,7 @@ public sealed class InventoriesController : ControllerBase
     /// </summary>
     /// <remarks>
     /// The expected assets are the In_Store and Used_In_Store assets of the selected categories
-    /// whose responsible store is the store. An IT inventory always covers every category.
+    /// whose responsible store is the store. An IT inventory without selected categories covers every category.
     /// A store can have only one open inventory. The due date is required and cannot be in the past.
     /// </remarks>
     /// <response code="201">The inventory was started.</response>

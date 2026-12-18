@@ -8,7 +8,7 @@ public enum InventoryType
     Unknown = 0,
 
     /// <summary>
-    /// IT leltár: the IT department counts every asset category of the store.
+    /// IT leltár: the IT department counts the selected asset categories of the store.
     /// </summary>
     It = 1,
 

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { InventoriesApi } from '../data-access/inventories-api';
-import type { InventoryPreview } from '../models/inventory';
+import type { InventoryDetails, InventoryPreview } from '../models/inventory';
 import { InventoryStart, toIsoDate } from './inventory-start';
 
 const preview: InventoryPreview = {
@@ -56,19 +56,39 @@ describe('InventoryStart', () => {
     expect(component.canStart()).toBeFalse();
   });
 
-  it('includes every category for an IT inventory', () => {
+  for (const type of ['It', 'Store'] as const) {
+    it(`selects no category by default for a ${type} inventory`, () => {
+      fillStoreAndDueDate();
+      component.selectType(type);
+      fixture.detectChanges();
+
+      const boxes: HTMLInputElement[] = Array.from(fixture.nativeElement.querySelectorAll('mat-checkbox input'));
+
+      expect(component.effectiveTypes()).toEqual([]);
+      expect(boxes.length).toBe(2);
+      expect(boxes.every(box => !box.checked && !box.disabled)).toBeTrue();
+      expect(component.canStart()).toBeFalse();
+    });
+
+    it(`uses the chosen categories for a ${type} inventory`, () => {
+      fillStoreAndDueDate();
+      component.selectType(type);
+      component.toggleAssetType('Notebook', true);
+
+      expect(component.effectiveTypes()).toEqual(['Notebook']);
+      expect(component.canStart()).toBeTrue();
+    });
+  }
+
+  it('sends the chosen categories when starting an IT inventory', () => {
+    const api = TestBed.inject(InventoriesApi) as jasmine.SpyObj<InventoriesApi>;
+    api.start.and.returnValue(of({ id: 'inv-1', code: 'LT-1' } as unknown as InventoryDetails));
     fillStoreAndDueDate();
     component.selectType('It');
+    component.toggleAssetType('PDT', true);
 
-    expect(component.effectiveTypes()).toEqual(['PDT', 'Notebook']);
-    expect(component.canStart()).toBeTrue();
-  });
+    component.start();
 
-  it('uses the chosen categories for a store inventory', () => {
-    fillStoreAndDueDate();
-    component.selectType('Store');
-
-    expect(component.effectiveTypes()).toEqual(['PDT']);
-    expect(component.canStart()).toBeTrue();
+    expect(api.start).toHaveBeenCalledWith(jasmine.objectContaining({ type: 'It', assetTypes: ['PDT'] }));
   });
 });
