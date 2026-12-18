@@ -4,6 +4,11 @@ namespace AssetManagement.Domain.Entities.Stores;
 
 public sealed class Store
 {
+    /// <summary>
+    /// The store number of headquarters ("999 - Központ").
+    /// </summary>
+    public const string HeadquartersStoreNumber = "999";
+
     public Guid Id { get; private set; }
 
     public string StoreNumber { get; private set; } = string.Empty;
@@ -11,6 +16,11 @@ public sealed class Store
     public string Name { get; private set; } = string.Empty;
 
     public Address Address { get; private set; } = null!;
+
+    /// <summary>
+    /// Whether this store is headquarters.
+    /// </summary>
+    public bool IsHeadquarters => StoreNumber == HeadquartersStoreNumber;
 
     private Store()
     {

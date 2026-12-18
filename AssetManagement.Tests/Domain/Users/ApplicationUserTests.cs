@@ -311,10 +311,24 @@ namespace AssetManagement.Tests.Domain.Users
         }
 
         [TestMethod]
-        public void CreateFromEntra_Should_Throw_When_Global_User_Has_Store()
+        public void CreateFromEntra_Should_Allow_Store_For_Central_User()
+        {
+            var storeId = Guid.NewGuid();
+
+            var user = new ApplicationUserBuilder()
+                .AsApplicationAdministrator()
+                .WithStoreId(storeId)
+                .Build();
+
+            Assert.AreEqual(storeId, user.StoreId);
+        }
+
+        [TestMethod]
+        public void CreateFromEntra_Should_Throw_When_User_Without_Role_Has_Store()
         {
             var builder = new ApplicationUserBuilder()
-                .AsApplicationAdministrator()
+                .WithRole(ApplicationRole.Unknown)
+                .AsInactive()
                 .WithStoreId(Guid.NewGuid());
 
             var exception = Assert.ThrowsExactly<ArgumentException>(() => builder.Build());
@@ -529,11 +543,43 @@ namespace AssetManagement.Tests.Domain.Users
         }
 
         [TestMethod]
-        public void AssignStore_Should_Throw_For_Global_User()
+        public void AssignStore_Should_Assign_Store_To_Central_User()
         {
-            var user = new ApplicationUserBuilder().Build();
+            var user = new ApplicationUserBuilder().AsCentralUser().Build();
+            var storeId = Guid.NewGuid();
+
+            user.AssignStore(storeId);
+
+            Assert.AreEqual(storeId, user.StoreId);
+        }
+
+        [TestMethod]
+        public void AssignStore_Should_Throw_For_User_Without_Role()
+        {
+            var user = new ApplicationUserBuilder().WithRole(ApplicationRole.Unknown).AsInactive().Build();
 
             Assert.ThrowsExactly<InvalidOperationException>(() => user.AssignStore(Guid.NewGuid()));
+        }
+
+        [TestMethod]
+        public void SynchronizeAccess_Should_Keep_Store_Of_Central_User()
+        {
+            var storeId = Guid.NewGuid();
+            var user = new ApplicationUserBuilder().AsCentralUser().WithStoreId(storeId).Build();
+
+            user.SynchronizeAccess(ApplicationRole.HotlineAgent, isActive: true);
+
+            Assert.AreEqual(storeId, user.StoreId);
+        }
+
+        [TestMethod]
+        public void SynchronizeAccess_Should_Clear_Store_When_Store_User_Becomes_Central_User()
+        {
+            var user = new ApplicationUserBuilder().AsStoreManagement(Guid.NewGuid()).Build();
+
+            user.SynchronizeAccess(ApplicationRole.CentralUser, isActive: true);
+
+            Assert.IsNull(user.StoreId);
         }
 
         [TestMethod]

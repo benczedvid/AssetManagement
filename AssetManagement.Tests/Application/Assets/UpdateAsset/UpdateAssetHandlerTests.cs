@@ -208,7 +208,7 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
                 .WithStoreNumber("322")
                 .Build();
 
-            var assignedUser = new ApplicationUserBuilder().Build();
+            var assignedUser = new ApplicationUserBuilder().WithStoreId(targetStore.Id).Build();
 
             var asset = new AssetBuilder()
                 .WithAssetName("Original asset")
@@ -246,7 +246,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             Assert.AreEqual(asset.Id, response.AssetId);
             Assert.AreEqual(request.AssetName, response.AssetName);
             Assert.AreEqual(request.AssetType, response.AssetType);
-            Assert.AreEqual(request.AssetStatus, response.AssetStatus);
+            // A new user from a non-headquarters store puts the asset in store use.
+            Assert.AreEqual(AssetStatus.Used_In_Store, response.AssetStatus);
             Assert.AreEqual("Lenovo", response.Manufacturer);
             Assert.AreEqual("ThinkPad T14", response.Model);
             Assert.AreEqual("IMMUTABLE-SERIAL", response.SerialNumber);
@@ -263,7 +264,8 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
             Assert.AreEqual(1, _currentApplicationUserResolver.ResolveCallCount);
             Assert.AreEqual(1, _assetRepository.GetForUpdateByIdCallCount);
             Assert.AreEqual(0, _assetRepository.GetByIdAndStoreIdCallCount);
-            Assert.AreEqual(1, _storeRepository.GetByIdCallCount);
+            // The target store and the assigned user's store.
+            Assert.AreEqual(2, _storeRepository.GetByIdCallCount);
             Assert.AreEqual(1, _userRepository.GetByIdCallCount);
             Assert.AreEqual(1, _assetHistoryRepository.AddRangeCallCount);
             Assert.IsTrue(_assetHistoryRepository.AssetHistories.Count > 0);
@@ -775,10 +777,92 @@ namespace AssetManagement.Tests.Application.Assets.UpdateAsset
         }
 
         [TestMethod]
+        public async Task HandleAsync_Should_Set_Central_Use_When_New_User_Is_In_Headquarters()
+        {
+            var store = new StoreBuilder().Build();
+            var headquarters = new StoreBuilder().WithStoreNumber("999").Build();
+            var user = new ApplicationUserBuilder().AsCentralUser().WithStoreId(headquarters.Id).Build();
+            var asset = new AssetBuilder()
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(null)
+                .WithAssetStatus(AssetStatus.In_HQ)
+                .Build();
+
+            _assetRepository.Seed(asset);
+            _storeRepository.Seed(store);
+            _storeRepository.Seed(headquarters);
+            _userRepository.Seed(user);
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: user.Id) with
+            {
+                AssetStatus = AssetStatus.In_HQ
+            };
+
+            await _handler.HandleAsync(asset.Id, request, CancellationToken.None);
+
+            Assert.AreEqual(user.Id, asset.AssignedUserId);
+            Assert.AreEqual(AssetStatus.Used_In_HQ, asset.AssetStatus);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Keep_Requested_Status_When_User_Does_Not_Change()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
+            var asset = new AssetBuilder()
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(user.Id)
+                .WithAssetStatus(AssetStatus.Used_In_Store)
+                .Build();
+
+            _assetRepository.Seed(asset);
+            _storeRepository.Seed(store);
+            _userRepository.Seed(user);
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: user.Id) with
+            {
+                AssetStatus = AssetStatus.In_Store
+            };
+
+            await _handler.HandleAsync(asset.Id, request, CancellationToken.None);
+
+            Assert.AreEqual(AssetStatus.In_Store, asset.AssetStatus);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Keep_Requested_Status_When_User_Is_Removed()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
+            var asset = new AssetBuilder()
+                .WithAssignedStoreId(store.Id)
+                .WithAssignedUserId(user.Id)
+                .WithAssetStatus(AssetStatus.Used_In_Store)
+                .Build();
+
+            _assetRepository.Seed(asset);
+            _storeRepository.Seed(store);
+            _userRepository.Seed(user);
+            _userAccessScopeResolver.SetGlobalScope();
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: null) with
+            {
+                AssetStatus = AssetStatus.Used_In_Store
+            };
+
+            await _handler.HandleAsync(asset.Id, request, CancellationToken.None);
+
+            Assert.IsNull(asset.AssignedUserId);
+            Assert.AreEqual(AssetStatus.Used_In_Store, asset.AssetStatus);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Forward_CancellationToken_For_Global_Scope()
         {
             var store = new StoreBuilder().Build();
-            var user = new ApplicationUserBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
             var asset = new AssetBuilder()
                 .WithAssignedStoreId(store.Id)
                 .Build();

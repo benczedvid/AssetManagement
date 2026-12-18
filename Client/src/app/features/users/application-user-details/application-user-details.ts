@@ -211,7 +211,7 @@ export class ApplicationUserDetailsPage implements OnInit {
       return;
     }
 
-    forkJoin(selected.map(asset => this.assetApi.assignUser(asset.assetId, null)))
+    forkJoin(selected.map(asset => this.assetApi.assignUser(asset.assetId, null, true)))
       .pipe(finalize(() => this.isPrinting.set(false)))
       .subscribe({
         next: () => {

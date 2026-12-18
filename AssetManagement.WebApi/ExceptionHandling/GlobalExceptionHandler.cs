@@ -173,6 +173,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             VendorContactConflictException => VendorContactConflictProblemDetails(context, exception.Message),
             EmployeeNotFoundException => EmployeeNotFoundProblemDetails(context),
             ApplicationUserNotFoundException => ApplicationUserNotFoundProblemDetails(context),
+            ApplicationUserHasNoStoreException => new ProblemDetails
+            {
+                Type = ResolveProblemType(StatusCodes.Status422UnprocessableEntity),
+                Title = "The user has no store.",
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Detail = exception.Message,
+                Instance = context.Request.Path
+            },
             ServiceCaseNotFoundException => CreateServiceCaseProblemDetails(
                     context,
                     StatusCodes.Status404NotFound,

@@ -110,7 +110,16 @@ describe('AssetUserAssignment', () => {
     select(users[2]);
     component.save(document.createElement('input'));
 
-    expect(component.saveError()).toBe('Selejtezett eszköz nem rendelhető felhasználóhoz.');
+    expect(component.saveError()).toContain('a jelenlegi státuszában nem rendelhető felhasználóhoz');
+  });
+
+  it('explains when the selected user has no store', () => {
+    assetApi.assignUser.and.returnValue(throwError(() => new HttpErrorResponse({ status: 422 })));
+
+    select(users[2]);
+    component.save(document.createElement('input'));
+
+    expect(component.saveError()).toBe('A felhasználóhoz nincs áruház rendelve, ezért az eszköz nem rendelhető hozzá.');
   });
 
   it('does not offer the field for a disposed asset', () => {

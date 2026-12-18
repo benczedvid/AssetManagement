@@ -105,7 +105,12 @@ public sealed class AssetsController : ControllerBase
     /// An asset belongs to at most one user; assigning it to another user replaces
     /// the previous assignment. A null <c>userId</c> removes the assignment.
     /// Any application user can be selected, including inactive ones.
-    /// Disposed assets cannot be assigned. The change is recorded in the asset history.
+    /// The change is recorded in the asset history.
+    ///
+    /// Assigning sets the status from the user's store: headquarters (999) means
+    /// Used_In_HQ, any other store Used_In_Store. Only assets at headquarters or in
+    /// a store can be assigned. A plain removal keeps the status; a removal with
+    /// <c>recapture: true</c> (recapture document printed) sets an asset in use to In_HQ.
     ///
     /// The employee checkout (AssignedEmployeeNumber) is not affected.
     ///
@@ -116,7 +121,8 @@ public sealed class AssetsController : ControllerBase
     /// <response code="401">Authentication is required to perform this operation.</response>
     /// <response code="403">The user does not have permission to manage assets.</response>
     /// <response code="404">The asset or the user was not found.</response>
-    /// <response code="409">The asset has been disposed.</response>
+    /// <response code="409">The asset's status does not allow a user assignment (in service, on the way or disposed).</response>
+    /// <response code="422">The selected user has no store.</response>
     [HttpPut("{id:guid}/assigned-user")]
     [Authorize(Policy = AuthorizationPolicies.ManageAssets)]
     [Produces("application/json")]
@@ -127,6 +133,7 @@ public sealed class AssetsController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<AssignAssetUserResponse>> AssignUser(
         [FromRoute] Guid id,

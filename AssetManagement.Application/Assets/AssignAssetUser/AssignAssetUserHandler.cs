@@ -1,6 +1,8 @@
-using AssetManagement.Application.Common.Authorization;
+﻿using AssetManagement.Application.Common.Authorization;
+using AssetManagement.Application.Assets.Common;
 using AssetManagement.Application.Common.Interfaces.AssetHistories;
 using AssetManagement.Application.Common.Interfaces.Assets;
+using AssetManagement.Application.Common.Interfaces.Stores;
 using AssetManagement.Application.Common.Interfaces.Users;
 using AssetManagement.Application.Users;
 using AssetManagement.Domain.Entities.AssetHistories;
@@ -14,7 +16,13 @@ namespace AssetManagement.Application.Assets.AssignAssetUser;
 /// <remarks>
 /// An asset belongs to at most one user; assigning it to another user
 /// replaces the previous assignment. Any application user can be selected,
-/// including inactive ones. Disposed assets cannot be assigned.
+/// including inactive ones.
+///
+/// Assigning sets the asset status from the user's store: headquarters (999)
+/// means central use, any other store means store use. Only assets at
+/// headquarters or in a store can be assigned, and the user must have a store.
+/// Removing the assignment keeps the status, except a recapture (the recapture
+/// document was printed), which sends an asset in use back to headquarters.
 ///
 /// The change is recorded in the asset history with the display names
 /// of the previous and the new user. The employee checkout
@@ -29,6 +37,7 @@ public sealed class AssignAssetUserHandler
 
     private readonly IAssetRepository _assetRepository;
     private readonly IApplicationUserRepository _userRepository;
+    private readonly IStoreRepository _storeRepository;
     private readonly IAssetHistoryRepository _assetHistoryRepository;
     private readonly IUserAccessScopeResolver _userAccessScopeResolver;
     private readonly ICurrentApplicationUserResolver _currentApplicationUserResolver;
@@ -37,6 +46,7 @@ public sealed class AssignAssetUserHandler
     public AssignAssetUserHandler(
         IAssetRepository assetRepository,
         IApplicationUserRepository userRepository,
+        IStoreRepository storeRepository,
         IAssetHistoryRepository assetHistoryRepository,
         IUserAccessScopeResolver userAccessScopeResolver,
         ICurrentApplicationUserResolver currentApplicationUserResolver,
@@ -44,6 +54,7 @@ public sealed class AssignAssetUserHandler
     {
         ArgumentNullException.ThrowIfNull(assetRepository);
         ArgumentNullException.ThrowIfNull(userRepository);
+        ArgumentNullException.ThrowIfNull(storeRepository);
         ArgumentNullException.ThrowIfNull(assetHistoryRepository);
         ArgumentNullException.ThrowIfNull(userAccessScopeResolver);
         ArgumentNullException.ThrowIfNull(currentApplicationUserResolver);
@@ -51,6 +62,7 @@ public sealed class AssignAssetUserHandler
 
         _assetRepository = assetRepository;
         _userRepository = userRepository;
+        _storeRepository = storeRepository;
         _assetHistoryRepository = assetHistoryRepository;
         _userAccessScopeResolver = userAccessScopeResolver;
         _currentApplicationUserResolver = currentApplicationUserResolver;
@@ -80,13 +92,14 @@ public sealed class AssignAssetUserHandler
 
         return _assetOperationExecutor.ExecuteAsync(
             assetIds: [assetId],
-            operation: token => HandleCoreAsync(assetId, request.UserId, token),
+            operation: token => HandleCoreAsync(assetId, request.UserId, request.Recapture, token),
             cancellationToken: cancellationToken);
     }
 
     private async Task<AssignAssetUserResponse> HandleCoreAsync(
         Guid assetId,
         Guid? userId,
+        bool recapture,
         CancellationToken cancellationToken)
     {
         var accessScope = await _userAccessScopeResolver.ResolveAsync(cancellationToken);
@@ -115,13 +128,22 @@ public sealed class AssignAssetUserHandler
             ? await _userRepository.GetByIdAsync(previousUserId.Value, cancellationToken)
             : null;
 
+        var previousStatus = asset.AssetStatus;
+
         if (newUser is null)
         {
-            asset.UnassignFromUser();
+            if (recapture)
+            {
+                asset.RecaptureFromUser();
+            }
+            else
+            {
+                asset.UnassignFromUser();
+            }
         }
         else
         {
-            asset.AssignToUser(newUser.Id);
+            await AssetUserAssignment.AssignAsync(asset, newUser, _storeRepository, cancellationToken);
         }
 
         var currentUser = await _currentApplicationUserResolver.ResolveAsync(cancellationToken);
@@ -136,7 +158,22 @@ public sealed class AssignAssetUserHandler
             changedByUserName: currentUser.DisplayName,
             changedAtUtc: DateTime.UtcNow);
 
-        await _assetHistoryRepository.AddRangeAsync([history], cancellationToken);
+        List<AssetHistory> histories = [history];
+
+        if (asset.AssetStatus != previousStatus)
+        {
+            histories.Add(new AssetHistory(
+                assetId: asset.Id,
+                action: UpdateAction,
+                propertyName: nameof(Asset.AssetStatus),
+                oldValue: previousStatus.ToString(),
+                newValue: asset.AssetStatus.ToString(),
+                changedByUserId: currentUser.Id,
+                changedByUserName: currentUser.DisplayName,
+                changedAtUtc: history.ChangedAtUtc));
+        }
+
+        await _assetHistoryRepository.AddRangeAsync(histories, cancellationToken);
 
         // The asset and its history entry are saved together (shared DbContext).
         await _assetRepository.SaveChangesAsync(cancellationToken);

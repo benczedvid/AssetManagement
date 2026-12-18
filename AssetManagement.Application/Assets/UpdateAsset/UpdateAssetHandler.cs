@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using AssetManagement.Application.Assets.Common;
+using System.Globalization;
 using AssetManagement.Application.Catalog;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.Common.Interfaces.Assets;
@@ -76,10 +77,10 @@ namespace AssetManagement.Application.Assets.UpdateAsset
             EnsureTargetStoreIsAccessible(request.AssignedStoreId, accessScope);
             await EnsureStoreExistsAsync(request.AssignedStoreId,  cancellationToken);
 
-            if (request.AssignedUserId.HasValue)
-            {
-                await EnsureUserExistsAsync(request.AssignedUserId.Value, cancellationToken);
-            }
+            var assignedUser = request.AssignedUserId.HasValue
+                ? await _userRepository.GetByIdAsync(request.AssignedUserId.Value, cancellationToken)
+                    ?? throw new ApplicationUserNotFoundException(request.AssignedUserId.Value)
+                : null;
 
             if (request.AssignedVendorId.HasValue)
             {
@@ -102,7 +103,6 @@ namespace AssetManagement.Application.Assets.UpdateAsset
                 model: model.Name,
                 assignedStoreId: request.AssignedStoreId,
                 rfidTagId: request.RfIdTagId,
-                assignedUserId: request.AssignedUserId,
                 macAddress: request.MacAddress,
                 wifiMacAddress: request.WifiMacAddress,
                 imei: request.Imei,
@@ -111,6 +111,17 @@ namespace AssetManagement.Application.Assets.UpdateAsset
                 warrantyEndDate: request.WarrantyEndDate);
 
             existingAsset.ApplyModel(model);
+
+            // A new user assignment sets the status from the user's store
+            // (central or store use); removing it keeps the status.
+            if (assignedUser is null)
+            {
+                existingAsset.UnassignFromUser();
+            }
+            else if (existingAsset.AssignedUserId != assignedUser.Id)
+            {
+                await AssetUserAssignment.AssignAsync(existingAsset, assignedUser, _storeRepository, cancellationToken);
+            }
 
             UpdateVendorAssignment(existingAsset, request.AssignedVendorId);
 
@@ -376,12 +387,6 @@ namespace AssetManagement.Application.Assets.UpdateAsset
         {
             _ = await _storeRepository.GetByIdAsync(storeId, cancellationToken)
                 ?? throw new StoreNotFoundException(storeId);
-        }
-
-        private async Task EnsureUserExistsAsync(Guid userId, CancellationToken cancellationToken)
-        {
-            _ = await _userRepository.GetByIdAsync(userId, cancellationToken)
-                ?? throw new ApplicationUserNotFoundException(userId);
         }
 
         private async Task EnsureVendorExistsAsync(Guid vendorId, CancellationToken cancellationToken)

@@ -43,8 +43,9 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         public async Task CreateAsset_Should_Return_201_Created()
         {
 
-            var store = new StoreBuilder().Build();
-            var user = new ApplicationUserBuilder().Build();
+            // Headquarters store: the assigned user's asset becomes Used_In_HQ.
+            var store = new StoreBuilder().WithStoreNumber("999").Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
 
             await SeedStore(store);
             await SeedUser(user);
@@ -174,8 +175,9 @@ namespace AssetManagement.WebApi.IntegrationTests.Controllers.AssetControllers
         [TestMethod]
         public async Task CreateAsset_Should_Return_409_When_Serial_Number_Already_Exists()
         {
-            var store = new StoreBuilder().Build();
-            var user = new ApplicationUserBuilder().Build();
+            // Headquarters store: the assigned user's asset becomes Used_In_HQ.
+            var store = new StoreBuilder().WithStoreNumber("999").Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
 
             await SeedStore(store);
             await SeedUser(user);

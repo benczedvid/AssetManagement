@@ -177,33 +177,79 @@ public sealed class Asset
             warrantyEndDate: warrantyEndDate);
     }
     /// <summary>
-    /// Assigns the asset to an application user.
+    /// Assigns the asset to an application user and sets its status from the user's store.
     /// </summary>
     /// <remarks>
     /// An asset can belong to at most one user at a time; assigning it to
     /// another user replaces the previous assignment. A user can have any
     /// number of assets. This assignment is independent of the employee
     /// checkout (<see cref="AssignedEmployeeNumber"/>).
+    ///
+    /// The status becomes <see cref="AssetStatus.Used_In_HQ"/> when the user belongs
+    /// to headquarters (999 - Központ), otherwise <see cref="AssetStatus.Used_In_Store"/>.
+    /// Only an asset that is at headquarters or in a store (in use or not) can be assigned;
+    /// an asset in service, on the way or disposed cannot.
     /// </remarks>
+    /// <param name="userId">The application user.</param>
+    /// <param name="userIsInHeadquarters">Whether the user's store is headquarters.</param>
     /// <exception cref="ArgumentException">The user identifier is empty.</exception>
-    /// <exception cref="AssetStateConflictException">The asset has been disposed.</exception>
-    public void AssignToUser(Guid userId)
+    /// <exception cref="AssetStateConflictException">The asset's status does not allow a user assignment.</exception>
+    public void AssignToUser(Guid userId, bool userIsInHeadquarters)
     {
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("User identifier cannot be empty.", nameof(userId));
         }
 
+        EnsureCanBeAssignedToUser();
+
+        AssignedUserId = userId;
+        AssetStatus = userIsInHeadquarters ? AssetStatus.Used_In_HQ : AssetStatus.Used_In_Store;
+    }
+
+    /// <summary>
+    /// Removes the user assignment. The status does not change.
+    /// </summary>
+    public void UnassignFromUser()
+    {
+        AssignedUserId = null;
+    }
+
+    /// <summary>
+    /// Takes the asset back from its user (the recapture document was printed).
+    /// </summary>
+    /// <remarks>
+    /// The user assignment is removed, and an asset in central or store use
+    /// goes back to headquarters (<see cref="AssetStatus.In_HQ"/>).
+    /// Any other status does not change.
+    /// </remarks>
+    public void RecaptureFromUser()
+    {
+        AssignedUserId = null;
+
+        if (AssetStatus is AssetStatus.Used_In_HQ or AssetStatus.Used_In_Store)
+        {
+            AssetStatus = AssetStatus.In_HQ;
+        }
+    }
+
+    private void EnsureCanBeAssignedToUser()
+    {
         if (AssetStatus == AssetStatus.Disposed)
         {
             throw new AssetStateConflictException("A disposed asset cannot be assigned to a user.");
         }
 
-        AssignedUserId = userId;
-    }
-    public void UnassignFromUser()
-    {
-        AssignedUserId = null;
+        if (AssetStatus is not (
+            AssetStatus.In_HQ or
+            AssetStatus.Used_In_HQ or
+            AssetStatus.In_Store or
+            AssetStatus.Used_In_Store))
+        {
+            throw new AssetStateConflictException(
+                $"An asset with status '{AssetStatus}' cannot be assigned to a user. " +
+                "Only assets at headquarters or in a store can be assigned.");
+        }
     }
 
     public void Checkout(string employeeNumber)
@@ -416,6 +462,13 @@ public sealed class Asset
         }
     }
 
+    /// <summary>
+    /// Updates the editable details of the asset.
+    /// </summary>
+    /// <remarks>
+    /// The user assignment is not changed here: use <see cref="AssignToUser"/> or
+    /// <see cref="UnassignFromUser"/>, which also apply the status rules.
+    /// </remarks>
     public void UpdateDetails(
             string assetName,
             AssetType assetType,
@@ -424,7 +477,6 @@ public sealed class Asset
             string model,
             Guid assignedStoreId,
             string? rfidTagId,
-            Guid? assignedUserId,
             string? macAddress,
             string? wifiMacAddress,
             string? imei,
@@ -449,11 +501,6 @@ public sealed class Asset
             throw new ArgumentException("Store identifier cannot be empty.", nameof(assignedStoreId));
         }
 
-        if (assignedUserId == Guid.Empty)
-        {
-            throw new ArgumentException("User identifier cannot be empty.", nameof(assignedUserId));
-        }
-
         var normalizedMacAddress = AssetIdentifierFormat.NormalizeMacAddress(macAddress, nameof(macAddress), "MAC-cím");
         var normalizedWifiMacAddress = AssetIdentifierFormat.NormalizeMacAddress(wifiMacAddress, nameof(wifiMacAddress), "Wi-Fi MAC-cím");
         var normalizedImei = AssetIdentifierFormat.NormalizeImei(imei, nameof(imei));
@@ -471,7 +518,6 @@ public sealed class Asset
         OperatingSystem = operatingSystem?.Trim();
         OperatingSystemVersion = operatingSystemVersion?.Trim();
         AssignedStoreId = assignedStoreId;
-        AssignedUserId = assignedUserId;
         WarrantyEndDate = warrantyEndDate;
     }
     /// <summary>

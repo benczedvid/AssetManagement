@@ -1,4 +1,5 @@
-﻿using AssetManagement.Application.Assets;
+using AssetManagement.Domain.Entities.Assets.Exceptions;
+using AssetManagement.Application.Assets;
 using AssetManagement.Application.Assets.CreateAsset;
 using AssetManagement.Application.Catalog;
 using AssetManagement.Domain.Entities.Catalog;
@@ -71,7 +72,7 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
         public async Task HandleAsync_Should_Create_Asset_When_Request_Is_Valid()
         {
             var store = new StoreBuilder().Build();
-            var user = new ApplicationUserBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
             var vendor = new VendorBuilder().Build();
             _vendorRepository.Seed(vendor);
             var vendorId = vendor.VendorId;
@@ -90,7 +91,8 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
 
             var afterCreation = DateTime.UtcNow;
 
-            Assert.AreEqual(1, _storeRepository.GetByIdCallCount);
+            // The asset store and the assigned user's store.
+            Assert.AreEqual(2, _storeRepository.GetByIdCallCount);
             Assert.AreEqual(1, _userRepository.GetByIdCallCount);
             Assert.AreEqual(1, _assetRepository.AddCallCount);
             Assert.AreEqual(1, _assetRepository.SaveChangesCallCount);
@@ -98,7 +100,8 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
             Assert.AreNotEqual(Guid.Empty, response.AssetId);
             Assert.AreEqual(request.AssetName, response.AssetName);
             Assert.AreEqual(request.AssetType, response.AssetType);
-            Assert.AreEqual(request.AssetStatus, response.AssetStatus);
+            // The user's store is not headquarters, so the asset is in store use.
+            Assert.AreEqual(AssetStatus.Used_In_Store, response.AssetStatus);
             Assert.AreEqual("Lenovo", response.Manufacturer);
             Assert.AreEqual("21JN0008HV", response.Model);
             Assert.AreEqual(_model.Id, _assetRepository.Assets.Single().AssetModelId);
@@ -168,10 +171,68 @@ namespace AssetManagement.Tests.Application.Assets.CreateAsset
         }
 
         [TestMethod]
+        public async Task HandleAsync_Should_Set_Central_Use_When_User_Is_In_Headquarters()
+        {
+            var store = new StoreBuilder().Build();
+            var headquarters = new StoreBuilder().WithStoreNumber("999").Build();
+            var user = new ApplicationUserBuilder().AsCentralUser().WithStoreId(headquarters.Id).Build();
+
+            _storeRepository.Seed(store);
+            _storeRepository.Seed(headquarters);
+            _userRepository.Seed(user);
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: user.Id) with
+            {
+                AssetStatus = AssetStatus.In_Store
+            };
+
+            var response = await _handler.HandleAsync(request, CancellationToken.None);
+
+            Assert.AreEqual(AssetStatus.Used_In_HQ, response.AssetStatus);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Throw_When_Assigned_User_Has_No_Store()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().AsCentralUser().Build();
+
+            _storeRepository.Seed(store);
+            _userRepository.Seed(user);
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: user.Id);
+
+            await Assert.ThrowsExactlyAsync<ApplicationUserHasNoStoreException>(
+                () => _handler.HandleAsync(request, CancellationToken.None));
+
+            Assert.AreEqual(0, _assetRepository.AddCallCount);
+        }
+
+        [TestMethod]
+        public async Task HandleAsync_Should_Throw_When_Status_Does_Not_Allow_User_Assignment()
+        {
+            var store = new StoreBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
+
+            _storeRepository.Seed(store);
+            _userRepository.Seed(user);
+
+            var request = CreateValidRequest(assignedStoreId: store.Id, assignedUserId: user.Id) with
+            {
+                AssetStatus = AssetStatus.In_Service
+            };
+
+            await Assert.ThrowsExactlyAsync<AssetStateConflictException>(
+                () => _handler.HandleAsync(request, CancellationToken.None));
+
+            Assert.AreEqual(0, _assetRepository.AddCallCount);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Forward_CancellationToken()
         {
             var store = new StoreBuilder().Build();
-            var user = new ApplicationUserBuilder().Build();
+            var user = new ApplicationUserBuilder().WithStoreId(store.Id).Build();
 
             _storeRepository.Seed(store);
             _userRepository.Seed(user);
