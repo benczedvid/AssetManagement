@@ -2,11 +2,13 @@ import { Routes } from '@angular/router';
 import { MsalGuard } from '@azure/msal-angular';
 import { AppLayoutComponent } from './core/layout/app-layout';
 import { permissionGuard } from './features/auth/guards/permission.guard';
+import { loginRedirectGuard } from './features/auth/guards/login-redirect.guard';
 import { APPLICATION_PERMISSIONS } from './features/auth/authorization/application-permission';
 
 export const routes: Routes = [
   {
     path: 'login',
+    canActivate: [loginRedirectGuard],
     loadComponent: () => import('./features/auth/login/login').then(component => component.Login),
   },
   {

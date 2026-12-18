@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MsalService } from '@azure/msal-angular';
 import { RedirectRequest } from '@azure/msal-browser';
 import { environment } from '../../../../environments/environment';
+import { POST_LOGIN_ROUTE } from '../guards/login-redirect.guard';
 
 @Component({
   selector: 'app-login',
@@ -30,6 +31,8 @@ export class Login {
         'email',
         environment.api.scope,
       ],
+      // Without this MSAL returns to the page that started the login (/login).
+      redirectStartPage: new URL(POST_LOGIN_ROUTE, window.location.origin).href,
     };
 
     this.authService
