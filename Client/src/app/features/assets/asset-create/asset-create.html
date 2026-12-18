@@ -130,8 +130,11 @@
 
           <label class="block">
             <span class="text-sm font-semibold text-slate-700">IMEI</span>
-            <input type="text" formControlName="imei"
+            <input type="text" formControlName="imei" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false"
                    class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono outline-none focus:border-[#006AB2]" />
+            @if (form.controls.imei.touched && form.controls.imei.invalid) {
+            <span class="mt-1 block text-xs text-red-700">Az IMEI pontosan 15 számjegyből állhat.</span>
+            }
           </label>
           <label class="block">
             <span class="text-sm  font-semibold text-slate-700">Garancia vége</span>
