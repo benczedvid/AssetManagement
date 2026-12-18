@@ -14,14 +14,16 @@ export interface AssetListViewState {
   readonly filters: Params;
   readonly sort: AssetListSortState | null;
   readonly pageSize: number | null;
+  /** The page (0-based) the user was on, so that coming back opens the same page. */
+  readonly pageIndex: number | null;
 }
 
 const ASSET_LIST_VIEW_STATE_STORAGE_KEY = 'asset-management.asset-list.view-state';
 
-const EMPTY_STATE: AssetListViewState = { filters: {}, sort: null, pageSize: null };
+const EMPTY_STATE: AssetListViewState = { filters: {}, sort: null, pageSize: null, pageIndex: null };
 
 /**
- * Remembers the asset list's filters, sort and page size for the browser tab, so that the
+ * Remembers the asset list's filters, sort, page size and current page for the browser tab, so that the
  * list shows the same view when the user navigates away and comes back (from the menu, a
  * detail page or after saving an asset), not the default PDT filter.
  */
@@ -47,6 +49,10 @@ export class AssetListState {
         filters: this.sanitizeFilters(value.filters),
         sort: this.sanitizeSort(value.sort),
         pageSize: typeof value.pageSize === 'number' && value.pageSize > 0 ? value.pageSize : null,
+        pageIndex:
+          typeof value.pageIndex === 'number' && Number.isInteger(value.pageIndex) && value.pageIndex >= 0
+            ? value.pageIndex
+            : null,
       };
     } catch {
       this.storage()?.removeItem(ASSET_LIST_VIEW_STATE_STORAGE_KEY);
@@ -64,6 +70,10 @@ export class AssetListState {
 
   savePageSize(pageSize: number): void {
     this.save({ ...this.load(), pageSize });
+  }
+
+  savePageIndex(pageIndex: number): void {
+    this.save({ ...this.load(), pageIndex });
   }
 
   private save(state: AssetListViewState): void {
