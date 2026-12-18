@@ -60,6 +60,20 @@ public static class AuthorizationServiceCollectionExtensions
                         ApplicationRoleNames.HotlineAgent);
                 });
 
+            // The store list is needed by everyone who can create packages
+            // (store administrators and store management choose their own store
+            // as source and the headquarters as destination). Administrators and
+            // hotline agents keep access through Packages.Manage.All.
+            options.AddPolicy(AuthorizationPolicies.ViewStoreList,
+                policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+
+                    policy.AddRequirements(new PermissionRequirement(
+                            ApplicationPermissions.PackagesManageAll,
+                            ApplicationPermissions.PackagesManageOwnStore));
+                });
+
             options.AddPolicy(AuthorizationPolicies.ManageUsers,
                 policy =>
                 {

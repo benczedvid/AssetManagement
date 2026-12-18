@@ -7,6 +7,11 @@
         public const string ViewEmployees = nameof(ViewEmployees);
         public const string ManageAssets = nameof(ManageAssets);
         public const string ManageStores = nameof(ManageStores);
+
+        /// <summary>
+        /// Policy for listing the stores (e.g. as source/destination options when creating a package).
+        /// </summary>
+        public const string ViewStoreList = nameof(ViewStoreList);
         public const string ManageUsers = nameof(ManageUsers);
         public const string ManageVendors = nameof(ManageVendors);
 
