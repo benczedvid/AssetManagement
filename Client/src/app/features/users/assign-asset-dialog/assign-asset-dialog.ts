@@ -123,7 +123,7 @@ export class AssignAssetDialog implements OnInit {
           this.assets.set(
             [...assets].sort((first, second) =>
               first.assetName.localeCompare(second.assetName, 'hu-HU', { numeric: true }) ||
-              first.inventoryNumber - second.inventoryNumber));
+              (first.inventoryNumber ?? 0) - (second.inventoryNumber ?? 0)));
           this.userNames.set(new Map(users.map(user => [user.id, user.displayName])));
         },
         error: (error: HttpErrorResponse) => {
@@ -180,7 +180,7 @@ export class AssignAssetDialog implements OnInit {
   private searchableText(asset: GetAssetsResponse): string {
     return normalize([
       asset.assetName,
-      String(asset.inventoryNumber),
+      String(asset.inventoryNumber ?? ''),
       asset.serialNumber,
       asset.manufacturer,
       asset.model,

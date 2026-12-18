@@ -238,6 +238,29 @@ namespace AssetManagement.Tests.Application.Assets.GetAssets
         }
 
         [TestMethod]
+        public async Task HandleAsync_Should_Not_Return_Inventory_Number_To_Store_Users()
+        {
+            var storeId = Guid.NewGuid();
+            var asset = new AssetBuilder()
+                .WithSerialNumber("INV-SERIAL-STORE")
+                .WithAssignedEmployeeNumber(null)
+                .WithAssignedStoreId(storeId)
+                .WithInventoryNumber(7)
+                .WithRfidTagId("E2000017221101441890")
+                .Build();
+
+            _assetRepository.Seed(asset);
+
+            _userAccessScopeResolver.SetStoreScope(storeId);
+
+            var response = await _handler.HandleAsync(CancellationToken.None);
+
+            var item = response.Single();
+            Assert.IsNull(item.InventoryNumber);
+            Assert.AreEqual("E2000017221101441890", item.RfidTagId);
+        }
+
+        [TestMethod]
         public async Task HandleAsync_Should_Return_Only_Store_Assets_For_Store_Scope()
         {
             var accessibleStoreId = Guid.NewGuid();

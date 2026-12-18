@@ -64,7 +64,7 @@ public sealed record GetInventoriesResponse(IReadOnlyList<InventoryListItemRespo
 /// </summary>
 /// <param name="Id">The ID of the inventory item.</param>
 /// <param name="AssetId">The ID of the asset.</param>
-/// <param name="InventoryNumber">The inventory number.</param>
+/// <param name="InventoryNumber">The inventory number; returned only on IT inventories to central users, otherwise null.</param>
 /// <param name="AssetName">The name of the asset.</param>
 /// <param name="AssetType">The type of the asset.</param>
 /// <param name="Manufacturer">The manufacturer of the asset.</param>
@@ -87,7 +87,7 @@ public sealed record GetInventoriesResponse(IReadOnlyList<InventoryListItemRespo
 public sealed record InventoryItemResponse(
     Guid Id,
     Guid AssetId,
-    int InventoryNumber,
+    int? InventoryNumber,
     string AssetName,
     AssetType AssetType,
     string Manufacturer,
@@ -134,10 +134,11 @@ public sealed record InventoryDetailsResponse(
 /// <summary>
 /// An asset of the store in the inventory's categories that is in service, on the way or at the
 /// headquarters. It is shown for information only while the inventory is open, and cannot be counted.
+/// The inventory number is returned only on IT inventories to central users, otherwise null.
 /// </summary>
 public sealed record InventoryInactiveAssetResponse(
     Guid AssetId,
-    int InventoryNumber,
+    int? InventoryNumber,
     string AssetName,
     AssetType AssetType,
     string Manufacturer,

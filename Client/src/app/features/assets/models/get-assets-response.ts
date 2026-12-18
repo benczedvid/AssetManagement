@@ -3,8 +3,8 @@ import { AssetType } from "./asset-type";
 
 export interface GetAssetsResponse {
   readonly assetId: string;
-  /** Automatically assigned, sequential inventory number (starts at 1). */
-  readonly inventoryNumber: number;
+  /** Automatically assigned, sequential inventory number (starts at 1); only sent to central users, otherwise null. */
+  readonly inventoryNumber: number | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly assetStatus: AssetStatus;

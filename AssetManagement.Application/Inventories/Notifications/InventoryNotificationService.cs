@@ -242,12 +242,13 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
             if (differences.Count > 0)
             {
                 builder.AppendLine();
-                builder.AppendLine("Eredmény | Leltári szám | Eszköz | Típus | Gyári szám");
+                // No inventory number: the e-mails also go to the store, which must not see it.
+                builder.AppendLine("Eredmény | Eszköz | Típus | Gyári szám");
 
                 foreach (var item in differences)
                 {
                     builder.AppendLine(
-                        $"{ResultLabel(item.Result)} | {item.InventoryNumber} | {item.AssetName} | " +
+                        $"{ResultLabel(item.Result)} | {item.AssetName} | " +
                         $"{AssetTypeLabels.Get(item.AssetType)} | {item.SerialNumber}");
                 }
             }
@@ -328,7 +329,6 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-top: 8px;">
                         <tr style="background-color: #eaf3f8; color: #002b51;">
                             <th style="{header}">Eredmény</th>
-                            <th style="{header}">Leltári szám</th>
                             <th style="{header}">Eszköz</th>
                             <th style="{header}">Típus</th>
                             <th style="{header}">Gyári szám</th>
@@ -343,7 +343,6 @@ public sealed class InventoryNotificationService : IInventoryNotificationService
                         $"""
                         <tr>
                             <td style="{cell} color: {color}; font-weight: bold;">{Encode(ResultLabel(item.Result))}</td>
-                            <td style="{cell}">{item.InventoryNumber}</td>
                             <td style="{cell}">{Encode(item.AssetName)}</td>
                             <td style="{cell}">{Encode(AssetTypeLabels.Get(item.AssetType))}</td>
                             <td style="{cell}">{Encode(item.SerialNumber)}</td>

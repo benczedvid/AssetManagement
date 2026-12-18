@@ -6,7 +6,7 @@ namespace AssetManagement.Application.Assets.GetAssets
     /// Represents summary information about an asset returned by the API.
     /// </summary>
     /// <param name="AssetId">The unique identifier of the asset.</param>
-    /// <param name="InventoryNumber">The automatically assigned, sequential inventory number of the asset.</param>
+    /// <param name="InventoryNumber">The automatically assigned, sequential inventory number of the asset; returned only to central (all-store) users, otherwise null.</param>
     /// <param name="AssetName">The name of the asset.</param>
     /// <param name="AssetType">The type of the asset.</param>
     /// <param name="AssetStatus">The current status of the asset.</param>
@@ -32,7 +32,7 @@ namespace AssetManagement.Application.Assets.GetAssets
     public sealed record GetAssetsResponse
     (
         Guid AssetId,
-        int InventoryNumber,
+        int? InventoryNumber,
         string AssetName,
         AssetType AssetType,
         AssetStatus AssetStatus,

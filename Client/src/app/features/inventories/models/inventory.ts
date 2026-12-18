@@ -61,7 +61,8 @@ export interface GetInventoriesResponse {
 export interface InventoryItem {
   readonly id: string;
   readonly assetId: string;
-  readonly inventoryNumber: number;
+  /** Only sent on IT inventories to central users (IT, headquarters); otherwise null. */
+  readonly inventoryNumber: number | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly manufacturer: string;
@@ -110,7 +111,8 @@ export interface InventoryDetails {
 
 export interface InventoryInactiveAsset {
   readonly assetId: string;
-  readonly inventoryNumber: number;
+  /** Only sent on IT inventories to central users (IT, headquarters); otherwise null. */
+  readonly inventoryNumber: number | null;
   readonly assetName: string;
   readonly assetType: AssetType;
   readonly manufacturer: string;

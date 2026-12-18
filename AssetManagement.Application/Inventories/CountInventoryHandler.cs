@@ -68,7 +68,7 @@ public sealed class CountInventoryHandler
 
         await _inventoryRepository.SaveChangesAsync(cancellationToken);
 
-        return await _detailsBuilder.BuildItemAsync(inventory, item, cancellationToken);
+        return await _detailsBuilder.BuildItemAsync(inventory, item, currentUser, cancellationToken);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public sealed class CountInventoryHandler
             && inventory.Items.All(existing => existing.AssetId != asset.Id))
         {
             throw new InventoryStateConflictException(
-                $"A(z) {asset.InventoryNumber} leltári számú eszköz jelenleg nem az áruházban van nyilvántartva " +
+                $"A(z) {asset.SerialNumber} gyári számú eszköz jelenleg nem az áruházban van nyilvántartva " +
                 "(szervizben, úton vagy a központban), ezért csak tájékoztatásul szerepel a listában, nem leltározható.");
         }
 
@@ -150,7 +150,7 @@ public sealed class CountInventoryHandler
 
         return new ScanInventoryItemResponse(
             outcome,
-            await _detailsBuilder.BuildItemAsync(inventory, item, cancellationToken),
+            await _detailsBuilder.BuildItemAsync(inventory, item, currentUser, cancellationToken),
             InventoryDetailsBuilder.CountItems(inventory));
     }
 
