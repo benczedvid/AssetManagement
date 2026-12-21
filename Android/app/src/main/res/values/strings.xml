@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eszköz-ügynök</string>
+    <string name="restriction_server_url_title">Szerver címe</string>
+    <string name="restriction_server_url_description">Az AssetManagement API alapcíme, pl. https://assetmanagement.example.hu</string>
+    <string name="restriction_api_key_title">Eszköz API-kulcs</string>
+    <string name="restriction_api_key_description">A szerver DeviceAgent:ApiKeys beállításában szereplő kulcs.</string>
+    <string name="restriction_serial_number_title">Sorozatszám</string>
+    <string name="restriction_serial_number_description">Intune változó: Serial number.</string>
+    <string name="restriction_interval_title">Küldési gyakoriság (perc)</string>
+    <string name="restriction_interval_description">Legalább 15 perc. Alapértelmezés: 60.</string>
+    <string name="status_ok">Eszköz-ügynök elindítva. Utolsó küldés: %1$s</string>
+    <string name="status_never">még nem volt</string>
+    <string name="status_missing_configuration">Eszköz-ügynök: hiányzó Intune beállítás (%1$s).</string>
+</resources>

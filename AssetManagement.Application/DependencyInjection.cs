@@ -9,6 +9,8 @@ using AssetManagement.Application.Assets.GetAsset;
 using AssetManagement.Application.Assets.GetAssetDetails;
 using AssetManagement.Application.Assets.GetAssets;
 using AssetManagement.Application.Assets.RingAssetDevice;
+using AssetManagement.Application.DeviceTelemetry.GetAssetBattery;
+using AssetManagement.Application.DeviceTelemetry.ReportBatteryStatus;
 using AssetManagement.Application.Assets.SynchronizeMdmDevices;
 using AssetManagement.Application.Assets.UpdateAsset;
 using AssetManagement.Application.Common.Authorization;
@@ -112,6 +114,8 @@ namespace AssetManagement.Application
             services.AddScoped<SynchronizeMdmDevicesNowHandler>();
             services.AddScoped<GetMdmSynchronizationStatusHandler>();
             services.AddSingleton<MdmSynchronizationLock>();
+            services.AddScoped<ReportBatteryStatusHandler>();
+            services.AddScoped<GetAssetBatteryHandler>();
 
             services.AddScoped<GetStoreDashboardHandler>();
 

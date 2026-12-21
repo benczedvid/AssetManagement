@@ -42,6 +42,17 @@ public static class AuthorizationServiceCollectionExtensions
                             ApplicationPermissions.EmployeesReadOwnStore));
                 });
 
+            options.AddPolicy(AuthorizationPolicies.ViewDeviceTelemetry,
+                policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+
+                    policy.RequireRole(
+                        ApplicationRoleNames.ApplicationAdministrator,
+                        ApplicationRoleNames.HotlineAgent,
+                        ApplicationRoleNames.CentralUser);
+                });
+
             options.AddPolicy(AuthorizationPolicies.ManageAssets,
                 policy =>
                 {

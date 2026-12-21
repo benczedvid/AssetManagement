@@ -11,6 +11,7 @@ import { DisposeAssetRequest } from '../models/dispose-asset-request';
 import { DisposeAssetResponse } from '../models/dispose-asset-response';
 import { AssignAssetUserResponse } from '../models/assign-asset-user-response';
 import { RingAssetDeviceResponse } from '../models/ring-asset-device-response';
+import { AssetBatteryResponse } from '../models/asset-battery';
 
 /**
  * Provides HTTP operations for assets and their history.
@@ -119,5 +120,18 @@ export class AssetApi {
    */
   ringDevice(assetId: string): Observable<RingAssetDeviceResponse> {
     return this.http.post<RingAssetDeviceResponse>(`${this.baseUrl}/${assetId}/mdm/ring`, null);
+  }
+
+  /**
+   * Retrieves the battery data sent by the device agent app: the latest reading and a daily series.
+   * Only the central roles (administrator, hotline, central user) may call it.
+   *
+   * @param assetId The unique identifier of the asset.
+   * @param days The length of the daily series in days.
+   */
+  getBattery(assetId: string, days: number): Observable<AssetBatteryResponse> {
+    return this.http.get<AssetBatteryResponse>(`${this.baseUrl}/${assetId}/battery`, {
+      params: { days },
+    });
   }
 }
