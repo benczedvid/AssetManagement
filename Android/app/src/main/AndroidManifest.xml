@@ -9,7 +9,7 @@
         android:name=".AssetAgentApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
-        android:icon="@android:drawable/ic_lock_idle_charging"
+        android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false">
 
         <!-- Managed configuration (Intune app configuration policy): server, API key, serial number. -->

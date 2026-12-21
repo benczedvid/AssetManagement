@@ -12,8 +12,8 @@ android {
         // Zebra TC57 (Android 14) and Urovo DT50 (Android 13).
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildTypes {
