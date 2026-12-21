@@ -25,8 +25,9 @@ class BatteryReportWorker(context: Context, parameters: WorkerParameters) : Coro
         val configuration = AgentConfiguration.load(applicationContext)
 
         if (!configuration.isComplete) {
+            // Not an error: Intune may not have delivered the configuration yet. The next run tries again.
             Log.w(TAG, "Missing managed configuration: ${configuration.missingSettings}")
-            return@withContext Result.failure()
+            return@withContext Result.success()
         }
 
         // The battery broadcast is sticky: registering without a receiver returns the last one.

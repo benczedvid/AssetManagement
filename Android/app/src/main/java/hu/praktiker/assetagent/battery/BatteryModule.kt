@@ -31,11 +31,8 @@ object BatteryModule : AgentModule {
     override fun schedule(context: Context, configuration: AgentConfiguration) {
         val workManager = WorkManager.getInstance(context)
 
-        if (!configuration.isComplete) {
-            workManager.cancelUniqueWork(periodicWorkName)
-            return
-        }
-
+        // The work is scheduled even without a complete configuration: Intune can deliver the
+        // managed configuration later than the app, and the worker reads it again on every run.
         val request = PeriodicWorkRequestBuilder<BatteryReportWorker>(
             configuration.reportIntervalMinutes,
             TimeUnit.MINUTES,
