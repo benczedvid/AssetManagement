@@ -7,6 +7,7 @@ using AssetManagement.Application.Assets.GetAsset;
 using AssetManagement.Application.Assets.GetAssetDetails;
 using AssetManagement.Application.Assets.GetAssets;
 using AssetManagement.Application.Assets.RingAssetDevice;
+using AssetManagement.Application.DeviceTelemetry.GetAssetBattery;
 using AssetManagement.Application.Assets.UpdateAsset;
 using AssetManagement.Application.Common.Authorization;
 using AssetManagement.Application.ServiceCases.DisposeServiceCaseAsset;
@@ -357,6 +358,40 @@ public sealed class AssetsController : ControllerBase
         var response = await _getAssetDetailsHandler.HandleAsync(id, cancellationToken);
 
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Returns the battery data of the asset's device: the latest reading and a daily series for the charts.
+    /// </summary>
+    /// <remarks>
+    /// The data is sent by the device agent app. Only the central roles (application administrator,
+    /// hotline, central user) can see it. A device that has not reported yet returns no latest reading
+    /// and an empty series.
+    /// </remarks>
+    /// <param name="id">The unique identifier of the asset.</param>
+    /// <param name="days">The length of the daily series in days (1–730, default 90).</param>
+    /// <param name="handler">The handler.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <response code="200">The battery data.</response>
+    /// <response code="400">The number of days is out of range.</response>
+    /// <response code="401">Authentication is required to perform this operation.</response>
+    /// <response code="403">The user does not have a central role.</response>
+    /// <response code="404">The asset was not found.</response>
+    [HttpGet("{id:guid}/battery")]
+    [Authorize(Policy = AuthorizationPolicies.ViewDeviceTelemetry)]
+    [Produces("application/json")]
+    [ProducesResponseType<GetAssetBatteryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GetAssetBatteryResponse>> GetAssetBattery(
+        [FromRoute] Guid id,
+        [FromServices] GetAssetBatteryHandler handler,
+        CancellationToken cancellationToken,
+        [FromQuery] int days = GetAssetBatteryHandler.DefaultDays)
+    {
+        return Ok(await handler.HandleAsync(id, days, cancellationToken));
     }
 
     /// <summary>

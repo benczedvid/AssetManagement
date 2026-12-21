@@ -481,6 +481,11 @@
       </section>
     }
 
+    <!-- Akkumulátor (adatgyűjtő alkalmazás) -->
+    @if (canViewBattery()) {
+      <app-asset-battery [assetId]="currentAsset.assetId" />
+    }
+
     <!-- Eszközhasználat és eszköztörténet -->
     <div class="mt-6 grid gap-6" [class.lg:grid-cols-2]="canManageAssets()"
     >

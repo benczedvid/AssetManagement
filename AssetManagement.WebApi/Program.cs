@@ -1,4 +1,4 @@
-using AssetManagement.Application;
+﻿using AssetManagement.Application;
 using AssetManagement.Application.AssetMovements.AssetMovementReports;
 using AssetManagement.Application.Stores.AssetDiscrepancyReport;
 using AssetManagement.Application.Inventories;
@@ -7,7 +7,9 @@ using AssetManagement.Infrastructure;
 using AssetManagement.WebApi.Authentication;
 using AssetManagement.WebApi.DependencyInjection;
 using AssetManagement.WebApi.ExceptionHandling;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using AssetManagement.Application.DeviceTelemetry;
 using Microsoft.Identity.Web;
 using System.Text.Json.Serialization;
 using AssetManagement.WebApi.BackgroundJobs;
@@ -44,6 +46,15 @@ builder.Services
         builder.Configuration.Bind("AzureAd", options);
     }
     );
+
+// The device agent app (battery status) authenticates with an API key, only on its own endpoints.
+builder.Services
+    .AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, DeviceApiKeyAuthenticationHandler>(
+        DeviceApiKeyAuthenticationHandler.AuthenticationScheme,
+        _ => { });
+builder.Services.AddOptions<DeviceApiKeyOptions>().Bind(builder.Configuration.GetSection(DeviceApiKeyOptions.SectionName));
+builder.Services.AddOptions<DeviceTelemetryOptions>().Bind(builder.Configuration.GetSection(DeviceTelemetryOptions.SectionName));
 AddDailyAssetReportOptions<StartOfDayAssetReportOptions>(builder.Services, builder.Configuration, StartOfDayAssetReportOptions.SectionName);
 AddDailyAssetReportOptions<EndOfDayAssetReportOptions>(builder.Services, builder.Configuration, EndOfDayAssetReportOptions.SectionName);
 builder.Services.AddOptions<OverdueAssetReportOptions>().Bind(builder.Configuration.GetSection(OverdueAssetReportOptions.SectionName))

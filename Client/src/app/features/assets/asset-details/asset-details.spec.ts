@@ -14,6 +14,8 @@ describe('AssetDetails', () => {
   let fixture: ComponentFixture<AssetDetails>;
   let ringDevice: jasmine.Spy;
   let snackBarOpen: jasmine.Spy;
+  let hasAnyRole: jasmine.Spy;
+  let getBattery: jasmine.Spy;
 
   const asset: AssetDetailsModel = {
     assetId: 'asset-1',
@@ -56,6 +58,8 @@ describe('AssetDetails', () => {
       }),
     );
     snackBarOpen = jasmine.createSpy('open');
+    hasAnyRole = jasmine.createSpy('hasAnyRole').and.returnValue(false);
+    getBattery = jasmine.createSpy('getBattery').and.returnValue(of({ assetId: asset.assetId, latest: null, days: [] }));
 
     await TestBed.configureTestingModule({
       imports: [AssetDetails],
@@ -67,7 +71,7 @@ describe('AssetDetails', () => {
         },
         {
           provide: AssetApi,
-          useValue: { getDetails: () => of(asset), getAssetHistory: () => of([]), ringDevice },
+          useValue: { getDetails: () => of(asset), getAssetHistory: () => of([]), ringDevice, getBattery },
         },
         { provide: MatSnackBar, useValue: { open: snackBarOpen } },
         { provide: ApplicationUsersApi, useValue: { getAssignable: () => of([]) } },
@@ -79,6 +83,7 @@ describe('AssetDetails', () => {
             hasAnyPermission: () => false,
             hasPermission: () => false,
             isApplicationAdministrator: () => false,
+            hasAnyRole,
           },
         },
       ],
@@ -131,5 +136,30 @@ describe('AssetDetails', () => {
       jasmine.objectContaining({ panelClass: ['asset-management-snackbar', 'asset-management-warning'] }),
     );
     expect(component.isRinging()).toBeFalse();
+  });
+
+  it('should show the battery section of a PDT to the central roles', () => {
+    hasAnyRole.and.returnValue(true);
+    component.asset.set({ ...asset, assetType: 'PDT' });
+    fixture.detectChanges();
+
+    expect(hasAnyRole).toHaveBeenCalledWith('ApplicationAdministrator', 'HotlineAgent', 'CentralUser');
+    expect(fixture.nativeElement.querySelector('app-asset-battery')).not.toBeNull();
+    expect(getBattery).toHaveBeenCalledWith('asset-1', 90);
+  });
+
+  it('should not show the battery section to the store roles', () => {
+    component.asset.set({ ...asset, assetType: 'PDT' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-asset-battery')).toBeNull();
+    expect(getBattery).not.toHaveBeenCalled();
+  });
+
+  it('should not show the battery section for an asset that is not a PDT', () => {
+    hasAnyRole.and.returnValue(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-asset-battery')).toBeNull();
   });
 });

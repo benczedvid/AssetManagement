@@ -19,6 +19,9 @@ namespace AssetManagement.WebApi.IntegrationTests.Infrastructure
     internal sealed class AssetManagementWebApplicationFactory
         : WebApplicationFactory<Program>
     {
+        /// <summary>The device agent API key accepted by the test server.</summary>
+        public const string DeviceApiKey = "integration-test-device-api-key";
+
         private SqliteConnection? _connection;
 
         private readonly string _databaseName =
@@ -47,6 +50,7 @@ namespace AssetManagement.WebApi.IntegrationTests.Infrastructure
                             ["MicrosoftGraphEmail:SendUserPrincipalName"] = "test@praktiker.hu",
                             ["ServiceDeskPlus:ApiKey"] = "integration-test-api-key",
                             ["Inventories:NotificationsEnabled"] = "false",
+                            ["DeviceAgent:ApiKeys:0"] = DeviceApiKey,
                         };
 
                     configurationBuilder.AddInMemoryCollection(testConfiguration);

@@ -15,6 +15,7 @@ using AssetManagement.Application.Common.Interfaces.Settings;
 using AssetManagement.Infrastructure.Settings;
 using AssetManagement.Application.Common.Interfaces.Vendors;
 using AssetManagement.Application.Common.Interfaces.Catalog;
+using AssetManagement.Application.Common.Interfaces.DeviceTelemetry;
 using AssetManagement.Application.Common.Interfaces.Mdm;
 using AssetManagement.Infrastructure.CaseNumbers;
 using AssetManagement.Infrastructure.Email;
@@ -98,6 +99,7 @@ public static class DependencyInjection
         services.AddScoped<IApplicationSettingRepository, ApplicationSettingRepository>();
         services.AddScoped<IAssetMdmDeviceRepository, AssetMdmDeviceRepository>();
         services.AddScoped<IMdmSynchronizationStateRepository, MdmSynchronizationStateRepository>();
+        services.AddScoped<IAssetBatteryReadingRepository, AssetBatteryReadingRepository>();
     }
 
     private static void RegisterMicrosoftGraph(IServiceCollection services, IConfiguration configuration)

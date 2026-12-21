@@ -340,6 +340,102 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                     b.ToTable("Contacts", (string)null);
                 });
 
+            modelBuilder.Entity("AssetManagement.Domain.Entities.DeviceTelemetry.AssetBatteryReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AgentVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BatteryManufactureDate")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("BatteryPartNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("BatterySerialNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ChargingState")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("CycleCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CycleCountSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("DecommissionStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("DeviceManufacturer")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DeviceModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Health")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("HealthPercent")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LevelPercent")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PowerSource")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("PresentCapacityMah")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PresentChargeMah")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RatedCapacityMah")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("TemperatureCelsius")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("decimal(4,1)");
+
+                    b.Property<int?>("TotalCumulativeChargeMah")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("VoltageMillivolts")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId", "RecordedAtUtc");
+
+                    b.ToTable("AssetBatteryReadings", (string)null);
+                });
+
             modelBuilder.Entity("AssetManagement.Domain.Entities.Employees.Employee", b =>
                 {
                     b.Property<string>("EmployeeNumber")
@@ -1608,6 +1704,15 @@ namespace DeathStar.Infrastructure.Persistence.Migrations
                         .WithMany("Contacts")
                         .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("AssetManagement.Domain.Entities.DeviceTelemetry.AssetBatteryReading", b =>
+                {
+                    b.HasOne("AssetManagement.Domain.Entities.Assets.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AssetManagement.Domain.Entities.Inventories.Inventory", b =>

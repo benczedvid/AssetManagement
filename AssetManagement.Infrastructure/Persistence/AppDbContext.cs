@@ -1,4 +1,5 @@
-﻿using AssetManagement.Domain.Entities.Mdm;
+﻿using AssetManagement.Domain.Entities.DeviceTelemetry;
+using AssetManagement.Domain.Entities.Mdm;
 using AssetManagement.Domain.Entities.Settings;
 using Microsoft.EntityFrameworkCore;
 using AssetManagement.Domain.Entities.Employees;
@@ -52,6 +53,7 @@ namespace AssetManagement.Infrastructure.Persistence
         public DbSet<ApplicationSettingChange> ApplicationSettingChanges => Set<ApplicationSettingChange>();
         public DbSet<AssetMdmDevice> AssetMdmDevices => Set<AssetMdmDevice>();
         public DbSet<MdmSynchronizationState> MdmSynchronizationStates => Set<MdmSynchronizationState>();
+        public DbSet<AssetBatteryReading> AssetBatteryReadings => Set<AssetBatteryReading>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

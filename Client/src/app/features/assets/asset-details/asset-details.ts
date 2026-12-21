@@ -13,6 +13,7 @@ import { APPLICATION_PERMISSIONS } from '../../auth/authorization/application-pe
 import { AssetUserAssignment } from '../asset-user-assignment/asset-user-assignment';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RingAssetDeviceResponse } from '../models/ring-asset-device-response';
+import { AssetBattery } from '../asset-battery/asset-battery';
 
 @Component({
   selector: 'app-asset-details',
@@ -20,7 +21,8 @@ import { RingAssetDeviceResponse } from '../models/ring-asset-device-response';
   imports: [
     RouterLink,
     DatePipe,
-    AssetUserAssignment
+    AssetUserAssignment,
+    AssetBattery
   ],
   templateUrl: './asset-details.html',
   styleUrl: './asset-details.css'
@@ -61,6 +63,15 @@ export class AssetDetails {
 
   /** Only PDTs can be rung through the MDM system. */
   readonly canRingDevice = computed(() => this.asset()?.assetType === 'PDT');
+
+  /**
+   * The battery data (device agent app) is shown only to the central roles,
+   * and only for PDTs, the Android devices that run the app.
+   */
+  readonly canViewBattery = computed(() =>
+    this.asset()?.assetType === 'PDT' &&
+    this.currentUserApi.hasAnyRole('ApplicationAdministrator', 'HotlineAgent', 'CentralUser'),
+  );
 
   readonly maximumDisposalReasonLength = 2000;
   readonly isDisposalFormOpen = signal(false);

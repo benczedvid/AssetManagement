@@ -1,0 +1,175 @@
+<section class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="asset-battery-title">
+  <div class="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-start gap-3">
+      <div aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100">
+        <svg class="h-5 w-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="17" height="10" rx="2"></rect>
+          <path d="M22 11v2"></path>
+          <path d="M6 10v4"></path>
+          <path d="M10 10v4"></path>
+        </svg>
+      </div>
+      <div>
+        <h2 id="asset-battery-title" class="text-base font-semibold text-slate-900">Akkumulátor</h2>
+        <p class="mt-1 text-sm text-slate-500">Az eszközön futó adatgyűjtő alkalmazás által küldött akkumulátor-adatok.</p>
+      </div>
+    </div>
+
+    <div class="inline-flex w-fit rounded-lg border border-slate-200 p-0.5" role="group" aria-label="Időszak">
+      @for (option of periods; track option) {
+        <button type="button"
+          class="rounded-md px-3 py-1 text-xs font-medium transition"
+          [class.bg-slate-900]="period() === option"
+          [class.text-white]="period() === option"
+          [class.text-slate-600]="period() !== option"
+          [attr.aria-pressed]="period() === option"
+          (click)="selectPeriod(option)">
+          {{ option }} nap
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isLoading() && data() === null) {
+    <div aria-live="polite" class="px-6 py-12 text-center">
+      <div aria-hidden="true" class="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600"></div>
+      <p class="mt-4 text-sm font-medium text-slate-600">Akkumulátor-adatok betöltése...</p>
+    </div>
+  } @else if (loadError()) {
+    <div role="alert" class="m-6 rounded-xl border border-red-200 bg-red-50 px-4 py-4">
+      <p class="text-sm font-medium text-red-800">{{ loadError() }}</p>
+      <button type="button" class="mt-3 inline-flex items-center rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100" (click)="reload()">
+        Újrapróbálás
+      </button>
+    </div>
+  } @else if (latest() === null) {
+    <div class="px-6 py-12 text-center">
+      <p class="text-sm font-medium text-slate-700">Az eszköz még nem küldött akkumulátor-adatot.</p>
+      <p class="mt-1 text-sm text-slate-500">Az adatok az adatgyűjtő alkalmazás telepítése után jelennek meg.</p>
+    </div>
+  } @else {
+    @let reading = latest()!;
+
+    <dl class="grid gap-x-8 gap-y-6 px-6 py-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Töltöttség</dt>
+        <dd class="mt-1 text-sm font-medium text-slate-900">
+          {{ reading.levelPercent !== null ? reading.levelPercent + '%' : 'Nincs adat' }}
+          <span class="ml-1 text-slate-500">· {{ chargingStateLabels[reading.chargingState] }}</span>
+        </dd>
+        <dd class="mt-0.5 text-xs text-slate-500">Táp: {{ powerSourceLabels[reading.powerSource] }}</dd>
+      </div>
+
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Akku állapot</dt>
+        <dd class="mt-1 text-sm font-medium"
+          [class.text-slate-900]="reading.decommissionStatus !== 'Decommissioned'"
+          [class.text-red-700]="reading.decommissionStatus === 'Decommissioned'">
+          @if (reading.healthPercent !== null) {
+            {{ reading.healthPercent }}%
+          } @else {
+            {{ healthLabels[reading.health] }}
+          }
+          @if (reading.decommissionStatus) {
+            <span class="ml-1">· {{ decommissionLabels[reading.decommissionStatus] }}</span>
+          }
+        </dd>
+        @if (reading.healthPercent !== null) {
+          <dd class="mt-0.5 text-xs text-slate-500">Android: {{ healthLabels[reading.health] }}</dd>
+        }
+      </div>
+
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Töltési ciklusok</dt>
+        <dd class="mt-1 text-sm font-medium text-slate-900">{{ reading.cycleCount ?? 'Nincs adat' }}</dd>
+        @if (reading.cycleCountSource) {
+          <dd class="mt-0.5 text-xs text-slate-500">{{ cycleCountNote(reading.cycleCountSource) }}</dd>
+        }
+      </div>
+
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kapacitás</dt>
+        <dd class="mt-1 text-sm font-medium text-slate-900">
+          @if (reading.presentCapacityMah !== null && reading.ratedCapacityMah !== null) {
+            {{ reading.presentCapacityMah }} / {{ reading.ratedCapacityMah }} mAh
+          } @else if (reading.ratedCapacityMah !== null) {
+            névleges {{ reading.ratedCapacityMah }} mAh
+          } @else {
+            Nincs adat
+          }
+        </dd>
+      </div>
+
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Hőmérséklet</dt>
+        <dd class="mt-1 text-sm font-medium text-slate-900">
+          {{ reading.temperatureCelsius !== null ? (reading.temperatureCelsius | number: '1.1-1') + ' °C' : 'Nincs adat' }}
+        </dd>
+      </div>
+
+      <div>
+        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Utolsó jelentés</dt>
+        <dd class="mt-1 text-sm font-medium text-slate-900">{{ utc(reading.recordedAtUtc) | date: 'yyyy.MM.dd. HH:mm' }}</dd>
+        @if (reading.batterySerialNumber || reading.batteryPartNumber) {
+          <dd class="mt-0.5 text-xs text-slate-500">
+            Akku: {{ reading.batterySerialNumber ?? '–' }}
+            @if (reading.batteryPartNumber) { · {{ reading.batteryPartNumber }} }
+            @if (reading.batteryManufactureDate) { · gyártva {{ reading.batteryManufactureDate }} }
+          </dd>
+        }
+      </div>
+    </dl>
+
+    <div class="border-t border-slate-200 px-6 py-6">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+        @if (hasHealthPercent()) {
+          <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0.5 w-4 bg-emerald-600"></span>Akku állapot (%)</span>
+        }
+        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-3 w-4 rounded-sm bg-blue-100"></span>Napi töltöttség (min–max)</span>
+        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0.5 w-4 bg-blue-600"></span>Napi legalacsonyabb töltöttség</span>
+      </div>
+
+      @if (days().length === 0) {
+        <p class="mt-4 text-sm text-slate-500">A kiválasztott időszakban nincs adat.</p>
+      } @else {
+        <svg class="mt-4 h-auto w-full" [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height" role="img"
+          aria-label="Akkumulátor állapot és töltöttség grafikon">
+          @for (line of gridLines; track line.value) {
+            <line [attr.x1]="chart.left" [attr.x2]="chart.width - chart.right" [attr.y1]="line.y" [attr.y2]="line.y"
+              stroke="#e2e8f0" stroke-width="1"></line>
+            <text [attr.x]="chart.left - 6" [attr.y]="line.y + 4" text-anchor="end" font-size="10" fill="#64748b">{{ line.value }}%</text>
+          }
+
+          @for (label of xLabels(); track $index) {
+            <text [attr.x]="label.x" [attr.y]="chart.height - 8" font-size="10" fill="#64748b"
+              [attr.text-anchor]="$first ? 'start' : $last ? 'end' : 'middle'">{{ label.text }}</text>
+          }
+
+          @if (levelBand(); as band) {
+            <polygon [attr.points]="band" fill="#dbeafe" stroke="none"></polygon>
+          }
+
+          <polyline [attr.points]="polyline(minimumLevelPoints())" fill="none" stroke="#2563eb" stroke-width="1.5"
+            stroke-linejoin="round"></polyline>
+
+          @if (hasHealthPercent()) {
+            <polyline [attr.points]="polyline(healthPoints())" fill="none" stroke="#059669" stroke-width="2.5"
+              stroke-linejoin="round"></polyline>
+            @for (point of healthPoints(); track point.x) {
+              <circle [attr.cx]="point.x" [attr.cy]="point.y" r="2.5" fill="#059669"><title>{{ point.label }}</title></circle>
+            }
+          }
+
+          @for (point of minimumLevelPoints(); track point.x) {
+            <circle [attr.cx]="point.x" [attr.cy]="point.y" r="2" fill="#2563eb"><title>{{ point.label }}</title></circle>
+          }
+        </svg>
+
+        @if (!hasHealthPercent()) {
+          <p class="mt-2 text-xs text-slate-500">Ez az akkumulátor nem jelent állapot-százalékot (csak a Zebra PowerPrecision+ akkuk adják).</p>
+        }
+      }
+    </div>
+  }
+</section>
