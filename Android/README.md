@@ -23,7 +23,10 @@ A `BatteryStatusParser` unit tesztjei: `./gradlew test`.
 
 ## Telepítés Intune-ból
 
-1. **App feltöltése**: Managed Google Play privát app vagy Line-of-business (LOB) app, „Required” hozzárendeléssel a PDT csoportokra.
+1. **App feltöltése**: Managed Google Play **privát app**-ként (Apps > Android > Add > Managed Google Play app >
+   Private apps), „Required” hozzárendeléssel a PDT csoportokra. A Google 10–20 perc alatt dolgozza fel.
+   A közvetlen LOB (.apk) telepítés dedikált eszközön nálunk nem települt (2026-12-21, „Waiting for install status”).
+   Minden új verziónál a `versionCode`-ot növelni kell (`app/build.gradle.kts`).
 2. **App configuration policy** (Managed devices, Android Enterprise), Configuration designer:
 
    | Kulcs | Típus | Érték |
