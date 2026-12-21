@@ -54,7 +54,7 @@ A `BatteryStatusParser` unit tesztjei: `./gradlew test`.
 }
 ```
 
-A kulcsot ne az `appsettings.json`-ba írd, hanem user secretsbe / a szerver titokkezelőjébe. Több kulcs is
+A kulcsot ne az `appsettings.json`-ba írd. Docker Compose-zal a `.env` fájlba kerül `DEVICEAGENT_APIKEY=<kulcs>` sorként (a `docker-compose.yml` ezt adja át `DeviceAgent__ApiKeys__0` néven); fejlesztéskor user secretsbe. Több kulcs is
 érvényes lehet egyszerre, így cserénél nincs kiesés.
 
 ## Ellenőrizendő élesítés előtt

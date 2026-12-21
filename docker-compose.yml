@@ -27,6 +27,9 @@ services:
       MicrosoftGraphEmail__ClientId: ${MICROSOFTGRAPHEMAIL_CLIENTID}
       MicrosoftGraphEmail__ClientSecret: ${MICROSOFTGRAPHEMAIL_CLIENTSECRET}
       MicrosoftGraphEmail__SendUserPrincipalName: ${MICROSOFTGRAPHEMAIL_SENDERUSERPRINCIPALNAME}
+
+      # Device agent app (battery reports). A second key can be added as DeviceAgent__ApiKeys__1 during a key rotation.
+      DeviceAgent__ApiKeys__0: ${DEVICEAGENT_APIKEY}
       
       AllowedHosts: ${ALLOWED_HOSTS}
     
